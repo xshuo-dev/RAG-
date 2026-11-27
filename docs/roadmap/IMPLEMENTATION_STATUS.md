@@ -20,7 +20,7 @@
 | P3 Advanced Retrieval | **PASS / PARTIAL** | 本阶段提交 | **PASS** | **BLOCKED**（Embedding/Rerank/LLM） | `reports/P3_ADVANCED_RETRIEVAL_REPORT.md` |
 | P4 Agentic RAG | **NOT VERIFIED** | 未开始 | — | — | — |
 | P5 Graph RAG（可选） | **NOT VERIFIED** | 未开始 | — | — | — |
-| P6 RAG Evaluation | **NOT VERIFIED** | 未开始 | — | — | — |
+| P6 RAG Evaluation | **PASS / PARTIAL** | 本阶段提交 | **PASS**（本地小语料） | **BLOCKED**（答案质量/Judge） | `reports/P6_EVALUATION_REPORT.md` |
 | P7 Observability | **NOT VERIFIED** | 未开始 | — | — | — |
 | P8 生产部署与安全 | **NOT VERIFIED** | 未开始 | — | — | — |
 | P9 前端产品完善 | **NOT VERIFIED** | 未开始 | — | — | — |
