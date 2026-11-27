@@ -26,7 +26,7 @@ const total = ref(0)
 // 统计概览
 const stats = ref(null)
 
-const ACCEPT = '.txt,.md,.pdf,.docx'
+const ACCEPT = '.txt,.md,.pdf,.docx,.html,.htm'
 
 function formatSize(bytes) {
   if (bytes < 1024) return `${bytes} B`
@@ -101,9 +101,9 @@ async function handleUpload(options) {
 
 function beforeUpload(file) {
   const ext = file.name.split('.').pop().toLowerCase()
-  const allowed = ['txt', 'md', 'pdf', 'docx']
+  const allowed = ['txt', 'md', 'pdf', 'docx', 'html', 'htm']
   if (!allowed.includes(ext)) {
-    ElMessage.warning('仅支持 txt / md / pdf / docx 格式')
+    ElMessage.warning('仅支持 txt / md / pdf / docx / html 格式')
     return false
   }
   return true
@@ -194,7 +194,7 @@ async function handleDelete(row) {
               />
               <el-button @click="onSearch">搜索</el-button>
               <el-button @click="loadDocs">刷新</el-button>
-              <span class="hint">支持 txt / md / pdf / docx</span>
+              <span class="hint">支持 txt / md / pdf / docx / html</span>
             </div>
 
             <el-table v-loading="loading" :data="docs" size="default">

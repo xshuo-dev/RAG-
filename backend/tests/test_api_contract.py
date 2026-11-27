@@ -103,3 +103,25 @@ def test_sse_retrieval_error_is_explicit(api_env, monkeypatch):
     assert response.status_code == 200
     assert '"type": "error"' in response.text
     assert "traceback" not in response.text.lower()
+
+
+@pytest.mark.contract
+def test_document_analyze_endpoint(api_env):
+    client, _, test_user = api_env
+    app.dependency_overrides[get_current_user] = lambda: test_user
+    html = b"<html><head><title>FAQ</title></head><body><h1>Shipping</h1><p>Free shipping.</p></body></html>"
+    response = client.post(
+        "/api/documents/analyze",
+        files={"file": ("faq.html", html, "text/html")},
+    )
+    assert response.status_code == 200
+    body = response.json()
+    assert body["parser"] == "stdlib_html"
+    assert body["metadata"]["title"] == "FAQ"
+    assert body["ocr_required"] is False
+
+    bad = client.post(
+        "/api/documents/analyze",
+        files={"file": ("fake.pdf", b"not-pdf", "application/pdf")},
+    )
+    assert bad.status_code == 400

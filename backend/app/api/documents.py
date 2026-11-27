@@ -7,16 +7,29 @@ from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile, 
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from app.core.config import settings
 from app.core.database import get_db
 from app.core.security import require_admin
 from app.models.document import Document
 from app.models.user import User
 from app.schemas.document import DocumentListResponse, DocumentOut
+from app.schemas.document_intelligence import DocumentAnalysisOut
 from app.schemas.user import MessageResponse
+from app.services.document_intelligence import (
+    DocumentIntelligenceError,
+    parse_bytes,
+    parser_capabilities,
+)
 from app.services.document_service import create_and_process, remove_document
 from app.services.loader import SUPPORTED
 
 router = APIRouter(prefix="/api/documents", tags=["知识库"])
+
+
+@router.get("/capabilities")
+def capabilities(_: Annotated[User, Depends(require_admin)]):
+    """Return enabled parsers, upload limits, and explicit OCR status."""
+    return parser_capabilities()
 
 
 @router.get("", response_model=DocumentListResponse)
@@ -57,12 +70,45 @@ async def upload_document(
     ext = filename.rsplit(".", 1)[-1].lower() if "." in filename else ""
     if ext not in SUPPORTED:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, f"仅支持上传：{', '.join(sorted(SUPPORTED))}")
-    content = await file.read()
+    content = await file.read(settings.max_upload_bytes + 1)
     if not content:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "文件内容为空")
+    if len(content) > settings.max_upload_bytes:
+        raise HTTPException(status.HTTP_413_REQUEST_ENTITY_TOO_LARGE, "文件超过上传大小限制")
     # 解析/切分/向量化含多次同步外部 HTTP 调用，放到线程池执行，避免阻塞事件循环
     doc = await asyncio.to_thread(create_and_process, db, filename, content)
     return DocumentOut.from_doc(doc)
+
+
+@router.post("/analyze", response_model=DocumentAnalysisOut)
+async def analyze_document(
+    _: Annotated[User, Depends(require_admin)],
+    file: UploadFile = File(...),
+):
+    """Parse and validate a document without indexing it or calling a model."""
+    content = await file.read(settings.max_upload_bytes + 1)
+    if len(content) > settings.max_upload_bytes:
+        raise HTTPException(status.HTTP_413_REQUEST_ENTITY_TOO_LARGE, "文件超过上传大小限制")
+    try:
+        parsed = await asyncio.to_thread(parse_bytes, file.filename or "", content)
+    except DocumentIntelligenceError as exc:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, str(exc)) from exc
+    payload = parsed.summary()
+    payload["filename"] = parsed.filename
+    payload["extension"] = parsed.extension
+    payload["mime_type"] = parsed.mime_type
+    payload["page_count"] = parsed.page_count
+    payload["table_count"] = parsed.table_count
+    payload["heading_count"] = parsed.heading_count
+    payload["char_count"] = parsed.char_count
+    payload["quality_score"] = parsed.quality_score
+    payload["parser"] = parsed.parser
+    payload["parser_version"] = parsed.parser_version
+    payload["sha256"] = parsed.sha256
+    payload["warnings"] = parsed.warnings
+    payload["ocr_required"] = parsed.ocr_required
+    payload["metadata"] = parsed.metadata
+    return payload
 
 
 @router.delete("/{doc_id}", response_model=MessageResponse)

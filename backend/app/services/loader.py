@@ -1,9 +1,11 @@
-"""文档解析与切分：支持 txt / md / pdf / docx。"""
+"""文档解析与切分：委托结构化文档智能层，保留旧调用契约。"""
 from pathlib import Path
 
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 
-SUPPORTED = {"txt", "md", "pdf", "docx"}
+from app.services.document_intelligence import parse_bytes
+
+SUPPORTED = {"txt", "md", "pdf", "docx", "html", "htm"}
 
 
 def read_text(path: Path) -> str:
@@ -18,25 +20,11 @@ def read_text(path: Path) -> str:
 
 
 def parse_content(path: Path, filename: str) -> str:
-    """根据扩展名解析文档为纯文本。"""
-    ext = filename.rsplit(".", 1)[-1].lower() if "." in filename else ""
-    if ext in ("txt", "md"):
-        return read_text(path)
-    if ext == "pdf":
-        from pypdf import PdfReader
-
-        reader = PdfReader(str(path))
-        return "\n".join(page.extract_text() or "" for page in reader.pages)
-    if ext == "docx":
-        from docx import Document
-
-        doc = Document(str(path))
-        parts = [p.text for p in doc.paragraphs]
-        for table in doc.tables:
-            for row in table.rows:
-                parts.append("\t".join(cell.text for cell in row.cells))
-        return "\n".join(parts)
-    raise ValueError(f"不支持的文件类型：{ext or '未知'}")
+    """Parse a saved file through the validated structured parser layer."""
+    parsed = parse_bytes(filename, path.read_bytes())
+    if not parsed.text:
+        raise ValueError("文档未提取到可索引文本，可能需要 OCR")
+    return parsed.text
 
 
 def split_text(text: str, chunk_size: int = 500, overlap: int = 50) -> list[str]:
