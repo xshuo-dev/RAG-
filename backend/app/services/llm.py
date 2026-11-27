@@ -61,3 +61,8 @@ def build_messages(system: str, history: list[dict], question: str) -> list[dict
         messages.append({"role": turn["role"], "content": turn["content"]})
     messages.append({"role": "user", "content": question})
     return messages
+
+
+def complete_chat(messages: list[dict], temperature: float = 0.3, max_tokens: int = 1024) -> str:
+    """Collect the streaming response into a complete answer for non-SSE callers."""
+    return "".join(stream_chat(messages, temperature=temperature, max_tokens=max_tokens))

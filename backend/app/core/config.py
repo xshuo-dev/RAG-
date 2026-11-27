@@ -81,9 +81,13 @@ class Settings(BaseSettings):
 
     # Agent
     agent_enabled: bool = True
+    agent_planner: str = "heuristic"
+    agent_answer_provider: str = "auto"
     agent_max_steps: int = 4
     agent_max_tool_calls: int = 8
     agent_min_evidence: int = 1
+    agent_min_coverage: float = 0.5
+    agent_min_overlap: float = 0.15
     agent_timeout_seconds: float = 90.0
 
     # Graph RAG（可选）

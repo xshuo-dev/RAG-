@@ -1,0 +1,14 @@
+{
+  "http_status": 200,
+  "status": "BLOCKED",
+  "stop_reason": "llm_blocked",
+  "answer_mode": "llm",
+  "evidence_level": "EV-R",
+  "answer": "LLM 答案生成已被阻塞：未配置有效凭据。",
+  "warnings": [
+    "重排降级：ProviderBlocked",
+    "dashscope_llm: DASHSCOPE_API_KEY 未配置"
+  ],
+  "evidence_sufficient": true,
+  "citation_valid": false
+}

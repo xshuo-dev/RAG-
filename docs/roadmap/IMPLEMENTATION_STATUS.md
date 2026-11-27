@@ -2,7 +2,7 @@
 
 - 文档版本：V2-DRAFT-1
 - 快照日期：2026-11-27
-- 基线 HEAD：`d12357a5cc28d1e264bc3ba9f4b2e5134ce159d1`
+- 基线 HEAD：`d0d18e4`
 - 远端基线：`cf951c3255f60f9dbf6505f2021a8cb70d50c3db`
 - 当前阶段：项目管理与 P0 设计
 - 实施状态：**NOT VERIFIED**（P0-P10 业务实施均未开始）
@@ -10,7 +10,7 @@
 > 历史说明：下方第 2–7 节记录的是治理阶段（`d12357a`）的基线差距，不再代表当前实施状态。
 > 当前权威快照见本节“执行快照”。P10 最终验收时将整体重写本文件。
 
-## 0. 执行快照（2026-11-27，P3 完成）
+## 0. 执行快照（2026-11-27，P4 完成）
 
 | 本次阶段 | 状态 | 代码 | 本地验证 | 真实外部调用 | 证据 |
 |---|---|---|---|---|---|
@@ -18,7 +18,7 @@
 | P1 Document Intelligence | **PASS / PARTIAL** | 已提交 `e1a91d6` | **PASS** | **BLOCKED**（OCR） | `reports/P1_DOCUMENT_INTELLIGENCE_REPORT.md` |
 | P2 Knowledge Processing | **PASS / PARTIAL** | 已提交 `cabb44d` | **PASS** | **BLOCKED**（真实 Embedding） | `reports/P2_KNOWLEDGE_PROCESSING_REPORT.md` |
 | P3 Advanced Retrieval | **PASS / PARTIAL** | 本阶段提交 | **PASS** | **BLOCKED**（Embedding/Rerank/LLM） | `reports/P3_ADVANCED_RETRIEVAL_REPORT.md` |
-| P4 Agentic RAG | **NOT VERIFIED** | 未开始 | — | — | — |
+| P4 Agentic RAG | **PASS / PARTIAL** | 本阶段提交 | **PASS** | **BLOCKED**（真实 LLM） | `reports/P4_AGENTIC_RAG_REPORT.md` |
 | P5 Graph RAG（可选） | **NOT VERIFIED** | 未开始 | — | — | — |
 | P6 RAG Evaluation | **PASS / PARTIAL** | 本阶段提交 | **PASS**（本地小语料） | **BLOCKED**（答案质量/Judge） | `reports/P6_EVALUATION_REPORT.md` |
 | P7 Observability | **PASS / PARTIAL** | 本阶段提交 | **PASS** | **BLOCKED**（真实 token/成本） | `reports/P7_OBSERVABILITY_REPORT.md` |

@@ -1,11 +1,11 @@
 # RAG Studio V2 Agentic RAG
 
-- 文档版本：V2-DRAFT-1
-- 覆盖阶段：P8 Agentic RAG
-- 状态：设计完成，未实施
-- 实施状态：**NOT VERIFIED**
-- 前置条件：P1 权限、P4/P5 检索与引用、P6 评测、P7 可观测必须通过
-- 当前约束：不得在授权前开发 P8
+- 文档版本：V2-DRAFT-2
+- 覆盖阶段：P4 Agentic RAG
+- 状态：基础实施完成，真实 LLM 与高级 Agent 能力未完成
+- 实施状态：**PARTIAL**
+- 前置条件：P1 权限、P3 检索与引用、P7 可观测已通过
+- 当前约束：真实 LLM 无有效凭据时必须 BLOCKED，不得 Mock 冒充；高级多 Agent 能力待后续扩展
 
 ## 1. 阶段目标
 

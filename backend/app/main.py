@@ -5,6 +5,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.api import (
+    agent_router,
     auth_router,
     chat_router,
     documents_router,
@@ -48,6 +49,7 @@ app.add_middleware(
 )
 
 app.include_router(auth_router)
+app.include_router(agent_router)
 app.include_router(documents_router)
 app.include_router(chat_router)
 app.include_router(retrieval_router)

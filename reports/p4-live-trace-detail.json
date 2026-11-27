@@ -1,0 +1,78 @@
+{
+  "trace_id": "259b6cfc7452ec28ec0d004e466f2fb8",
+  "trace_payload": {
+    "status": "PASS",
+    "trace": {
+      "trace_id": "259b6cfc7452ec28ec0d004e466f2fb8",
+      "request_id": "req_50f0b526e149b6d4",
+      "started_at": 1795793473.3333173,
+      "ended_at": 1795793473.351834,
+      "duration_ms": 18.517,
+      "attributes": {},
+      "span_count": 4,
+      "spans": [
+        {
+          "span_id": "cfa84fec40de3c25",
+          "parent_span_id": "",
+          "name": "http.request",
+          "started_at": 1795793473.3333173,
+          "ended_at": 1795793473.351834,
+          "duration_ms": 18.517,
+          "status": "OK",
+          "attributes": {
+            "method": "POST",
+            "path": "/api/agent/answer",
+            "client_ip": "127.0.0.1",
+            "status_code": 200,
+            "route": "/api/agent/answer"
+          },
+          "error": ""
+        },
+        {
+          "span_id": "41cc1896f7a10cc6",
+          "parent_span_id": "cfa84fec40de3c25",
+          "name": "agent.scope.resolve",
+          "started_at": 1795793473.3343308,
+          "ended_at": 1795793473.3358433,
+          "duration_ms": 1.513,
+          "status": "OK",
+          "attributes": {
+            "kb_ids": null,
+            "doc_ids": [
+              1
+            ]
+          },
+          "error": ""
+        },
+        {
+          "span_id": "1657fbece1659b3e",
+          "parent_span_id": "7cea77a5ad492925",
+          "name": "agent.tool.retrieve",
+          "started_at": 1795793473.3358433,
+          "ended_at": 1795793473.3498352,
+          "duration_ms": 13.992,
+          "status": "OK",
+          "attributes": {
+            "tool": "knowledge_search",
+            "query": "商品如何退货",
+            "reason": "primary_question"
+          },
+          "error": ""
+        },
+        {
+          "span_id": "7cea77a5ad492925",
+          "parent_span_id": "cfa84fec40de3c25",
+          "name": "agent.run",
+          "started_at": 1795793473.3358433,
+          "ended_at": 1795793473.3508341,
+          "duration_ms": 14.991,
+          "status": "OK",
+          "attributes": {
+            "scope_hash": "0a71cfb2671139ebe86e71e04487fe24"
+          },
+          "error": ""
+        }
+      ]
+    }
+  }
+}

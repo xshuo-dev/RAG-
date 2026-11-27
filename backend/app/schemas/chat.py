@@ -72,3 +72,27 @@ class RetrievalSearchResponse(BaseModel):
     trace: dict
     degraded: bool
     warnings: list[str]
+
+
+class AgentAskRequest(BaseModel):
+    question: str = Field(min_length=1, max_length=2000)
+    kb_ids: list[int] | None = None
+    doc_ids: list[int] | None = None
+    max_steps: int | None = Field(default=None, ge=1, le=20)
+    max_tool_calls: int | None = Field(default=None, ge=1, le=50)
+
+
+class AgentAskResponse(BaseModel):
+    status: str
+    answer: str
+    sources: list[SourceOut]
+    citations: dict
+    plan: list[dict]
+    steps: list[dict]
+    evidence: dict
+    stop_reason: str
+    answer_mode: str
+    evidence_level: str
+    trace: dict
+    degraded: bool
+    warnings: list[str]
