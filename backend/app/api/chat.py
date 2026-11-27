@@ -8,26 +8,47 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.database import SessionLocal, get_db
-from app.core.milvus import cache_insert, cache_lookup, recommend_questions
+from app.core.milvus import (
+    cache_insert_scoped,
+    cache_lookup_scoped,
+    recommend_questions_scoped,
+)
 from app.core.rate_limit import question_limiter
 from app.core.security import get_current_user
 from app.models.chat import Conversation, Message
-from app.models.document import Document
 from app.models.user import User
 from app.schemas.chat import AskRequest, ConversationOut, MessageOut, SourceOut
 from app.schemas.user import MessageResponse
-from app.services.embedding import embed_query
+from app.services.citations import validate_citations
+from app.services.embedding import ProviderBlocked, embed_query
 from app.services.llm import build_messages, stream_chat
-from app.services.rag_service import SYSTEM_PROMPT, build_prompt, retrieve
+from app.services.rag_service import SYSTEM_PROMPT, build_prompt
+from app.services.retrieval import (
+    RetrievalScopeError,
+    resolve_retrieval_scope,
+    run_scoped_retrieval,
+)
 
 router = APIRouter(prefix="/api", tags=["问答"])
 
 # 会话标题最大长度：取问题前 N 个字符作为标题
 TITLE_MAX_LEN = 50
+NO_EVIDENCE_ANSWER = "知识库中暂无相关信息。"
 
 
 def _sse(type_: str, data) -> str:
     return f"data: {json.dumps({'type': type_, 'data': data}, ensure_ascii=False)}\n\n"
+
+
+def _sse_error(code: str, message: str, result_status: str) -> str:
+    return _sse("error", {"code": code, "message": message, "status": result_status})
+
+
+def _parse_sources(raw: str | None) -> list[SourceOut]:
+    try:
+        return [SourceOut(**item) for item in json.loads(raw or "[]")]
+    except (json.JSONDecodeError, TypeError, ValueError):
+        return []
 
 
 # ---------------- 会话管理 ----------------
@@ -102,6 +123,18 @@ def chat(
     if not question_limiter.allow(str(user.id)):
         raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, "提问过于频繁，请稍后再试")
 
+    # 在返回流之前完成权限校验，越权请求直接得到 4xx，而不是 200 + 错误事件。
+    try:
+        with SessionLocal() as db:
+            scope = resolve_retrieval_scope(
+                db,
+                user,
+                kb_ids=body.kb_ids,
+                doc_ids=body.doc_ids,
+            )
+    except RetrievalScopeError as exc:
+        raise HTTPException(exc.status_code, str(exc)) from exc
+
     def event_stream():
         """SSE 生成器：串起 建会话→历史→存问题→查询缓存→检索→流式生成→存回答。
 
@@ -114,7 +147,7 @@ def chat(
             if body.conversation_id:
                 conv = db.get(Conversation, body.conversation_id)
                 if conv is None or conv.user_id != user.id:
-                    yield _sse("error", "会话不存在")
+                    yield _sse_error("conversation_not_found", "会话不存在", "FAIL")
                     return
             else:
                 conv = Conversation(user_id=user.id, title=question[:TITLE_MAX_LEN])
@@ -133,44 +166,159 @@ def chat(
             db.add(Message(conversation_id=conv.id, role="user", content=question))
             db.commit()
 
-            doc_name_map = {d.id: d.filename for d in db.scalars(select(Document)).all()}
-
         # ---- 阶段 2：慢 I/O（向量化/缓存/检索/LLM 流式），不占数据库连接 ----
-        q_embedding = embed_query(question)
-        cached_answer = cache_lookup(q_embedding)
-        if cached_answer:
-            yield _sse("sources", [])
-            yield _sse("delta", cached_answer)
+        if scope.empty:
+            result = run_scoped_retrieval(scope, question)
+            q_embedding = None
+        else:
+            try:
+                q_embedding = embed_query(question)
+            except ProviderBlocked as exc:
+                yield _sse_error("provider_blocked", str(exc), "BLOCKED")
+                return
+            except Exception:  # noqa: BLE001 不暴露内部细节
+                yield _sse_error("embedding_error", "查询向量化失败，请稍后重试", "FAIL")
+                return
+
+            # 缓存是加速层：任何缓存故障都不能阻断真实检索。
+            try:
+                cached = cache_lookup_scoped(q_embedding, scope.scope_hash)
+            except Exception:  # noqa: BLE001 cache outage degrades to miss
+                cached = None
+            if cached:
+                cached_sources = _parse_sources(cached.get("sources_json"))
+                cached_answer = cached["answer"]
+                yield _sse("sources", [source.model_dump() for source in cached_sources])
+                yield _sse(
+                    "trace",
+                    {
+                        "cached": True,
+                        "cache_score": cached.get("score", 0.0),
+                        "scope": {
+                            "kb_ids": scope.kb_ids,
+                            "version_ids": scope.version_ids,
+                            "doc_ids": scope.doc_ids,
+                        },
+                        "embedding_profile": scope.profile,
+                        "degraded": False,
+                        "warnings": [],
+                    },
+                )
+                yield _sse("delta", cached_answer)
+                validation = validate_citations(cached_answer, len(cached_sources))
+                yield _sse("citations", validation.as_dict())
+                with SessionLocal() as db:
+                    db.add(
+                        Message(
+                            conversation_id=conversation_id,
+                            role="assistant",
+                            content=cached_answer,
+                            cached=True,
+                            sources=json.dumps(
+                                [source.model_dump() for source in cached_sources],
+                                ensure_ascii=False,
+                            ),
+                        )
+                    )
+                    db.commit()
+                yield _sse(
+                    "done",
+                    {
+                        "conversation_id": conversation_id,
+                        "cached": True,
+                        "degraded": False,
+                        "evidence": bool(cached_sources),
+                        "citation_valid": validation.valid,
+                    },
+                )
+                return
+
+            try:
+                result = run_scoped_retrieval(
+                    scope,
+                    question,
+                    base_embedding=q_embedding,
+                )
+            except ProviderBlocked as exc:
+                yield _sse_error("provider_blocked", str(exc), "BLOCKED")
+                return
+            except Exception:  # noqa: BLE001 不把内部细节（路径/traceback）暴露给前端
+                yield _sse_error("retrieval_error", "检索失败，请稍后重试", "FAIL")
+                return
+
+        yield _sse("sources", [source.model_dump() for source in result.sources])
+        yield _sse(
+            "trace",
+            {
+                "cached": False,
+                "scope": {
+                    "kb_ids": scope.kb_ids,
+                    "version_ids": scope.version_ids,
+                    "doc_ids": scope.doc_ids,
+                    "resolved_doc_ids": scope.resolved_doc_ids,
+                },
+                "retrieval": result.trace,
+                "embedding_profile": scope.profile,
+                "degraded": result.degraded,
+                "warnings": result.warnings,
+            },
+        )
+
+        if not result.sources:
+            answer = NO_EVIDENCE_ANSWER
+            yield _sse("delta", answer)
+            validation = validate_citations(answer, 0)
+            yield _sse("citations", validation.as_dict())
             with SessionLocal() as db:
                 db.add(
                     Message(
                         conversation_id=conversation_id,
                         role="assistant",
-                        content=cached_answer,
-                        cached=True,
+                        content=answer,
+                        cached=False,
                         sources="[]",
                     )
                 )
                 db.commit()
-            yield _sse("done", {"conversation_id": conversation_id, "cached": True})
+            yield _sse(
+                "done",
+                {
+                    "conversation_id": conversation_id,
+                    "cached": False,
+                    "degraded": result.degraded,
+                    "evidence": False,
+                    "citation_valid": validation.valid,
+                },
+            )
             return
 
-        try:
-            sources, context = retrieve(question, doc_name_map)
-        except Exception:  # noqa: BLE001 不把内部细节（路径/traceback）暴露给前端
-            yield _sse("error", "检索失败，请稍后重试")
-            return
-        yield _sse("sources", [s.model_dump() for s in sources])
-
-        messages = build_messages(SYSTEM_PROMPT, history, build_prompt(context, question))
+        messages = build_messages(
+            SYSTEM_PROMPT,
+            history,
+            build_prompt(result.context, question),
+        )
         parts: list[str] = []
-        for delta in stream_chat(messages):
-            parts.append(delta)
-            yield _sse("delta", delta)
+        try:
+            for delta in stream_chat(messages):
+                parts.append(delta)
+                yield _sse("delta", delta)
+        except ProviderBlocked as exc:
+            yield _sse_error("provider_blocked", str(exc), "BLOCKED")
+            return
+        except Exception:  # noqa: BLE001 供应商错误不进入回答
+            yield _sse_error("llm_error", "生成回答失败，请稍后重试", "FAIL")
+            return
         answer = "".join(parts)
+        validation = validate_citations(answer, len(result.sources))
+        yield _sse("citations", validation.as_dict())
 
         # 相似问题推荐：写缓存之前检索相近历史提问，避免匹配到本次问题本身
-        related = recommend_questions(q_embedding)
+        related: list[str] = []
+        if q_embedding is not None:
+            try:
+                related = recommend_questions_scoped(q_embedding, scope.scope_hash)
+            except Exception:  # noqa: BLE001 recommendation failure is non-fatal
+                related = []
         if related:
             yield _sse("related", related)
 
@@ -181,7 +329,10 @@ def chat(
                     conversation_id=conversation_id,
                     role="assistant",
                     content=answer,
-                    sources=json.dumps([s.model_dump() for s in sources], ensure_ascii=False),
+                    sources=json.dumps(
+                        [source.model_dump() for source in result.sources],
+                        ensure_ascii=False,
+                    ),
                 )
             )
             conv = db.get(Conversation, conversation_id)
@@ -189,8 +340,29 @@ def chat(
                 conv.title = conv.title or question[:TITLE_MAX_LEN]
             db.commit()
         if answer:
-            cache_insert(question, answer, q_embedding)
-        yield _sse("done", {"conversation_id": conversation_id, "cached": False})
+            try:
+                cache_insert_scoped(
+                    question,
+                    answer,
+                    q_embedding,
+                    scope_hash=scope.scope_hash,
+                    sources_json=json.dumps(
+                        [source.model_dump() for source in result.sources],
+                        ensure_ascii=False,
+                    ),
+                )
+            except Exception:  # noqa: BLE001 cache write failure must not fail the answer
+                pass
+        yield _sse(
+            "done",
+            {
+                "conversation_id": conversation_id,
+                "cached": False,
+                "degraded": result.degraded,
+                "evidence": True,
+                "citation_valid": validation.valid,
+            },
+        )
 
     return StreamingResponse(
         event_stream(),

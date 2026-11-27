@@ -7,6 +7,32 @@
 - 当前阶段：项目管理与 P0 设计
 - 实施状态：**NOT VERIFIED**（P0-P10 业务实施均未开始）
 
+> 历史说明：下方第 2–7 节记录的是治理阶段（`d12357a`）的基线差距，不再代表当前实施状态。
+> 当前权威快照见本节“执行快照”。P10 最终验收时将整体重写本文件。
+
+## 0. 执行快照（2026-11-27，P3 完成）
+
+| 本次阶段 | 状态 | 代码 | 本地验证 | 真实外部调用 | 证据 |
+|---|---|---|---|---|---|
+| P0 工程治理与安全基线 | **PASS** | 已提交 `2749aae` | **PASS** | 不适用 | `reports/P0_ACCEPTANCE_REPORT.md` |
+| P1 Document Intelligence | **PASS / PARTIAL** | 已提交 `e1a91d6` | **PASS** | **BLOCKED**（OCR） | `reports/P1_DOCUMENT_INTELLIGENCE_REPORT.md` |
+| P2 Knowledge Processing | **PASS / PARTIAL** | 已提交 `cabb44d` | **PASS** | **BLOCKED**（真实 Embedding） | `reports/P2_KNOWLEDGE_PROCESSING_REPORT.md` |
+| P3 Advanced Retrieval | **PASS / PARTIAL** | 本阶段提交 | **PASS** | **BLOCKED**（Embedding/Rerank/LLM） | `reports/P3_ADVANCED_RETRIEVAL_REPORT.md` |
+| P4 Agentic RAG | **NOT VERIFIED** | 未开始 | — | — | — |
+| P5 Graph RAG（可选） | **NOT VERIFIED** | 未开始 | — | — | — |
+| P6 RAG Evaluation | **NOT VERIFIED** | 未开始 | — | — | — |
+| P7 Observability | **NOT VERIFIED** | 未开始 | — | — | — |
+| P8 生产部署与安全 | **NOT VERIFIED** | 未开始 | — | — | — |
+| P9 前端产品完善 | **NOT VERIFIED** | 未开始 | — | — | — |
+| P10 最终验收 | **NOT VERIFIED** | 未开始 | — | — | — |
+
+当前统一口径：
+
+- 真实外部模型能力：**BLOCKED**，不得计入 PASS。
+- `local_hash` Embedding：**EV-S 模拟**，不是真实语义模型。
+- P3 检索链路：本地 `EV-I` 已验证，外部 Rerank 为显式降级。
+- 下一阶段按依赖进入 P6 Evaluation，再进入 P7 Observability。
+
 ## 1. 状态判定规则
 
 | 状态 | 定义 |

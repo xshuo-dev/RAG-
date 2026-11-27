@@ -5,6 +5,7 @@
 """
 from __future__ import annotations
 
+import time
 from functools import lru_cache
 
 from pymilvus import (
@@ -20,6 +21,7 @@ from app.core.config import EMBED_DIM, settings
 
 DOC_COLLECTION = "document_chunks"
 CACHE_COLLECTION = "semantic_cache"
+CACHE_V2_COLLECTION = "semantic_cache_v2"
 MAX_TEXT_LEN = 65535
 
 
@@ -42,10 +44,13 @@ def init_collections() -> None:
         _create_cache_collection(client)
     if not client.has_collection(settings.index_collection):
         _create_v2_collection(client)
+    if not client.has_collection(CACHE_V2_COLLECTION):
+        _create_v2_cache_collection(client)
     # Milvus Lite 不持久化 load 状态，每个进程启动都需重新加载到内存后才能检索
     client.load_collection(DOC_COLLECTION)
     client.load_collection(CACHE_COLLECTION)
     client.load_collection(settings.index_collection)
+    client.load_collection(CACHE_V2_COLLECTION)
 
 
 def _create_doc_collection(client: MilvusClient) -> None:
@@ -130,6 +135,22 @@ def _create_v2_collection(client: MilvusClient) -> None:
     client.load_collection(settings.index_collection)
 
 
+def _create_v2_cache_collection(client: MilvusClient) -> None:
+    schema = MilvusClient.create_schema(auto_id=True)
+    schema.add_field("id", DataType.INT64, is_primary=True)
+    schema.add_field("scope_hash", DataType.VARCHAR, max_length=64)
+    schema.add_field("query", DataType.VARCHAR, max_length=2048)
+    schema.add_field("answer", DataType.VARCHAR, max_length=MAX_TEXT_LEN)
+    schema.add_field("sources_json", DataType.VARCHAR, max_length=MAX_TEXT_LEN)
+    schema.add_field("dense", DataType.FLOAT_VECTOR, dim=settings.embedding_dimension)
+    schema.add_field("expires_at", DataType.INT64)
+    client.create_collection(CACHE_V2_COLLECTION, schema=schema)
+    index = client.prepare_index_params()
+    index.add_index(field_name="dense", index_type="FLAT", metric_type="COSINE")
+    client.create_index(CACHE_V2_COLLECTION, index)
+    client.load_collection(CACHE_V2_COLLECTION)
+
+
 # ---------------- 文档块写入 / 删除 ----------------
 
 
@@ -187,6 +208,100 @@ def delete_index_version(version_id: int) -> None:
 def delete_index_document(doc_id: int) -> None:
     client = get_milvus_client()
     client.delete(settings.index_collection, filter=f"doc_id == {int(doc_id)}")
+
+
+def _scope_filter(
+    version_ids: list[int],
+    kb_ids: list[int],
+    doc_ids: list[int] | None = None,
+) -> str:
+    version_expr = ", ".join(str(int(item)) for item in version_ids)
+    kb_expr = ", ".join(str(int(item)) for item in kb_ids)
+    expression = f"version_id in [{version_expr}] and kb_id in [{kb_expr}]"
+    if doc_ids:
+        doc_expr = ", ".join(str(int(item)) for item in doc_ids)
+        expression += f" and doc_id in [{doc_expr}]"
+    return expression
+
+
+def _index_hit(hit) -> dict:
+    entity = hit["entity"]
+    return {
+        "chunk_id": entity["chunk_id"],
+        "text": entity["text"],
+        "doc_id": int(entity["doc_id"]),
+        "version_id": int(entity["version_id"]),
+        "kb_id": int(entity["kb_id"]),
+        "page": int(entity.get("page") or 0),
+        "section": entity.get("section") or "",
+        "kind": entity.get("kind") or "paragraph",
+        "content_hash": entity.get("content_hash") or "",
+        "channel_score": float(hit["distance"]),
+    }
+
+
+def search_dense_index(
+    query_embedding: list[float],
+    *,
+    version_ids: list[int],
+    kb_ids: list[int],
+    top_k: int,
+    doc_ids: list[int] | None = None,
+) -> list[dict]:
+    if not version_ids or not kb_ids:
+        return []
+    result = get_milvus_client().search(
+        settings.index_collection,
+        data=[query_embedding],
+        anns_field="dense",
+        search_params={"metric_type": "COSINE"},
+        limit=top_k,
+        filter=_scope_filter(version_ids, kb_ids, doc_ids),
+        output_fields=[
+            "text",
+            "doc_id",
+            "version_id",
+            "kb_id",
+            "page",
+            "section",
+            "kind",
+            "content_hash",
+            "chunk_id",
+        ],
+    )
+    return [_index_hit(hit) for hit in result[0]] if result else []
+
+
+def search_sparse_index(
+    query_text: str,
+    *,
+    version_ids: list[int],
+    kb_ids: list[int],
+    top_k: int,
+    doc_ids: list[int] | None = None,
+) -> list[dict]:
+    if not version_ids or not kb_ids:
+        return []
+    result = get_milvus_client().search(
+        settings.index_collection,
+        data=[query_text],
+        anns_field="sparse",
+        search_params={"metric_type": "BM25"},
+        limit=top_k,
+        filter=_scope_filter(version_ids, kb_ids, doc_ids),
+        output_fields=[
+            "text",
+            "doc_id",
+            "version_id",
+            "kb_id",
+            "page",
+            "section",
+            "kind",
+            "content_hash",
+            "chunk_id",
+        ],
+    )
+    return [_index_hit(hit) for hit in result[0]] if result else []
 
 
 def search_index(
@@ -325,6 +440,89 @@ def cache_insert(query: str, answer: str, query_embedding: list[float]) -> None:
         CACHE_COLLECTION,
         [{"query": query, "answer": answer, "dense": query_embedding}],
     )
+
+
+def cache_lookup_scoped(
+    query_embedding: list[float],
+    scope_hash: str,
+    threshold: float | None = None,
+) -> dict | None:
+    """Return a semantically similar cached answer only within the same scope/version."""
+    client = get_milvus_client()
+    result = client.search(
+        CACHE_V2_COLLECTION,
+        data=[query_embedding],
+        anns_field="dense",
+        limit=1,
+        filter=f'scope_hash == "{scope_hash}" and expires_at > {int(time.time())}',
+        output_fields=["answer", "sources_json", "query"],
+    )
+    if not result or not result[0]:
+        return None
+    hit = result[0][0]
+    if hit["distance"] < (threshold if threshold is not None else settings.cache_threshold):
+        return None
+    return {
+        "answer": hit["entity"]["answer"],
+        "sources_json": hit["entity"].get("sources_json") or "[]",
+        "query": hit["entity"].get("query") or "",
+        "score": float(hit["distance"]),
+    }
+
+
+def cache_insert_scoped(
+    query: str,
+    answer: str,
+    query_embedding: list[float],
+    *,
+    scope_hash: str,
+    sources_json: str,
+) -> None:
+    client = get_milvus_client()
+    client.insert(
+        CACHE_V2_COLLECTION,
+        [
+            {
+                "scope_hash": scope_hash,
+                "query": query[:2048],
+                "answer": answer,
+                "sources_json": sources_json[:MAX_TEXT_LEN],
+                "dense": query_embedding,
+                "expires_at": int(time.time()) + settings.cache_ttl_seconds,
+            }
+        ],
+    )
+
+
+def recommend_questions_scoped(
+    query_embedding: list[float],
+    scope_hash: str,
+    top_k: int = 3,
+    threshold: float = 0.65,
+) -> list[str]:
+    client = get_milvus_client()
+    result = client.search(
+        CACHE_V2_COLLECTION,
+        data=[query_embedding],
+        anns_field="dense",
+        limit=top_k + 3,
+        filter=f'scope_hash == "{scope_hash}" and expires_at > {int(time.time())}',
+        output_fields=["query"],
+    )
+    if not result or not result[0]:
+        return []
+    seen: set[str] = set()
+    questions: list[str] = []
+    for hit in result[0]:
+        if hit["distance"] < threshold:
+            continue
+        question = hit["entity"].get("query")
+        if question and question not in seen:
+            seen.add(question)
+            questions.append(question)
+        if len(questions) >= top_k:
+            break
+    return questions
 
 
 def recommend_questions(
