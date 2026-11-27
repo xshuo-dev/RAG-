@@ -40,9 +40,12 @@ def init_collections() -> None:
         _create_doc_collection(client)
     if not client.has_collection(CACHE_COLLECTION):
         _create_cache_collection(client)
+    if not client.has_collection(settings.index_collection):
+        _create_v2_collection(client)
     # Milvus Lite 不持久化 load 状态，每个进程启动都需重新加载到内存后才能检索
     client.load_collection(DOC_COLLECTION)
     client.load_collection(CACHE_COLLECTION)
+    client.load_collection(settings.index_collection)
 
 
 def _create_doc_collection(client: MilvusClient) -> None:
@@ -90,6 +93,43 @@ def _create_cache_collection(client: MilvusClient) -> None:
     client.load_collection(CACHE_COLLECTION)
 
 
+def _create_v2_collection(client: MilvusClient) -> None:
+    """Versioned chunk collection with scope filters and page/section lineage."""
+    schema = MilvusClient.create_schema(auto_id=False)
+    schema.add_field("chunk_id", DataType.VARCHAR, max_length=64, is_primary=True)
+    schema.add_field("doc_id", DataType.INT64)
+    schema.add_field("version_id", DataType.INT64)
+    schema.add_field("kb_id", DataType.INT64)
+    schema.add_field("workspace_id", DataType.INT64)
+    schema.add_field(
+        "text",
+        DataType.VARCHAR,
+        max_length=MAX_TEXT_LEN,
+        enable_analyzer=True,
+        analyzer_params={"tokenizer": {"type": "jieba"}},
+    )
+    schema.add_field("dense", DataType.FLOAT_VECTOR, dim=settings.embedding_dimension)
+    schema.add_field("sparse", DataType.SPARSE_FLOAT_VECTOR)
+    schema.add_field("page", DataType.INT64)
+    schema.add_field("section", DataType.VARCHAR, max_length=512)
+    schema.add_field("kind", DataType.VARCHAR, max_length=32)
+    schema.add_field("content_hash", DataType.VARCHAR, max_length=64)
+    schema.add_function(
+        Function(
+            name="bm25",
+            function_type=FunctionType.BM25,
+            input_field_names=["text"],
+            output_field_names=["sparse"],
+        )
+    )
+    client.create_collection(settings.index_collection, schema=schema)
+    index = client.prepare_index_params()
+    index.add_index(field_name="dense", index_type="FLAT", metric_type="COSINE")
+    index.add_index(field_name="sparse", index_type="SPARSE_INVERTED_INDEX", metric_type="BM25")
+    client.create_index(settings.index_collection, index)
+    client.load_collection(settings.index_collection)
+
+
 # ---------------- 文档块写入 / 删除 ----------------
 
 
@@ -107,6 +147,117 @@ def insert_chunks(doc_id: int, chunks: list[str], vectors: list[list[float]]) ->
 def delete_doc(doc_id: int) -> None:
     client = get_milvus_client()
     client.delete(DOC_COLLECTION, filter=f'doc_id == "{doc_id}"')
+
+
+# ---------------- V2 版本化索引 ----------------
+
+
+def insert_index_chunks(chunks: list[dict], vectors: list[list[float]]) -> None:
+    """Insert versioned chunks after all embeddings have been generated."""
+    if not chunks:
+        return
+    if len(chunks) != len(vectors):
+        raise ValueError("chunk 与 vector 数量不一致")
+    client = get_milvus_client()
+    rows = []
+    for chunk, vector in zip(chunks, vectors, strict=True):
+        rows.append(
+            {
+                "chunk_id": chunk["chunk_id"],
+                "doc_id": int(chunk["doc_id"]),
+                "version_id": int(chunk["version_id"]),
+                "kb_id": int(chunk["kb_id"]),
+                "workspace_id": int(chunk["workspace_id"]),
+                "text": _truncate(chunk["text"]),
+                "dense": vector,
+                "page": int(chunk.get("page") or 0),
+                "section": str(chunk.get("section") or "")[:512],
+                "kind": str(chunk.get("kind") or "paragraph")[:32],
+                "content_hash": str(chunk.get("content_hash") or "")[:64],
+            }
+        )
+    client.insert(settings.index_collection, rows)
+
+
+def delete_index_version(version_id: int) -> None:
+    client = get_milvus_client()
+    client.delete(settings.index_collection, filter=f"version_id == {int(version_id)}")
+
+
+def delete_index_document(doc_id: int) -> None:
+    client = get_milvus_client()
+    client.delete(settings.index_collection, filter=f"doc_id == {int(doc_id)}")
+
+
+def search_index(
+    query_embedding: list[float],
+    query_text: str,
+    *,
+    version_ids: list[int],
+    kb_ids: list[int],
+    top_k: int = 12,
+    doc_ids: list[int] | None = None,
+) -> list[dict]:
+    """Hybrid search limited to explicitly published versions and allowed knowledge bases."""
+    if not version_ids or not kb_ids:
+        return []
+    client = get_milvus_client()
+    version_expr = ", ".join(str(int(item)) for item in version_ids)
+    kb_expr = ", ".join(str(int(item)) for item in kb_ids)
+    filter_expr = f"version_id in [{version_expr}] and kb_id in [{kb_expr}]"
+    if doc_ids:
+        doc_expr = ", ".join(str(int(item)) for item in doc_ids)
+        filter_expr += f" and doc_id in [{doc_expr}]"
+
+    dense_req = AnnSearchRequest(
+        data=[query_embedding],
+        anns_field="dense",
+        param={"metric_type": "COSINE"},
+        limit=top_k,
+        expr=filter_expr,
+    )
+    sparse_req = AnnSearchRequest(
+        data=[query_text],
+        anns_field="sparse",
+        param={"metric_type": "BM25"},
+        limit=top_k,
+        expr=filter_expr,
+    )
+    result = client.hybrid_search(
+        settings.index_collection,
+        reqs=[dense_req, sparse_req],
+        ranker=RRFRanker(settings.rrf_k),
+        limit=top_k,
+        output_fields=[
+            "text",
+            "doc_id",
+            "version_id",
+            "kb_id",
+            "page",
+            "section",
+            "kind",
+            "content_hash",
+            "chunk_id",
+        ],
+    )
+    hits: list[dict] = []
+    for hit in result[0]:
+        entity = hit["entity"]
+        hits.append(
+            {
+                "chunk_id": entity["chunk_id"],
+                "text": entity["text"],
+                "doc_id": int(entity["doc_id"]),
+                "version_id": int(entity["version_id"]),
+                "kb_id": int(entity["kb_id"]),
+                "page": int(entity.get("page") or 0),
+                "section": entity.get("section") or "",
+                "kind": entity.get("kind") or "paragraph",
+                "content_hash": entity.get("content_hash") or "",
+                "score": round(hit["distance"], 4),
+            }
+        )
+    return hits
 
 
 # ---------------- 检索 ----------------

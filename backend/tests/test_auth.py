@@ -22,7 +22,8 @@ def _user(id=1, username="alice", role="user", password="123456"):
 
 
 # ---- 注册 ----
-def test_register_success():
+def test_register_success(monkeypatch):
+    monkeypatch.setattr(auth, "ensure_default_scope", lambda db: None)
     db = MagicMock()
     db.scalar.return_value = None  # 用户名不存在
     result = auth.register(RegisterRequest(username="alice", password="123456"), db=db)

@@ -11,8 +11,9 @@ from app.core.config import settings
 from app.core.database import get_db
 from app.core.security import require_admin
 from app.models.document import Document
+from app.models.knowledge import DocumentVersion
 from app.models.user import User
-from app.schemas.document import DocumentListResponse, DocumentOut
+from app.schemas.document import DocumentListResponse, DocumentOut, DocumentVersionOut
 from app.schemas.document_intelligence import DocumentAnalysisOut
 from app.schemas.user import MessageResponse
 from app.services.document_intelligence import (
@@ -20,7 +21,13 @@ from app.services.document_intelligence import (
     parse_bytes,
     parser_capabilities,
 )
-from app.services.document_service import create_and_process, remove_document
+from app.services.document_service import (
+    add_document_version,
+    create_and_process,
+    rebuild_index,
+    remove_document,
+    rollback_to_version,
+)
 from app.services.loader import SUPPORTED
 
 router = APIRouter(prefix="/api/documents", tags=["知识库"])
@@ -61,7 +68,7 @@ def list_documents(
 
 @router.post("", response_model=DocumentOut, status_code=status.HTTP_201_CREATED)
 async def upload_document(
-    _: Annotated[User, Depends(require_admin)],
+    admin: Annotated[User, Depends(require_admin)],
     db: Annotated[Session, Depends(get_db)],
     file: UploadFile = File(...),
 ):
@@ -76,7 +83,13 @@ async def upload_document(
     if len(content) > settings.max_upload_bytes:
         raise HTTPException(status.HTTP_413_REQUEST_ENTITY_TOO_LARGE, "文件超过上传大小限制")
     # 解析/切分/向量化含多次同步外部 HTTP 调用，放到线程池执行，避免阻塞事件循环
-    doc = await asyncio.to_thread(create_and_process, db, filename, content)
+    doc = await asyncio.to_thread(
+        create_and_process,
+        db,
+        filename,
+        content,
+        uploaded_by=admin.id,
+    )
     return DocumentOut.from_doc(doc)
 
 
@@ -109,6 +122,78 @@ async def analyze_document(
     payload["ocr_required"] = parsed.ocr_required
     payload["metadata"] = parsed.metadata
     return payload
+
+
+@router.get("/{doc_id}/versions", response_model=list[DocumentVersionOut])
+def list_document_versions(
+    doc_id: int,
+    _: Annotated[User, Depends(require_admin)],
+    db: Annotated[Session, Depends(get_db)],
+):
+    doc = db.get(Document, doc_id)
+    if doc is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "文档不存在")
+    versions = db.scalars(
+        select(DocumentVersion)
+        .where(DocumentVersion.document_id == doc_id)
+        .order_by(DocumentVersion.version_number.desc())
+    ).all()
+    return [DocumentVersionOut.from_version(version, doc.active_version_id) for version in versions]
+
+
+@router.post("/{doc_id}/versions", response_model=DocumentOut)
+async def upload_document_version(
+    doc_id: int,
+    _: Annotated[User, Depends(require_admin)],
+    db: Annotated[Session, Depends(get_db)],
+    file: UploadFile = File(...),
+):
+    doc = db.get(Document, doc_id)
+    if doc is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "文档不存在")
+    filename = Path(file.filename or "").name
+    content = await file.read(settings.max_upload_bytes + 1)
+    if len(content) > settings.max_upload_bytes:
+        raise HTTPException(status.HTTP_413_REQUEST_ENTITY_TOO_LARGE, "文件超过上传大小限制")
+    doc = await asyncio.to_thread(add_document_version, db, doc, filename, content)
+    return DocumentOut.from_doc(doc)
+
+
+@router.post("/{doc_id}/versions/{version_id}/publish", response_model=DocumentOut)
+def publish_existing_version(
+    doc_id: int,
+    version_id: int,
+    _: Annotated[User, Depends(require_admin)],
+    db: Annotated[Session, Depends(get_db)],
+):
+    doc = db.get(Document, doc_id)
+    if doc is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "文档不存在")
+    try:
+        rollback_to_version(db, doc, version_id)
+    except LookupError as exc:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status.HTTP_409_CONFLICT, str(exc)) from exc
+    db.refresh(doc)
+    return DocumentOut.from_doc(doc)
+
+
+@router.post("/{doc_id}/reindex", response_model=DocumentOut)
+def reindex_document(
+    doc_id: int,
+    _: Annotated[User, Depends(require_admin)],
+    db: Annotated[Session, Depends(get_db)],
+):
+    doc = db.get(Document, doc_id)
+    if doc is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "文档不存在")
+    try:
+        rebuild_index(db, doc)
+    except (LookupError, ValueError) as exc:
+        raise HTTPException(status.HTTP_409_CONFLICT, str(exc)) from exc
+    db.refresh(doc)
+    return DocumentOut.from_doc(doc)
 
 
 @router.delete("/{doc_id}", response_model=MessageResponse)

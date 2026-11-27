@@ -2,7 +2,7 @@
 from collections.abc import Generator
 from pathlib import Path
 
-from sqlalchemy import create_engine, event
+from sqlalchemy import create_engine, event, inspect
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 
 from app.core.config import settings
@@ -46,13 +46,30 @@ def get_db() -> Generator[Session, None, None]:
         db.close()
 
 
+def run_migrations() -> None:
+    """Upgrade the database with Alembic, stamping the recovered legacy schema once."""
+    from alembic import command
+    from alembic.config import Config
+
+    from app.core.config import BASE_DIR
+    from app.core.migrations import prepare_config
+
+    config: Config = prepare_config(BASE_DIR)
+    tables = set(inspect(engine).get_table_names())
+    if "alembic_version" not in tables and "users" in tables:
+        command.stamp(config, "0001_legacy_baseline")
+    command.upgrade(config, "head")
+
+
 def init_db() -> None:
-    """建表并执行安全的管理员引导（绝不创建固定弱口令）。"""
+    """Migrate schema, bootstrap security, and establish the default knowledge scope."""
     import app.models  # noqa: F401 确保模型注册
 
-    Base.metadata.create_all(engine)
+    run_migrations()
 
     from app.core.bootstrap import ensure_admin
+    from app.core.knowledge_scope import ensure_default_scope
 
     with SessionLocal() as db:
         ensure_admin(db)
+        ensure_default_scope(db)

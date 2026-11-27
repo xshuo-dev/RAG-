@@ -6,6 +6,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
+from app.core.knowledge_scope import ensure_default_scope
 from app.core.security import (
     create_access_token,
     get_current_user,
@@ -33,6 +34,7 @@ def register(body: RegisterRequest, db: Annotated[Session, Depends(get_db)]):
         raise HTTPException(status.HTTP_409_CONFLICT, "用户名已被注册")
     db.add(User(username=body.username, password_hash=hash_password(body.password)))
     db.commit()
+    ensure_default_scope(db)
     return MessageResponse(message="注册成功，请登录")
 
 
