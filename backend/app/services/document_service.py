@@ -7,7 +7,7 @@ from app.core.config import settings
 from app.core.milvus import delete_doc, insert_chunks
 from app.models.document import Document
 from app.services.embedding import embed_texts
-from app.services.loader import SUPPORTED, parse_content, split_text
+from app.services.loader import parse_content, split_text
 
 
 def create_and_process(db: Session, filename: str, content: bytes) -> Document:

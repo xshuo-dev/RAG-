@@ -99,7 +99,7 @@ def insert_chunks(doc_id: int, chunks: list[str], vectors: list[list[float]]) ->
     client = get_milvus_client()
     rows = [
         {"doc_id": str(doc_id), "text": _truncate(c), "dense": v}
-        for c, v in zip(chunks, vectors)
+        for c, v in zip(chunks, vectors, strict=True)
     ]
     client.insert(DOC_COLLECTION, rows)
 

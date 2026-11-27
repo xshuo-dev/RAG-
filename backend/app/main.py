@@ -5,6 +5,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.api import auth_router, chat_router, documents_router, stats_router
+from app.core.config import settings
 from app.core.database import init_db
 from app.core.milvus import init_collections
 
@@ -17,15 +18,15 @@ async def lifespan(_: FastAPI):
 
 
 app = FastAPI(
-    title="RAG 企业级知识库问答系统",
+    title=f"{settings.app_name} API",
     description="基于 LangChain + Milvus + 阿里云百炼的电商商品知识库问答服务",
-    version="0.2.0",
+    version=settings.app_version,
     lifespan=lifespan,
 )
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
+    allow_origins=settings.cors_origin_list,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -39,4 +40,29 @@ app.include_router(stats_router)
 
 @app.get("/api/health")
 async def health():
-    return {"status": "ok", "app": "rag-knowledge-base", "version": "0.2.0"}
+    return {
+        "status": "ok",
+        "app": "rag-studio",
+        "version": settings.app_version,
+        "environment": settings.app_env,
+        "providers": {
+            "embedding": {
+                "provider": settings.embedding_provider,
+                "real_external_configured": bool(
+                    settings.embedding_provider == "dashscope" and settings.dashscope_api_key
+                ),
+            },
+            "llm": {
+                "provider": settings.llm_provider,
+                "real_external_configured": bool(
+                    settings.llm_provider == "dashscope" and settings.dashscope_api_key
+                ),
+            },
+            "rerank": {
+                "provider": settings.rerank_provider,
+                "real_external_configured": bool(
+                    settings.rerank_provider == "dashscope" and settings.dashscope_api_key
+                ),
+            },
+        },
+    }

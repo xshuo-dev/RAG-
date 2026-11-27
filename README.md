@@ -1,2 +1,48 @@
-# RAG-
-现在的RAG已经不再是简单的“查+答”，正朝着Agentic RAG（代理式检索）进化：  主动思考：它会自我反思“我现在的知识够不够回答这个问题？”，如果不够，它会主动追问用户或设计SQL语句去查询数据库。  工具调用：它能根据问题自动选择工具——查天气就用API接口，算财务指标就自动写Python代码计算，而不是只翻文档。  记忆能力：它能记住你在上一轮对某个回答的“纠偏”，并在下一轮检索时自动修正权重。
+# RAG Studio
+
+专业级 RAG / Agentic RAG 平台。当前仓库保留了原始 FastAPI + Vue 3 + SQLite + Milvus Lite 系统，并在独立分支上逐步升级。
+
+## 快速开始
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r backend\requirements-dev.txt
+Copy-Item backend\.env.example backend\.env
+# 生成并填入 JWT_SECRET（至少 32 位）
+python -c "import secrets; print(secrets.token_urlsafe(48))"
+
+Set-Location frontend
+npm ci
+Set-Location ..
+
+.\scripts\start-backend.ps1
+.\scripts\start-frontend.ps1
+```
+
+- 前端：<http://127.0.0.1:5173>
+- 健康接口：<http://127.0.0.1:8000/api/health>
+- 首次管理员口令：`backend\data\bootstrap_admin.txt`（gitignored；登录后立即修改并删除）
+
+## 验证
+
+```powershell
+Set-Location backend
+..\.venv\Scripts\python.exe -m pytest -q
+..\.venv\Scripts\python.exe -m ruff check app tests
+
+Set-Location ..\frontend
+npm run lint
+npm test
+npm run build
+npm audit --audit-level=high
+```
+
+真实 DashScope Embedding/LLM/Rerank 需要负责人提供凭据和预算。没有凭据时相关结果为 **BLOCKED**，本地确定性 provider 只能标记为模拟测试。
+
+## 文档
+
+- [恢复审计](reports/RESTORATION_AUDIT.md)
+- [架构](docs/architecture/RAG_STUDIO_ARCHITECTURE.md)
+- [路线图](docs/roadmap/RAG_STUDIO_ROADMAP.md)
+- [阶段编号映射](docs/roadmap/V2_PHASE_MAPPING.md)
+- [配置说明](docs/operations/CONFIGURATION.md)

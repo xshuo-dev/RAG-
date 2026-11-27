@@ -197,7 +197,7 @@ async function handleDelete(row) {
               <span class="hint">支持 txt / md / pdf / docx</span>
             </div>
 
-            <el-table :data="docs" v-loading="loading" size="default">
+            <el-table v-loading="loading" :data="docs" size="default">
               <el-table-column prop="id" label="ID" width="60" />
               <el-table-column prop="filename" label="文件名" min-width="200" show-overflow-tooltip />
               <el-table-column label="类型" width="80">
@@ -239,7 +239,7 @@ async function handleDelete(row) {
 
           <!-- 注册用户 -->
           <el-tab-pane :label="`注册用户（${users.length}）`" name="users">
-            <el-table :data="users" v-loading="loading" size="default">
+            <el-table v-loading="loading" :data="users" size="default">
               <el-table-column prop="id" label="ID" width="60" />
               <el-table-column prop="username" label="用户名" />
               <el-table-column label="角色" width="100">

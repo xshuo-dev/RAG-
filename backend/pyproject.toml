@@ -1,0 +1,16 @@
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra --strict-markers --basetemp=.pytest_runtime"
+markers = [
+  "integration: uses local real components (SQLite/Milvus/filesystem)",
+  "contract: API or SSE contract tests with controlled providers",
+  "real_provider: requires explicit external credentials and budget",
+]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 120
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+ignore = ["B008"]

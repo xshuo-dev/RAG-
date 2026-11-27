@@ -1,10 +1,13 @@
 """数据库会话管理：SQLAlchemy 2.x + SQLite（写法兼容 PostgreSQL）。"""
 from collections.abc import Generator
+from pathlib import Path
 
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, event
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 
 from app.core.config import settings
+
+Path(settings.sqlite_abs).parent.mkdir(parents=True, exist_ok=True)
 
 engine = create_engine(
     f"sqlite:///{settings.sqlite_abs}",
@@ -15,6 +18,17 @@ engine = create_engine(
     max_overflow=30,
     pool_timeout=15,
 )
+
+
+@event.listens_for(engine, "connect")
+def _configure_sqlite(dbapi_connection, _connection_record) -> None:
+    """启用外键、WAL 与忙等待，兼顾本地吞吐和数据一致性。"""
+    cursor = dbapi_connection.cursor()
+    cursor.execute("PRAGMA foreign_keys=ON")
+    cursor.execute("PRAGMA journal_mode=WAL")
+    cursor.execute("PRAGMA busy_timeout=30000")
+    cursor.close()
+
 
 SessionLocal = sessionmaker(bind=engine, autoflush=False, expire_on_commit=False)
 
@@ -33,21 +47,12 @@ def get_db() -> Generator[Session, None, None]:
 
 
 def init_db() -> None:
-    """建表并预置管理员账号 admin/123456。"""
+    """建表并执行安全的管理员引导（绝不创建固定弱口令）。"""
     import app.models  # noqa: F401 确保模型注册
 
     Base.metadata.create_all(engine)
 
-    from app.core.security import hash_password
-    from app.models.user import User
+    from app.core.bootstrap import ensure_admin
 
     with SessionLocal() as db:
-        if db.query(User).filter_by(username=settings.admin_username).first() is None:
-            db.add(
-                User(
-                    username=settings.admin_username,
-                    password_hash=hash_password(settings.admin_password),
-                    role="admin",
-                )
-            )
-            db.commit()
+        ensure_admin(db)
