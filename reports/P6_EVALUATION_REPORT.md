@@ -3,7 +3,8 @@
 - 报告日期：2026-11-27
 - 分支：`feat/v2-p0-p10`
 - 上游阶段：P3 `89dac36`
-- 本阶段提交：见 `git log --oneline --grep "feat(p6)"` 及后续证据提交
+- 阶段代码提交：`d06cb386c1735f9d38ed937cfcf93b1e9ef94a09`
+- 证据快照提交：本报告与 `evaluation/reports/20261127-local-baseline.json` 同批入库
 - 阶段状态：**PASS（检索评测与门禁）/ BLOCKED（真实答案质量）**
 
 ## 1. 阶段目标
@@ -81,6 +82,8 @@ actual + tolerance < minimum  =>  FAIL
 
 环境：本地 SQLite `0002`、Milvus Lite、`EMBEDDING_PROVIDER=local_hash`
 （**EV-S 模拟向量**，不是真实语义模型），无外部 API 调用。
+
+证据文件快照：`code_commit=d06cb386...`、`code_dirty=false`、`gate=PASS`。
 
 检索范围：
 

@@ -1,0 +1,159 @@
+{
+  "run_id": "20261127T145246Z",
+  "dataset": {
+    "dataset_id": "ecommerce-policy",
+    "version": "1.0.0",
+    "case_count": 11
+  },
+  "scope": {
+    "kb_ids": [
+      1
+    ],
+    "version_ids": [
+      1
+    ],
+    "resolved_doc_ids": [
+      1
+    ]
+  },
+  "metrics": {
+    "hit_rate_at_12": 1.0,
+    "mrr_at_12": 1.0,
+    "ndcg_at_12": 1.0,
+    "context_precision_at_12": 0.2,
+    "context_recall": 1.0,
+    "case_latency_ms_median": 6.26
+  },
+  "per_case": [
+    {
+      "id": "return-policy",
+      "question": "支持七天无理由退货吗？",
+      "category": "policy",
+      "returned": 5,
+      "first_relevant_rank": 1,
+      "context_recall": 1.0,
+      "latency_ms": 375.99
+    },
+    {
+      "id": "quality-exchange",
+      "question": "质量问题多久可以换货？",
+      "category": "policy",
+      "returned": 5,
+      "first_relevant_rank": 1,
+      "context_recall": 1.0,
+      "latency_ms": 3.58
+    },
+    {
+      "id": "intimate-goods",
+      "question": "耳机拆封后还能无理由退货吗？",
+      "category": "policy",
+      "returned": 5,
+      "first_relevant_rank": 1,
+      "context_recall": 1.0,
+      "latency_ms": 7.72
+    },
+    {
+      "id": "digital-warranty",
+      "question": "数码配件的保修政策是什么？",
+      "category": "warranty",
+      "returned": 5,
+      "first_relevant_rank": 1,
+      "context_recall": 1.0,
+      "latency_ms": 7.4
+    },
+    {
+      "id": "home-textile-warranty",
+      "question": "家纺类商品有保修吗？",
+      "category": "warranty",
+      "returned": 5,
+      "first_relevant_rank": 1,
+      "context_recall": 1.0,
+      "latency_ms": 6.82
+    },
+    {
+      "id": "cup-warranty",
+      "question": "保温杯内胆生锈怎么办？",
+      "category": "warranty",
+      "returned": 5,
+      "first_relevant_rank": 1,
+      "context_recall": 1.0,
+      "latency_ms": 3.55
+    },
+    {
+      "id": "free-shipping",
+      "question": "满多少金额可以包邮？",
+      "category": "shipping",
+      "returned": 5,
+      "first_relevant_rank": 1,
+      "context_recall": 1.0,
+      "latency_ms": 6.26
+    },
+    {
+      "id": "shipping-time",
+      "question": "默认用什么物流，多久发货？",
+      "category": "shipping",
+      "returned": 5,
+      "first_relevant_rank": 1,
+      "context_recall": 1.0,
+      "latency_ms": 6.97
+    },
+    {
+      "id": "remote-shipping-fee",
+      "question": "偏远地区运费怎么算？",
+      "category": "shipping",
+      "returned": 5,
+      "first_relevant_rank": 1,
+      "context_recall": 1.0,
+      "latency_ms": 5.9
+    },
+    {
+      "id": "invoice-delivery",
+      "question": "电子发票多久能开出来？",
+      "category": "invoice",
+      "returned": 5,
+      "first_relevant_rank": 1,
+      "context_recall": 1.0,
+      "latency_ms": 3.45
+    },
+    {
+      "id": "out-of-scope-membership",
+      "question": "会员积分怎么兑换？",
+      "should_refuse": true,
+      "returned": 5,
+      "latency_ms": 2.94,
+      "status": "NOT VERIFIED",
+      "reason": "缺少证据充分性阈值，当前检索总会返回候选块"
+    }
+  ],
+  "degraded": true,
+  "rerank_statuses": [
+    "fallback_lexical"
+  ],
+  "evidence_level": "EV-S (local_hash embedding)",
+  "answer_quality_status": "BLOCKED",
+  "snapshot": {
+    "code_commit": "d06cb386c1735f9d38ed937cfcf93b1e9ef94a09",
+    "code_dirty": false,
+    "app_version": "2.0.0",
+    "config_environment": "development",
+    "dataset_sha256": "80d3ee58de4976eaa9adde20e5f66ed89c270c94915b5e0d9dfc10ed0559c6a8",
+    "embedding_provider": "local_hash",
+    "embedding_profile": "local_hash:v1:1024",
+    "rerank_provider": "dashscope",
+    "llm_provider": "dashscope",
+    "llm_model": "qwen-plus",
+    "index_collection": "rag_chunks_v2",
+    "chunk_size": 500,
+    "chunk_overlap": 50,
+    "prompt_sha256": "03b8e2b25a5db7a7"
+  },
+  "gate": {
+    "status": "PASS",
+    "violations": []
+  },
+  "baseline": {
+    "path": "E:\\RAG-Studio\\evaluation\\baselines\\retrieval-baseline-v1.json",
+    "id": "retrieval-local-baseline-v1",
+    "dataset_version": "1.0.0"
+  }
+}
