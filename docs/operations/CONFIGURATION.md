@@ -15,6 +15,18 @@
 | `DASHSCOPE_API_KEY` | 否 | 缺失时真实 Embedding/LLM/Rerank 为 **BLOCKED** |
 | `LLM_BASE_URL` | 否 | 真实 LLM/Embedding 的 OpenAI 兼容基址 |
 | `DASHSCOPE_BASE_URL` | 否 | 真实 Rerank 的原生基址 |
+| `LOG_JSON` | 否 | 默认 `true`；输出结构化 JSON 日志 |
+| `TRACE_STORE_SIZE` | 否 | 内存 trace 上限，默认 `500` |
+
+## 可观测性接口
+
+| 路径 | 权限 | 说明 |
+|---|---|---|
+| `/api/metrics` | admin | 指标 JSON |
+| `/metrics` | admin | Prometheus 文本 |
+| `/api/traces` | admin | 最近 trace 摘要 |
+| `/api/traces/{trace_id}` | admin | trace/span 详情 |
+| `/api/audit/events` | admin | 审计事件查询 |
 
 ## Provider 边界
 

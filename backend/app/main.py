@@ -4,15 +4,28 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api import auth_router, chat_router, documents_router, retrieval_router, stats_router
+from app.api import (
+    auth_router,
+    chat_router,
+    documents_router,
+    observability_router,
+    retrieval_router,
+    stats_router,
+)
 from app.core.config import settings
 from app.core.database import init_db
 from app.core.milvus import init_collections
+from app.observability.logs import configure_logging
+from app.observability.middleware import RequestContextMiddleware
+
+configure_logging()
 
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     init_db()
+    # Alembic's fileConfig resets root logging during init_db; re-apply JSON logging.
+    configure_logging(force=True)
     init_collections()
     yield
 
@@ -24,12 +37,14 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
+app.add_middleware(RequestContextMiddleware)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_origin_list,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
+    expose_headers=["X-Request-ID", "X-Trace-ID"],
 )
 
 app.include_router(auth_router)
@@ -37,6 +52,7 @@ app.include_router(documents_router)
 app.include_router(chat_router)
 app.include_router(retrieval_router)
 app.include_router(stats_router)
+app.include_router(observability_router)
 
 
 @app.get("/api/health")

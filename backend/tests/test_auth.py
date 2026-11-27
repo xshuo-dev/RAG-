@@ -21,22 +21,30 @@ def _user(id=1, username="alice", role="user", password="123456"):
     )
 
 
+def _request():
+    return SimpleNamespace(client=SimpleNamespace(host="127.0.0.1"), headers={})
+
+
 # ---- 注册 ----
 def test_register_success(monkeypatch):
     monkeypatch.setattr(auth, "ensure_default_scope", lambda db: None)
     db = MagicMock()
     db.scalar.return_value = None  # 用户名不存在
-    result = auth.register(RegisterRequest(username="alice", password="123456"), db=db)
+    result = auth.register(
+        RegisterRequest(username="alice", password="123456"),
+        _request(),
+        db=db,
+    )
     assert result.message == "注册成功，请登录"
-    db.add.assert_called_once()
-    db.commit.assert_called_once()
+    assert db.add.call_count >= 1
+    assert db.commit.call_count >= 1
 
 
 def test_register_duplicate_username():
     db = MagicMock()
     db.scalar.return_value = object()  # 用户名已存在
     with pytest.raises(HTTPException) as exc:
-        auth.register(RegisterRequest(username="alice", password="123456"), db=db)
+        auth.register(RegisterRequest(username="alice", password="123456"), _request(), db=db)
     assert exc.value.status_code == 409
 
 
@@ -44,7 +52,7 @@ def test_register_duplicate_username():
 def test_login_success():
     db = MagicMock()
     db.scalar.return_value = _user(username="alice", role="user")
-    result = auth.login(LoginRequest(username="alice", password="123456"), db=db)
+    result = auth.login(LoginRequest(username="alice", password="123456"), _request(), db=db)
     assert result.username == "alice"
     assert result.role == "user"
     assert result.access_token  # 应返回非空 token
@@ -54,7 +62,7 @@ def test_login_wrong_password():
     db = MagicMock()
     db.scalar.return_value = _user(password="correct")
     with pytest.raises(HTTPException) as exc:
-        auth.login(LoginRequest(username="alice", password="wrong"), db=db)
+        auth.login(LoginRequest(username="alice", password="wrong"), _request(), db=db)
     assert exc.value.status_code == 401
 
 
@@ -62,7 +70,7 @@ def test_login_user_not_found():
     db = MagicMock()
     db.scalar.return_value = None
     with pytest.raises(HTTPException) as exc:
-        auth.login(LoginRequest(username="ghost", password="123456"), db=db)
+        auth.login(LoginRequest(username="ghost", password="123456"), _request(), db=db)
     assert exc.value.status_code == 401
 
 
@@ -72,11 +80,12 @@ def test_change_password_success():
     user = _user(password="oldpass123")
     result = auth.change_password(
         ChangePasswordRequest(old_password="oldpass123", new_password="newpass456"),
+        _request(),
         user=user,
         db=db,
     )
     assert result.message == "密码修改成功，请重新登录"
-    db.commit.assert_called_once()
+    assert db.commit.call_count >= 1
 
 
 def test_change_password_wrong_old():
@@ -85,6 +94,7 @@ def test_change_password_wrong_old():
     with pytest.raises(HTTPException) as exc:
         auth.change_password(
             ChangePasswordRequest(old_password="wrong", new_password="newpass456"),
+            _request(),
             user=user,
             db=db,
         )

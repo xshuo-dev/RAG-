@@ -1,4 +1,5 @@
 """Scoped retrieval search endpoint (no LLM generation)."""
+import time
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, status
@@ -7,6 +8,8 @@ from sqlalchemy.orm import Session
 from app.core.database import get_db
 from app.core.security import get_current_user
 from app.models.user import User
+from app.observability.metrics import metrics
+from app.observability.tracing import span
 from app.schemas.chat import RetrievalSearchRequest, RetrievalSearchResponse
 from app.services.embedding import ProviderBlocked
 from app.services.retrieval import (
@@ -26,37 +29,53 @@ def search(
 ):
     """Run hybrid retrieval within the caller's authorized knowledge scope."""
     try:
-        scope = resolve_retrieval_scope(
-            db,
-            user,
-            kb_ids=body.kb_ids,
-            doc_ids=body.doc_ids,
-        )
+        with span("rag.scope.resolve", kb_ids=body.kb_ids, doc_ids=body.doc_ids):
+            scope = resolve_retrieval_scope(
+                db,
+                user,
+                kb_ids=body.kb_ids,
+                doc_ids=body.doc_ids,
+            )
     except RetrievalScopeError as exc:
+        metrics.increment("retrieval_scope_denied_total", {"status": str(exc.status_code)})
         raise HTTPException(exc.status_code, str(exc)) from exc
 
+    started = time.perf_counter()
     try:
-        result = run_scoped_retrieval(
-            scope,
-            body.query,
-            top_k=body.top_k,
-            rerank_top_n=body.rerank_top_n,
-        )
+        with span("rag.retrieval", scope_hash=scope.scope_hash, endpoint="search"):
+            result = run_scoped_retrieval(
+                scope,
+                body.query,
+                top_k=body.top_k,
+                rerank_top_n=body.rerank_top_n,
+            )
     except ProviderBlocked as exc:
+        metrics.increment("retrieval_requests_total", {"result": "blocked", "endpoint": "search"})
         raise HTTPException(
             status.HTTP_503_SERVICE_UNAVAILABLE,
             {"status": "BLOCKED", "message": str(exc)},
         ) from exc
     except RuntimeError as exc:
+        metrics.increment("retrieval_requests_total", {"result": "failure", "endpoint": "search"})
         raise HTTPException(
             status.HTTP_502_BAD_GATEWAY,
             {"status": "FAIL", "message": str(exc)[:300]},
         ) from exc
     except Exception as exc:
+        metrics.increment("retrieval_requests_total", {"result": "failure", "endpoint": "search"})
         raise HTTPException(
             status.HTTP_500_INTERNAL_SERVER_ERROR,
             {"status": "FAIL", "message": "检索失败"},
         ) from exc
+    metrics.observe(
+        "retrieval_duration_seconds",
+        time.perf_counter() - started,
+        {"endpoint": "search"},
+    )
+    metrics.increment("retrieval_requests_total", {"result": "success", "endpoint": "search"})
+    metrics.increment("retrieval_sources_total", {"endpoint": "search"}, value=len(result.sources))
+    if result.degraded:
+        metrics.increment("retrieval_degraded_total", {"endpoint": "search"})
 
     return RetrievalSearchResponse(
         sources=result.sources,

@@ -94,6 +94,7 @@ class Settings(BaseSettings):
     # 观测
     trace_sample_rate: float = 1.0
     trace_retention_days: int = 7
+    trace_store_size: int = 500
     log_json: bool = True
 
     @property

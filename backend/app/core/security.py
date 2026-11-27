@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 from app.core.config import settings
 from app.core.database import get_db
 from app.models.user import User
+from app.observability.context import bind_user
 
 JWT_ALGORITHM = "HS256"
 TOKEN_EXPIRE_MINUTES = settings.jwt_expire_minutes
@@ -62,6 +63,7 @@ def get_current_user(
     user = db.get(User, int(payload["sub"]))
     if user is None:
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "用户不存在")
+    bind_user(user.id)
     return user
 
 

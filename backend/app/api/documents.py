@@ -3,7 +3,7 @@ import asyncio
 from pathlib import Path
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile, status
+from fastapi import APIRouter, Depends, File, HTTPException, Query, Request, UploadFile, status
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
@@ -13,6 +13,9 @@ from app.core.security import require_admin
 from app.models.document import Document
 from app.models.knowledge import DocumentVersion
 from app.models.user import User
+from app.observability.audit import record_audit
+from app.observability.metrics import metrics
+from app.observability.tracing import span
 from app.schemas.document import DocumentListResponse, DocumentOut, DocumentVersionOut
 from app.schemas.document_intelligence import DocumentAnalysisOut
 from app.schemas.user import MessageResponse
@@ -69,6 +72,7 @@ def list_documents(
 @router.post("", response_model=DocumentOut, status_code=status.HTTP_201_CREATED)
 async def upload_document(
     admin: Annotated[User, Depends(require_admin)],
+    request: Request,
     db: Annotated[Session, Depends(get_db)],
     file: UploadFile = File(...),
 ):
@@ -83,12 +87,26 @@ async def upload_document(
     if len(content) > settings.max_upload_bytes:
         raise HTTPException(status.HTTP_413_REQUEST_ENTITY_TOO_LARGE, "文件超过上传大小限制")
     # 解析/切分/向量化含多次同步外部 HTTP 调用，放到线程池执行，避免阻塞事件循环
-    doc = await asyncio.to_thread(
-        create_and_process,
+    with span("document.ingest", filename=filename, size=len(content)):
+        doc = await asyncio.to_thread(
+            create_and_process,
+            db,
+            filename,
+            content,
+            uploaded_by=admin.id,
+        )
+    result = "success" if doc.status == "ready" else "failure"
+    metrics.increment("document_uploads_total", {"result": result})
+    record_audit(
         db,
-        filename,
-        content,
-        uploaded_by=admin.id,
+        action="document.upload",
+        result=result,
+        resource_type="document",
+        resource_id=doc.id,
+        actor_id=admin.id,
+        metadata={"filename": doc.filename, "status": doc.status, "error": doc.error[:200]},
+        client_ip=request.client.host if request.client else "",
+        user_agent=request.headers.get("user-agent", ""),
     )
     return DocumentOut.from_doc(doc)
 
@@ -144,7 +162,8 @@ def list_document_versions(
 @router.post("/{doc_id}/versions", response_model=DocumentOut)
 async def upload_document_version(
     doc_id: int,
-    _: Annotated[User, Depends(require_admin)],
+    admin: Annotated[User, Depends(require_admin)],
+    request: Request,
     db: Annotated[Session, Depends(get_db)],
     file: UploadFile = File(...),
 ):
@@ -153,9 +172,25 @@ async def upload_document_version(
         raise HTTPException(status.HTTP_404_NOT_FOUND, "文档不存在")
     filename = Path(file.filename or "").name
     content = await file.read(settings.max_upload_bytes + 1)
+    if not content:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "文件内容为空")
     if len(content) > settings.max_upload_bytes:
         raise HTTPException(status.HTTP_413_REQUEST_ENTITY_TOO_LARGE, "文件超过上传大小限制")
-    doc = await asyncio.to_thread(add_document_version, db, doc, filename, content)
+    with span("document.version.ingest", doc_id=doc_id, filename=filename):
+        doc = await asyncio.to_thread(add_document_version, db, doc, filename, content)
+    result = "success" if doc.status == "ready" else "failure"
+    metrics.increment("document_version_uploads_total", {"result": result})
+    record_audit(
+        db,
+        action="document.version.upload",
+        result=result,
+        resource_type="document",
+        resource_id=doc_id,
+        actor_id=admin.id,
+        metadata={"filename": filename, "status": doc.status, "active_version_id": doc.active_version_id},
+        client_ip=request.client.host if request.client else "",
+        user_agent=request.headers.get("user-agent", ""),
+    )
     return DocumentOut.from_doc(doc)
 
 
@@ -163,7 +198,8 @@ async def upload_document_version(
 def publish_existing_version(
     doc_id: int,
     version_id: int,
-    _: Annotated[User, Depends(require_admin)],
+    admin: Annotated[User, Depends(require_admin)],
+    request: Request,
     db: Annotated[Session, Depends(get_db)],
 ):
     doc = db.get(Document, doc_id)
@@ -176,13 +212,25 @@ def publish_existing_version(
     except ValueError as exc:
         raise HTTPException(status.HTTP_409_CONFLICT, str(exc)) from exc
     db.refresh(doc)
+    metrics.increment("document_publishes_total", {"result": "success"})
+    record_audit(
+        db,
+        action="document.version.publish",
+        resource_type="document",
+        resource_id=doc_id,
+        actor_id=admin.id,
+        metadata={"version_id": version_id},
+        client_ip=request.client.host if request.client else "",
+        user_agent=request.headers.get("user-agent", ""),
+    )
     return DocumentOut.from_doc(doc)
 
 
 @router.post("/{doc_id}/reindex", response_model=DocumentOut)
 def reindex_document(
     doc_id: int,
-    _: Annotated[User, Depends(require_admin)],
+    admin: Annotated[User, Depends(require_admin)],
+    request: Request,
     db: Annotated[Session, Depends(get_db)],
 ):
     doc = db.get(Document, doc_id)
@@ -193,18 +241,42 @@ def reindex_document(
     except (LookupError, ValueError) as exc:
         raise HTTPException(status.HTTP_409_CONFLICT, str(exc)) from exc
     db.refresh(doc)
+    metrics.increment("document_reindex_total", {"result": "success"})
+    record_audit(
+        db,
+        action="document.reindex",
+        resource_type="document",
+        resource_id=doc_id,
+        actor_id=admin.id,
+        metadata={"active_version_id": doc.active_version_id},
+        client_ip=request.client.host if request.client else "",
+        user_agent=request.headers.get("user-agent", ""),
+    )
     return DocumentOut.from_doc(doc)
 
 
 @router.delete("/{doc_id}", response_model=MessageResponse)
 def delete_document(
     doc_id: int,
-    _: Annotated[User, Depends(require_admin)],
+    admin: Annotated[User, Depends(require_admin)],
+    request: Request,
     db: Annotated[Session, Depends(get_db)],
 ):
     """删除指定文档：清理向量库、关系库记录与本地文件（仅管理员）。"""
     doc = db.get(Document, doc_id)
     if doc is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "文档不存在")
+    filename = doc.filename
     remove_document(db, doc)
+    metrics.increment("document_deletes_total", {"result": "success"})
+    record_audit(
+        db,
+        action="document.delete",
+        resource_type="document",
+        resource_id=doc_id,
+        actor_id=admin.id,
+        metadata={"filename": filename},
+        client_ip=request.client.host if request.client else "",
+        user_agent=request.headers.get("user-agent", ""),
+    )
     return MessageResponse(message="文档已删除")

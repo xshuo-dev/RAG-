@@ -1,5 +1,6 @@
 """多会话管理与 RAG 问答路由（SSE 流式）。"""
 import json
+import time
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, status
@@ -7,6 +8,7 @@ from fastapi.responses import StreamingResponse
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.core.config import settings
 from app.core.database import SessionLocal, get_db
 from app.core.milvus import (
     cache_insert_scoped,
@@ -17,6 +19,8 @@ from app.core.rate_limit import question_limiter
 from app.core.security import get_current_user
 from app.models.chat import Conversation, Message
 from app.models.user import User
+from app.observability.metrics import metrics
+from app.observability.tracing import span
 from app.schemas.chat import AskRequest, ConversationOut, MessageOut, SourceOut
 from app.schemas.user import MessageResponse
 from app.services.citations import validate_citations
@@ -125,7 +129,11 @@ def chat(
 
     # 在返回流之前完成权限校验，越权请求直接得到 4xx，而不是 200 + 错误事件。
     try:
-        with SessionLocal() as db:
+        with SessionLocal() as db, span(
+            "rag.scope.resolve",
+            kb_ids=body.kb_ids,
+            doc_ids=body.doc_ids,
+        ):
             scope = resolve_retrieval_scope(
                 db,
                 user,
@@ -133,6 +141,7 @@ def chat(
                 doc_ids=body.doc_ids,
             )
     except RetrievalScopeError as exc:
+        metrics.increment("retrieval_scope_denied_total", {"status": str(exc.status_code)})
         raise HTTPException(exc.status_code, str(exc)) from exc
 
     def event_stream():
@@ -141,6 +150,7 @@ def chat(
         数据库连接只在三个短事务中短暂持有（建会话/存缓存命中/存回答），
         LLM 流式生成等慢 I/O 期间不占连接，避免高并发下连接池耗尽。
         """
+        metrics.increment("chat_requests_total")
         # ---- 阶段 1：短事务——确定会话 / 读历史 / 存用户消息 ----
         with SessionLocal() as db:
             conv = None
@@ -172,20 +182,33 @@ def chat(
             q_embedding = None
         else:
             try:
-                q_embedding = embed_query(question)
+                with span("rag.embedding", provider=settings.embedding_provider):
+                    q_embedding = embed_query(question)
             except ProviderBlocked as exc:
+                metrics.increment("embedding_requests_total", {"result": "blocked"})
                 yield _sse_error("provider_blocked", str(exc), "BLOCKED")
                 return
             except Exception:  # noqa: BLE001 不暴露内部细节
+                metrics.increment("embedding_requests_total", {"result": "failure"})
                 yield _sse_error("embedding_error", "查询向量化失败，请稍后重试", "FAIL")
                 return
+            metrics.increment("embedding_requests_total", {"result": "success"})
 
             # 缓存是加速层：任何缓存故障都不能阻断真实检索。
+            cache_started = time.perf_counter()
             try:
-                cached = cache_lookup_scoped(q_embedding, scope.scope_hash)
+                with span("rag.cache_lookup", scope_hash=scope.scope_hash):
+                    cached = cache_lookup_scoped(q_embedding, scope.scope_hash)
             except Exception:  # noqa: BLE001 cache outage degrades to miss
                 cached = None
+                metrics.increment("cache_lookup_errors_total")
+            metrics.observe("cache_lookup_duration_seconds", time.perf_counter() - cache_started)
+            metrics.increment(
+                "cache_lookup_total",
+                {"result": "hit" if cached else "miss"},
+            )
             if cached:
+                metrics.increment("chat_cached_total")
                 cached_sources = _parse_sources(cached.get("sources_json"))
                 cached_answer = cached["answer"]
                 yield _sse("sources", [source.model_dump() for source in cached_sources])
@@ -233,18 +256,31 @@ def chat(
                 )
                 return
 
+            retrieval_started = time.perf_counter()
             try:
-                result = run_scoped_retrieval(
-                    scope,
-                    question,
-                    base_embedding=q_embedding,
-                )
+                with span(
+                    "rag.retrieval",
+                    scope_hash=scope.scope_hash,
+                    version_count=len(scope.version_ids),
+                ):
+                    result = run_scoped_retrieval(
+                        scope,
+                        question,
+                        base_embedding=q_embedding,
+                    )
             except ProviderBlocked as exc:
+                metrics.increment("retrieval_requests_total", {"result": "blocked"})
                 yield _sse_error("provider_blocked", str(exc), "BLOCKED")
                 return
             except Exception:  # noqa: BLE001 不把内部细节（路径/traceback）暴露给前端
+                metrics.increment("retrieval_requests_total", {"result": "failure"})
                 yield _sse_error("retrieval_error", "检索失败，请稍后重试", "FAIL")
                 return
+            metrics.observe("retrieval_duration_seconds", time.perf_counter() - retrieval_started)
+            metrics.increment("retrieval_requests_total", {"result": "success"})
+            metrics.increment("retrieval_sources_total", value=len(result.sources))
+            if result.degraded:
+                metrics.increment("retrieval_degraded_total")
 
         yield _sse("sources", [source.model_dump() for source in result.sources])
         yield _sse(
@@ -265,6 +301,7 @@ def chat(
         )
 
         if not result.sources:
+            metrics.increment("chat_no_evidence_total")
             answer = NO_EVIDENCE_ANSWER
             yield _sse("delta", answer)
             validation = validate_citations(answer, 0)
@@ -299,15 +336,23 @@ def chat(
         )
         parts: list[str] = []
         try:
-            for delta in stream_chat(messages):
-                parts.append(delta)
-                yield _sse("delta", delta)
+            with span(
+                "llm.stream",
+                provider=settings.llm_provider,
+                model=settings.llm_model,
+            ):
+                for delta in stream_chat(messages):
+                    parts.append(delta)
+                    yield _sse("delta", delta)
         except ProviderBlocked as exc:
+            metrics.increment("llm_requests_total", {"result": "blocked"})
             yield _sse_error("provider_blocked", str(exc), "BLOCKED")
             return
         except Exception:  # noqa: BLE001 供应商错误不进入回答
+            metrics.increment("llm_requests_total", {"result": "failure"})
             yield _sse_error("llm_error", "生成回答失败，请稍后重试", "FAIL")
             return
+        metrics.increment("llm_requests_total", {"result": "success"})
         answer = "".join(parts)
         validation = validate_citations(answer, len(result.sources))
         yield _sse("citations", validation.as_dict())

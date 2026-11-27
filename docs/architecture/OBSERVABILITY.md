@@ -2,9 +2,25 @@
 
 - 文档版本：V2-DRAFT-1
 - 覆盖阶段：P7 Observability（P0/P1 开始埋点，持续到 P10）
-- 状态：设计完成，未实施
-- 实施状态：**NOT VERIFIED**
-- 当前约束：不得提前修改业务代码
+- 状态：P7 本地观测基础已实施
+- 实施状态：**PASS（本地）/ PARTIAL（持久化与多实例）/ BLOCKED（真实成本）**
+- 当前约束：告警、Dashboard、多实例聚合留待 P8/P9/P10
+
+## 0. P7 实施快照（2026-11-27）
+
+| 能力 | 状态 | 实现 |
+|---|---|---|
+| JSON 日志 | **PASS** | `app/observability/logs.py` |
+| request/trace/span | **PASS** | ContextVar + 中间件 + 响应头 |
+| HTTP/检索/缓存/LLM 指标 | **PASS** | `app/observability/metrics.py` |
+| Prometheus | **PASS** | `GET /metrics`（admin） |
+| 内存 Trace | **PASS** | `GET /api/traces/{trace_id}` |
+| 持久化审计 | **PASS** | `audit_events` + 迁移 `0003_observability` |
+| 审计查询 | **PASS** | `GET /api/audit/events` |
+| 真实 token/成本 | **BLOCKED** | 无真实 LLM 凭据 |
+| 告警/Dashboard/多实例 | **NOT VERIFIED** | 后续阶段 |
+
+实现说明与验证证据见 `reports/P7_OBSERVABILITY_REPORT.md`。
 
 ## 1. 阶段目标
 
