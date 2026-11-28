@@ -6,6 +6,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
+from app.core.rate_limit import retrieval_limiter
 from app.core.security import get_current_user
 from app.models.user import User
 from app.observability.metrics import metrics
@@ -29,6 +30,8 @@ def search(
 ):
     """Run hybrid retrieval within the caller's authorized knowledge scope."""
     try:
+        if not retrieval_limiter.allow(str(user.id)):
+            raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, "检索过于频繁，请稍后再试")
         with span("rag.scope.resolve", kb_ids=body.kb_ids, doc_ids=body.doc_ids):
             scope = resolve_retrieval_scope(
                 db,

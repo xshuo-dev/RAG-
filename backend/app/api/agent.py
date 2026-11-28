@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 
 from app.agent.orchestrator import run_agent
 from app.core.database import get_db
+from app.core.rate_limit import agent_limiter
 from app.core.security import get_current_user
 from app.models.user import User
 from app.observability.metrics import metrics
@@ -28,6 +29,8 @@ def answer(
     question = body.question.strip()
     if not question:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "问题不能为空")
+    if not agent_limiter.allow(str(user.id)):
+        raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, "请求过于频繁，请稍后再试")
 
     try:
         with span("agent.scope.resolve", kb_ids=body.kb_ids, doc_ids=body.doc_ids):

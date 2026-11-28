@@ -39,3 +39,8 @@ class SlidingWindowLimiter:
 
 # 问答接口：每位用户每分钟最多 20 次
 question_limiter = SlidingWindowLimiter(limit=20, window=60)
+
+# 高成本端点：检索/Agent 含向量检索与（可选）外部模型调用，上传含解析与向量化
+retrieval_limiter = SlidingWindowLimiter(limit=60, window=60)
+agent_limiter = SlidingWindowLimiter(limit=30, window=60)
+upload_limiter = SlidingWindowLimiter(limit=20, window=60)

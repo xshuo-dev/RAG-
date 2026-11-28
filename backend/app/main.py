@@ -16,6 +16,7 @@ from app.api import (
 from app.core.config import settings
 from app.core.database import init_db
 from app.core.milvus import init_collections
+from app.core.security_headers import add_security_headers
 from app.observability.logs import configure_logging
 from app.observability.middleware import RequestContextMiddleware
 
@@ -47,6 +48,7 @@ app.add_middleware(
     allow_headers=["*"],
     expose_headers=["X-Request-ID", "X-Trace-ID"],
 )
+add_security_headers(app)
 
 app.include_router(auth_router)
 app.include_router(agent_router)

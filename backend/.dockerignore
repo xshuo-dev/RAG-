@@ -1,0 +1,14 @@
+.venv
+venv
+__pycache__
+*.pyc
+.pytest_cache
+.pytest_runtime
+.pytest_tmp
+.ruff_cache
+.coverage
+htmlcov
+data
+.env
+.env.*
+!.env.example

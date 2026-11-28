@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 
 from app.core.config import settings
 from app.core.database import get_db
+from app.core.rate_limit import upload_limiter
 from app.core.security import require_admin
 from app.models.document import Document
 from app.models.knowledge import DocumentVersion
@@ -86,6 +87,8 @@ async def upload_document(
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "文件内容为空")
     if len(content) > settings.max_upload_bytes:
         raise HTTPException(status.HTTP_413_REQUEST_ENTITY_TOO_LARGE, "文件超过上传大小限制")
+    if not upload_limiter.allow(str(admin.id)):
+        raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, "上传过于频繁，请稍后再试")
     # 解析/切分/向量化含多次同步外部 HTTP 调用，放到线程池执行，避免阻塞事件循环
     with span("document.ingest", filename=filename, size=len(content)):
         doc = await asyncio.to_thread(
