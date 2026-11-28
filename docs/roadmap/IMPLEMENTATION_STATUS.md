@@ -24,7 +24,7 @@
 | P7 Observability | **PASS / PARTIAL** | 本阶段提交 | **PASS** | **BLOCKED**（真实 token/成本） | `reports/P7_OBSERVABILITY_REPORT.md` |
 | P8 生产部署与安全 | **PASS / PARTIAL** | 本阶段提交 | **PASS** | **BLOCKED**（真实模型调用） | `reports/P8_DEPLOYMENT_SECURITY_REPORT.md` |
 | P9 前端产品完善 | **PASS / PARTIAL** | 本阶段提交 | **PASS** | **BLOCKED**（真实 LLM/Rerank） | `reports/P9_FRONTEND_REPORT.md` |
-| P10 最终验收 | **NOT VERIFIED** | 未开始 | — | — | — |
+| P10 最终验收 | **PARTIAL** | 本阶段提交 | **PASS** | **BLOCKED**（真实模型验证） | `reports/P10_FINAL_ACCEPTANCE_REPORT.md` |
 
 当前统一口径：
 

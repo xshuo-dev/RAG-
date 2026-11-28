@@ -1,0 +1,3 @@
+Method,Name,Error,Occurrences,First Seen,Last Seen
+POST,/api/auth/register [×¢²á],HTTPError('409 Client Error: Conflict for url: /api/auth/register [×¢²á]'),10,2026-11-28T15:27:52Z,2026-11-28T15:27:53Z
+POST,/api/retrieval/search [»ìºÏ¼ìË÷],HTTPError('429 Client Error: Too Many Requests for url: /api/retrieval/search [»ìºÏ¼ìË÷]'),16,2026-11-28T15:28:52Z,2026-11-28T15:29:50Z
