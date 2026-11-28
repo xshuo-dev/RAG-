@@ -1,6 +1,7 @@
 from app.models.audit import AuditEvent
 from app.models.chat import Conversation, Message
 from app.models.document import Document
+from app.models.graph import GraphEntity, GraphEntityChunk, GraphRelation
 from app.models.knowledge import (
     ChunkRecord,
     DocumentVersion,
@@ -23,4 +24,7 @@ __all__ = [
     "DocumentVersion",
     "ChunkRecord",
     "IndexManifest",
+    "GraphEntity",
+    "GraphEntityChunk",
+    "GraphRelation",
 ]

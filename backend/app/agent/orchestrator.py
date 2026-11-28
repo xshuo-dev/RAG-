@@ -13,6 +13,7 @@ from app.agent.answer import (
     resolve_answer_mode,
 )
 from app.agent.evidence import EvidenceAssessment, assess_evidence
+from app.agent.graph_tool import GraphExpansionTool, entity_seeds_from_texts
 from app.agent.planner import AgentPlan, HeuristicPlanner, PlannedAction
 from app.agent.tools import DocumentOutlineTool, KnowledgeSearchTool
 from app.core.config import settings
@@ -139,6 +140,7 @@ def run_agent(
     sources: list[SourceOut] = []
     attempted: set[str] = set()
     outline_done = False
+    graph_done = False
     tool_calls = 0
     degraded = False
     warnings: list[str] = []
@@ -172,6 +174,41 @@ def run_agent(
             degraded = degraded or result.degraded
             warnings.extend(warning for warning in result.warnings if warning not in warnings)
             evidence = _assess(analysis, sources)
+            if (
+                not graph_done
+                and result.sources
+                and settings.graph_enabled
+                and not scope.empty
+            ):
+                graph_done = True
+                seeds = entity_seeds_from_texts([source.text for source in result.sources])
+                with span(
+                    "agent.tool.graph_expand",
+                    tool=GraphExpansionTool.name,
+                    seeds=len(seeds),
+                    query=action.query,
+                ):
+                    graph = GraphExpansionTool(db, scope).run(seeds)
+                merged, graph_added = _merge_sources(sources, graph.sources)
+                if graph_added:
+                    sources = merged
+                    evidence = _assess(analysis, sources)
+                degraded = degraded or graph.degraded
+                warnings.extend(warning for warning in graph.warnings if warning not in warnings)
+                steps.append(
+                    {
+                        "step": step_index,
+                        "action": "graph_expand",
+                        "tool": GraphExpansionTool.name,
+                        "query": action.query,
+                        "entities": len(graph.entities),
+                        "relations": len(graph.relations),
+                        "hops": graph.hops,
+                        "new_chunks": graph_added,
+                        "degraded": graph.degraded,
+                        "status": "OK",
+                    }
+                )
             steps.append(
                 {
                     "step": step_index,

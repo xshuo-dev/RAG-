@@ -17,12 +17,14 @@ from app.core.milvus import (
 )
 from app.models.document import Document
 from app.models.knowledge import ChunkRecord, DocumentVersion, IndexManifest
+from app.observability.logs import get_logger
 from app.services.document_intelligence import (
     DocumentIntelligenceError,
     ParsedDocument,
     parse_bytes,
 )
 from app.services.embedding import embed_texts, embedding_profile
+from app.services.graph_service import build_graph_for_version, purge_graph_for_version
 from app.services.knowledge_processing import (
     build_chunks,
     fail_version,
@@ -31,6 +33,8 @@ from app.services.knowledge_processing import (
     stage_chunks,
     version_storage_path,
 )
+
+logger = get_logger("rag.document")
 
 
 def _safe_error(exc: Exception) -> str:
@@ -126,6 +130,20 @@ def _publish_staged(
     ]
     insert_index_chunks(rows, vectors)
     publish_version(db, document=document, version=version, manifest=manifest)
+    try:
+        if settings.graph_enabled:
+            build_graph_for_version(db, version_id=version.id)
+    except Exception as exc:  # noqa: BLE001 graph build must never break publication
+        db.rollback()
+        document = db.get(Document, document.id) or document
+        logger.warning(
+            "graph build failed for version",
+            extra={
+                "event": "graph_build_failed",
+                "version_id": version.id,
+                "error": _safe_error(exc),
+            },
+        )
 
 
 def _ingest(
@@ -249,6 +267,18 @@ def remove_document(db: Session, doc: Document) -> None:
             Path(version.file_path).unlink(missing_ok=True)
     version_ids = [version.id for version in versions]
     if version_ids:
+        try:
+            for version_id in version_ids:
+                purge_graph_for_version(db, version_id)
+        except Exception as exc:  # noqa: BLE001 graph cleanup is best-effort
+            logger.warning(
+                "graph cleanup failed for document",
+                extra={
+                    "event": "graph_cleanup_failed",
+                    "document_id": doc.id,
+                    "error": _safe_error(exc),
+                },
+            )
         db.execute(
             delete(IndexManifest).where(IndexManifest.document_version_id.in_(version_ids))
         )

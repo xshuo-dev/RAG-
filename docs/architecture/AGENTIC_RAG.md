@@ -101,7 +101,7 @@ stateDiagram-v2
 |---|---|---|
 | Direct Answer | 不需要知识库、风险低 | **NOT VERIFIED** |
 | RAG | 需要文档证据 | **NOT VERIFIED** |
-| Graph | 需要实体/关系/多跳 | **NOT VERIFIED** |
+| Graph | 需要实体/关系/多跳 | **PARTIAL**（`GraphExpansionTool` 已实现并接入检索后扩展步骤；独立 router 决策未实现） |
 | Tool | 需要受控计算/查询/API | **NOT VERIFIED** |
 | Clarify | 条件缺失且无法安全假设 | **NOT VERIFIED** |
 | Refuse/Escalate | 越权、高风险、无法满足 | **NOT VERIFIED** |
@@ -133,7 +133,7 @@ stateDiagram-v2
 
 | 工具类型 | 示例 | 风险级别 | 状态 |
 |---|---|---|---|
-| Retrieval | Hybrid/Graph 查询 | 低 | **NOT VERIFIED** |
+| Retrieval | Hybrid/Graph 查询 | 低 | **PARTIAL**（Hybrid 已实现；Graph 多跳扩展已实现并受 scope 约束，见 P5） |
 | Calculation | 受控计算 | 低 | **NOT VERIFIED** |
 | Read-only API | 商品/订单查询 | 中 | **NOT VERIFIED** |
 | SQL | 只读受限查询 | 高 | **NOT VERIFIED** |

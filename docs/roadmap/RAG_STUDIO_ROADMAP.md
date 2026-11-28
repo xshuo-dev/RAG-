@@ -6,6 +6,10 @@
 - 基线：本地 `d12357a`，远端 `main` `cf951c3`
 - 当前门禁：P0 代码实施等待批准；P1-P10 一律禁止提前开发
 
+> 阶段编号口径说明：本文件初稿中的 P5（Rerank/引用）、P9（Graph RAG）为**早期规划编号**。
+> 自《RAG Studio V2 — 全阶段连续开发总授权书》起，权威阶段编号为：**P5 = Graph RAG**。
+> 实施状态以 `docs/roadmap/IMPLEMENTATION_STATUS.md` 的权威编号为准。
+
 ## 1. 路线图结论
 
 | 项目 | 状态 | 说明 |

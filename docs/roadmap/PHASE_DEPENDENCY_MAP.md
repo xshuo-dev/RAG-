@@ -5,6 +5,10 @@
 - 日期：2026-11-27
 - 适用范围：P0-P10
 
+> 阶段编号口径说明：本文件初稿中的 P5（Rerank/引用）、P9（Graph RAG）为**早期规划编号**。
+> 自《RAG Studio V2 — 全阶段连续开发总授权书》起，权威阶段编号为：**P5 = Graph RAG**。
+> 下文表格保留原始规划编号，实施状态以 `docs/roadmap/IMPLEMENTATION_STATUS.md` 的权威编号为准。
+
 ## 1. 依赖图
 
 ```mermaid
