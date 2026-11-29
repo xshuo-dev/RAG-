@@ -167,7 +167,9 @@ def insert_chunks(doc_id: int, chunks: list[str], vectors: list[list[float]]) ->
 
 def delete_doc(doc_id: int) -> None:
     client = get_milvus_client()
-    client.delete(DOC_COLLECTION, filter=f'doc_id == "{doc_id}"')
+    # Legacy collection may not exist (e.g. fresh database); deletion is best-effort.
+    if client.has_collection(DOC_COLLECTION):
+        client.delete(DOC_COLLECTION, filter=f'doc_id == "{doc_id}"')
 
 
 # ---------------- V2 版本化索引 ----------------
