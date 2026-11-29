@@ -5,6 +5,17 @@ from collections.abc import Iterator
 import httpx
 
 from app.core.config import settings
+from app.services.embedding import ProviderBlocked
+
+
+def _ensure_provider() -> None:
+    provider = settings.llm_provider.lower()
+    if provider != "dashscope":
+        raise ProviderBlocked("llm", f"未知的 LLM_PROVIDER={provider}")
+    if not settings.dashscope_api_key:
+        raise ProviderBlocked("dashscope_llm", "DASHSCOPE_API_KEY 未配置")
+    if not settings.llm_base_url:
+        raise ProviderBlocked("dashscope_llm", "LLM_BASE_URL 未配置")
 
 
 def stream_chat(
@@ -13,6 +24,7 @@ def stream_chat(
     max_tokens: int = 1024,
 ) -> Iterator[str]:
     """流式对话，逐段 yield 文本增量。"""
+    _ensure_provider()
     url = f"{settings.llm_base_url}/chat/completions"
     headers = {"Authorization": f"Bearer {settings.dashscope_api_key}"}
     body = {
@@ -49,3 +61,8 @@ def build_messages(system: str, history: list[dict], question: str) -> list[dict
         messages.append({"role": turn["role"], "content": turn["content"]})
     messages.append({"role": "user", "content": question})
     return messages
+
+
+def complete_chat(messages: list[dict], temperature: float = 0.3, max_tokens: int = 1024) -> str:
+    """Collect the streaming response into a complete answer for non-SSE callers."""
+    return "".join(stream_chat(messages, temperature=temperature, max_tokens=max_tokens))

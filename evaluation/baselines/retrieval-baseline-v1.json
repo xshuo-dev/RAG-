@@ -1,0 +1,19 @@
+{
+  "baseline_id": "retrieval-local-baseline-v1",
+  "approved_at": "2026-11-27",
+  "dataset_id": "ecommerce-policy",
+  "dataset_version": "1.0.0",
+  "tolerance": 0.02,
+  "metrics": {
+    "hit_rate_at_12": 0.9,
+    "mrr_at_12": 0.9,
+    "ndcg_at_12": 0.9,
+    "context_precision_at_12": 0.15,
+    "context_recall": 0.9
+  },
+  "notes": [
+    "Baseline derived from a real local run on 2026-11-27 with local_hash embeddings.",
+    "This baseline is a regression floor, not a production quality claim.",
+    "Real external embedding/rerank/LLM quality remains BLOCKED without credentials."
+  ]
+}

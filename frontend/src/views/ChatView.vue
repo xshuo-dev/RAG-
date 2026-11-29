@@ -6,6 +6,7 @@ import { ChatDotRound, Delete, Plus, Promotion, User } from '@element-plus/icons
 import { changePassword } from '@/api/auth'
 import { askStream, fetchConversations, fetchMessages, removeConversation } from '@/api/chat'
 import { useAuthStore } from '@/stores/auth'
+import { parseCitations } from '@/utils/text'
 
 const router = useRouter()
 const auth = useAuthStore()
@@ -118,21 +119,6 @@ function handleLogout() {
   auth.clearSession()
   ElMessage.success('已退出登录')
   router.push('/login')
-}
-
-// 把回答中的引用标记 [n] 拆成文本/引用片段，用于高亮渲染
-function parseCitations(text) {
-  const parts = []
-  const re = /\[(\d+)\]/g
-  let last = 0
-  let m
-  while ((m = re.exec(text))) {
-    if (m.index > last) parts.push({ type: 'text', text: text.slice(last, m.index) })
-    parts.push({ type: 'cite', n: Number(m[1]) })
-    last = m.index + m[0].length
-  }
-  if (last < text.length) parts.push({ type: 'text', text: text.slice(last) })
-  return parts
 }
 
 // 点击引用标记：高亮对应来源并滚动到可见位置

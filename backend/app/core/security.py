@@ -11,9 +11,10 @@ from sqlalchemy.orm import Session
 from app.core.config import settings
 from app.core.database import get_db
 from app.models.user import User
+from app.observability.context import bind_user
 
 JWT_ALGORITHM = "HS256"
-TOKEN_EXPIRE_MINUTES = 12 * 60  # 12 小时
+TOKEN_EXPIRE_MINUTES = settings.jwt_expire_minutes
 
 _bearer = HTTPBearer(auto_error=False)
 
@@ -46,9 +47,9 @@ def _decode_token(token: str) -> dict:
     try:
         return jwt.decode(token, settings.jwt_secret, algorithms=[JWT_ALGORITHM])
     except jwt.ExpiredSignatureError:
-        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "登录已过期，请重新登录")
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "登录已过期，请重新登录") from None
     except jwt.InvalidTokenError:
-        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "无效的登录凭证")
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "无效的登录凭证") from None
 
 
 def get_current_user(
@@ -62,6 +63,7 @@ def get_current_user(
     user = db.get(User, int(payload["sub"]))
     if user is None:
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "用户不存在")
+    bind_user(user.id)
     return user
 
 

@@ -1,0 +1,6 @@
+-r requirements.txt
+pytest==9.2.0
+pytest-cov
+ruff
+locust==2.47.0
+requests==2.34.2

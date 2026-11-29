@@ -19,6 +19,12 @@ const routes = [
     component: () => import('@/views/AdminKbView.vue'),
     meta: { requiresAuth: true, requiresAdmin: true },
   },
+  {
+    path: '/tools',
+    name: 'tools',
+    component: () => import('@/views/RetrievalTestView.vue'),
+    meta: { requiresAuth: true, requiresAdmin: true },
+  },
 ]
 
 const router = createRouter({

@@ -1,0 +1,10 @@
+{
+  "agent_status": "PASS",
+  "agent_stop_reason": "evidence_sufficient",
+  "agent_citation_valid": true,
+  "trace_id": [
+    "27fdbd0165ffc6fd726c24cb0933a021"
+  ],
+  "trace_span_count": 1,
+  "scope_reject_status_code": 403
+}

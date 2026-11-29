@@ -13,3 +13,27 @@ export function uploadDocument(file) {
 export function removeDocument(id) {
   return request.delete(`/documents/${id}`)
 }
+
+export function fetchDocumentVersions(id) {
+  return request.get(`/documents/${id}/versions`)
+}
+
+export function addDocumentVersion(id, file) {
+  const form = new FormData()
+  form.append('file', file)
+  return request.post(`/documents/${id}/versions`, form, { timeout: 300000 })
+}
+
+export function publishDocumentVersion(id, version_id) {
+  return request.post(`/documents/${id}/versions/${version_id}/publish`)
+}
+
+export function reindexDocument(id) {
+  return request.post(`/documents/${id}/reindex`)
+}
+
+export function analyzeDocument(file) {
+  const form = new FormData()
+  form.append('file', file)
+  return request.post('/documents/analyze', form, { timeout: 300000 })
+}

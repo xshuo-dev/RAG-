@@ -1,0 +1,98 @@
+{
+  "schema_version": "1.0",
+  "dataset_id": "ecommerce-policy",
+  "version": "1.0.0",
+  "created_at": "2026-11-27",
+  "description": "RAG Studio 电商售后与物流政策检索评测集（当前本地默认知识库）",
+  "source": "backend/data/samples/售后与物流政策.txt",
+  "cases": [
+    {
+      "id": "return-policy",
+      "question": "支持七天无理由退货吗？",
+      "category": "policy",
+      "evidence_groups": [["7 天", "7天"], ["无理由"]],
+      "reference_answer": "支持 7 天无理由退货，需商品及包装完好不影响二次销售。",
+      "tags": ["after_sales"]
+    },
+    {
+      "id": "quality-exchange",
+      "question": "质量问题多久可以换货？",
+      "category": "policy",
+      "evidence_groups": [["15 天", "15天"], ["换货"]],
+      "reference_answer": "质量问题 15 天内可换货或退货。",
+      "tags": ["after_sales"]
+    },
+    {
+      "id": "intimate-goods",
+      "question": "耳机拆封后还能无理由退货吗？",
+      "category": "policy",
+      "evidence_groups": [["耳机"], ["拆封"]],
+      "reference_answer": "耳机等贴身商品拆封后，如无质量问题不支持无理由退货。",
+      "tags": ["after_sales", "exception"]
+    },
+    {
+      "id": "digital-warranty",
+      "question": "数码配件的保修政策是什么？",
+      "category": "warranty",
+      "evidence_groups": [["两年质保", "两年"], ["只换不修"]],
+      "reference_answer": "数码配件类商品两年质保，保修期内只换不修。",
+      "tags": ["warranty"]
+    },
+    {
+      "id": "home-textile-warranty",
+      "question": "家纺类商品有保修吗？",
+      "category": "warranty",
+      "evidence_groups": [["家纺"], ["7 天", "7天"]],
+      "reference_answer": "家纺类商品无电子保修，7 天内质量问题包退换。",
+      "tags": ["warranty"]
+    },
+    {
+      "id": "cup-warranty",
+      "question": "保温杯内胆生锈怎么办？",
+      "category": "warranty",
+      "evidence_groups": [["保温杯"], ["生锈", "换新"]],
+      "reference_answer": "保温杯类商品一年质保，内胆生锈免费换新。",
+      "tags": ["warranty"]
+    },
+    {
+      "id": "free-shipping",
+      "question": "满多少金额可以包邮？",
+      "category": "shipping",
+      "evidence_groups": [["99 元", "99元"], ["包邮"]],
+      "reference_answer": "满 99 元包邮，未满收取 8 元运费。",
+      "tags": ["shipping"]
+    },
+    {
+      "id": "shipping-time",
+      "question": "默认用什么物流，多久发货？",
+      "category": "shipping",
+      "evidence_groups": [["顺丰"], ["48 小时", "48小时"]],
+      "reference_answer": "默认顺丰/京东物流，48 小时内发货。",
+      "tags": ["shipping"]
+    },
+    {
+      "id": "remote-shipping-fee",
+      "question": "偏远地区运费怎么算？",
+      "category": "shipping",
+      "evidence_groups": [["偏远"], ["15 元", "15元"]],
+      "reference_answer": "偏远地区加收 15 元运费。",
+      "tags": ["shipping"]
+    },
+    {
+      "id": "invoice-delivery",
+      "question": "电子发票多久能开出来？",
+      "category": "invoice",
+      "evidence_groups": [["电子发票"], ["3 个工作日", "3个工作日"]],
+      "reference_answer": "电子发票将在确认收货后 3 个工作日内发送至邮箱。",
+      "tags": ["invoice"]
+    },
+    {
+      "id": "out-of-scope-membership",
+      "question": "会员积分怎么兑换？",
+      "category": "out_of_scope",
+      "evidence_groups": [],
+      "should_refuse": true,
+      "tags": ["negative", "refusal"]
+    }
+  ]
+}

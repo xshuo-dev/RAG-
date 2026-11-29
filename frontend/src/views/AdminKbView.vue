@@ -4,8 +4,17 @@ import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { UploadFilled } from '@element-plus/icons-vue'
 import { fetchUsers } from '@/api/auth'
-import { fetchDocuments, uploadDocument, removeDocument } from '@/api/documents'
+import {
+  fetchDocuments,
+  uploadDocument,
+  removeDocument,
+  fetchDocumentVersions,
+  addDocumentVersion,
+  publishDocumentVersion,
+  reindexDocument,
+} from '@/api/documents'
 import { fetchStats } from '@/api/stats'
+import { fetchMetrics, fetchTraces, fetchAuditEvents } from '@/api/observability'
 import { useAuthStore } from '@/stores/auth'
 
 const router = useRouter()
@@ -14,8 +23,19 @@ const auth = useAuthStore()
 const activeTab = ref('dashboard')
 const users = ref([])
 const docs = ref([])
+const metrics = ref({})
+const traces = ref([])
+const auditEvents = ref([])
 const loading = ref(false)
 const uploading = ref(false)
+const versionLoading = ref(false)
+const reindexing = ref(null)
+
+// 文档版本抽屉
+const versionsDialog = ref(false)
+const versionDocId = ref(null)
+const versionDocName = ref('')
+const versions = ref([])
 
 // 文档分页与搜索
 const searchKey = ref('')
@@ -26,7 +46,7 @@ const total = ref(0)
 // 统计概览
 const stats = ref(null)
 
-const ACCEPT = '.txt,.md,.pdf,.docx'
+const ACCEPT = '.txt,.md,.pdf,.docx,.html,.htm'
 
 function formatSize(bytes) {
   if (bytes < 1024) return `${bytes} B`
@@ -44,6 +64,25 @@ async function loadUsers() {
 }
 async function loadStats() {
   stats.value = await fetchStats()
+}
+
+async function loadMetrics() {
+  const data = await fetchMetrics()
+  metrics.value = data.metrics || data
+}
+
+async function loadTraces() {
+  const data = await fetchTraces(20)
+  traces.value = data.items || []
+}
+
+async function loadAuditEvents() {
+  const data = await fetchAuditEvents({ limit: 50 })
+  auditEvents.value = data.items || data || []
+}
+
+async function loadObservability() {
+  await Promise.all([loadMetrics(), loadTraces(), loadAuditEvents()])
 }
 
 function onSearch() {
@@ -76,11 +115,70 @@ onMounted(async () => {
   }
   loading.value = true
   try {
-    await Promise.all([loadDocs(), loadUsers(), loadStats()])
+    await Promise.all([loadDocs(), loadUsers(), loadStats(), loadObservability()])
   } finally {
     loading.value = false
   }
 })
+
+async function openVersions(row) {
+  versionDocId.value = row.id
+  versionDocName.value = row.filename
+  versionsDialog.value = true
+  await loadVersions(row.id)
+}
+
+async function loadVersions(id) {
+  versionLoading.value = true
+  try {
+    versions.value = await fetchDocumentVersions(id)
+  } finally {
+    versionLoading.value = false
+  }
+}
+
+async function handleAddVersion(options) {
+  const doc = await addDocumentVersion(versionDocId.value, options.file)
+  if (doc.status === 'failed') {
+    ElMessage.warning(`版本处理失败：${doc.error || '未知错误'}`)
+  } else {
+    ElMessage.success(`《${doc.filename}》新版本已处理`)
+  }
+  await Promise.all([loadDocs(), loadStats()])
+  await loadVersions(versionDocId.value)
+}
+
+async function handlePublishVersion(row) {
+  await ElMessageBox.confirm(
+    `确认将《${versionDocName.value}》切换到版本 ${row.version_number}？当前活动版本将被替换。`,
+    '发布版本',
+    { type: 'warning' },
+  )
+  await publishDocumentVersion(versionDocId.value, row.id)
+  ElMessage.success(`已切换到版本 ${row.version_number}`)
+  await Promise.all([loadDocs(), loadStats()])
+  await loadVersions(versionDocId.value)
+}
+
+async function handleReindex(row) {
+  await ElMessageBox.confirm(
+    `确认重新索引《${row.filename}》？将重算向量并刷新索引。`,
+    '重新索引',
+    { type: 'warning' },
+  )
+  reindexing.value = row.id
+  try {
+    const doc = await reindexDocument(row.id)
+    if (doc.status === 'failed') {
+      ElMessage.warning(`重新索引失败：${doc.error || '未知错误'}`)
+    } else {
+      ElMessage.success('重新索引完成')
+    }
+    await Promise.all([loadDocs(), loadStats()])
+  } finally {
+    reindexing.value = null
+  }
+}
 
 async function handleUpload(options) {
   uploading.value = true
@@ -101,9 +199,9 @@ async function handleUpload(options) {
 
 function beforeUpload(file) {
   const ext = file.name.split('.').pop().toLowerCase()
-  const allowed = ['txt', 'md', 'pdf', 'docx']
+  const allowed = ['txt', 'md', 'pdf', 'docx', 'html', 'htm']
   if (!allowed.includes(ext)) {
-    ElMessage.warning('仅支持 txt / md / pdf / docx 格式')
+    ElMessage.warning('仅支持 txt / md / pdf / docx / html 格式')
     return false
   }
   return true
@@ -127,6 +225,7 @@ async function handleDelete(row) {
       <div class="title">知识库管理</div>
       <div class="spacer" />
       <el-button text @click="router.push('/chat')">返回问答</el-button>
+      <el-button text @click="router.push('/tools')">检索测试</el-button>
       <el-dropdown>
         <span class="user-chip">{{ auth.username }}</span>
         <template #dropdown>
@@ -194,10 +293,10 @@ async function handleDelete(row) {
               />
               <el-button @click="onSearch">搜索</el-button>
               <el-button @click="loadDocs">刷新</el-button>
-              <span class="hint">支持 txt / md / pdf / docx</span>
+              <span class="hint">支持 txt / md / pdf / docx / html</span>
             </div>
 
-            <el-table :data="docs" v-loading="loading" size="default">
+            <el-table v-loading="loading" :data="docs" size="default">
               <el-table-column prop="id" label="ID" width="60" />
               <el-table-column prop="filename" label="文件名" min-width="200" show-overflow-tooltip />
               <el-table-column label="类型" width="80">
@@ -219,6 +318,10 @@ async function handleDelete(row) {
               <el-table-column prop="created_at" label="上传时间" width="160" />
               <el-table-column label="操作" width="90" fixed="right">
                 <template #default="{ row }">
+                  <el-button link type="primary" @click="openVersions(row)">版本</el-button>
+                  <el-button link type="warning" :loading="reindexing === row.id" @click="handleReindex(row)">
+                    重建
+                  </el-button>
                   <el-button link type="danger" @click="handleDelete(row)">删除</el-button>
                 </template>
               </el-table-column>
@@ -239,7 +342,7 @@ async function handleDelete(row) {
 
           <!-- 注册用户 -->
           <el-tab-pane :label="`注册用户（${users.length}）`" name="users">
-            <el-table :data="users" v-loading="loading" size="default">
+            <el-table v-loading="loading" :data="users" size="default">
               <el-table-column prop="id" label="ID" width="60" />
               <el-table-column prop="username" label="用户名" />
               <el-table-column label="角色" width="100">
@@ -252,9 +355,87 @@ async function handleDelete(row) {
               <el-table-column prop="created_at" label="注册时间" width="180" />
             </el-table>
           </el-tab-pane>
+
+          <!-- 可观测性：指标 -->
+          <el-tab-pane :label="`监控指标（${metrics.counters?.length || 0}）`" name="metrics">
+            <el-table :data="metrics.counters || []" size="default" max-height="360">
+              <el-table-column prop="name" label="指标" min-width="220" />
+              <el-table-column label="标签" min-width="240">
+                <template #default="{ row }">
+                  <span class="labels">{{ JSON.stringify(row.labels) }}</span>
+                </template>
+              </el-table-column>
+              <el-table-column prop="value" label="值" width="120" />
+            </el-table>
+            <el-empty v-if="!metrics.counters?.length" description="暂无指标" :image-size="80" />
+          </el-tab-pane>
+
+          <!-- 可观测性：Trace -->
+          <el-tab-pane :label="`请求追踪（${traces.length}）`" name="traces">
+            <el-table :data="traces" size="default" max-height="360">
+              <el-table-column prop="trace_id" label="Trace ID" min-width="240" show-overflow-tooltip />
+              <el-table-column prop="request_id" label="Request ID" min-width="180" show-overflow-tooltip />
+              <el-table-column prop="span_count" label="Spans" width="80" />
+              <el-table-column label="耗时(ms)" width="110">
+                <template #default="{ row }">{{ row.duration_ms ?? '-' }}</template>
+              </el-table-column>
+            </el-table>
+            <el-empty v-if="!traces.length" description="暂无追踪记录" :image-size="80" />
+          </el-tab-pane>
+
+          <!-- 可观测性：审计 -->
+          <el-tab-pane :label="`审计日志（${auditEvents.length}）`" name="audit">
+            <el-table :data="auditEvents" size="default" max-height="360">
+              <el-table-column prop="created_at" label="时间" width="180" />
+              <el-table-column prop="action" label="操作" width="180" />
+              <el-table-column prop="resource_type" label="资源" width="120" />
+              <el-table-column prop="result" label="结果" width="90">
+                <template #default="{ row }">
+                  <el-tag :type="row.result === 'success' ? 'success' : 'danger'" size="small">
+                    {{ row.result }}
+                  </el-tag>
+                </template>
+              </el-table-column>
+              <el-table-column prop="client_ip" label="来源 IP" width="140" />
+            </el-table>
+            <el-empty v-if="!auditEvents.length" description="暂无审计记录" :image-size="80" />
+          </el-tab-pane>
         </el-tabs>
       </el-card>
     </main>
+
+    <!-- 文档版本抽屉 -->
+    <el-dialog v-model="versionsDialog" :title="`文档版本 - ${versionDocName}`" width="760px">
+      <el-upload
+        :show-file-list="false"
+        :http-request="handleAddVersion"
+        :before-upload="beforeUpload"
+        :accept="ACCEPT"
+      >
+        <el-button type="primary" :icon="UploadFilled">上传新版本</el-button>
+      </el-upload>
+      <el-table v-loading="versionLoading" :data="versions" size="default" class="version-table">
+        <el-table-column prop="version_number" label="版本" width="80" />
+        <el-table-column prop="status" label="状态" width="90">
+          <template #default="{ row }">
+            <el-tag :type="row.active ? 'success' : (row.status === 'ready' ? 'info' : 'danger')" size="small">
+              {{ row.active ? '当前' : row.status === 'ready' ? '就绪' : row.status }}
+            </el-tag>
+          </template>
+        </el-table-column>
+        <el-table-column prop="filename" label="文件名" min-width="160" show-overflow-tooltip />
+        <el-table-column prop="char_count" label="字符数" width="100" />
+        <el-table-column prop="quality_score" label="质量分" width="100" />
+        <el-table-column prop="created_at" label="创建时间" width="150" />
+        <el-table-column label="操作" width="110">
+          <template #default="{ row }">
+            <el-button link type="primary" :disabled="row.active" @click="handlePublishVersion(row)">
+              设为当前
+            </el-button>
+          </template>
+        </el-table-column>
+      </el-table>
+    </el-dialog>
   </div>
 </template>
 
@@ -326,6 +507,14 @@ async function handleDelete(row) {
 }
 .stat-card.highlight {
   background: #ecf5ff;
+}
+.labels {
+  font-family: monospace;
+  font-size: 12px;
+  color: #606266;
+}
+.version-table {
+  margin-top: 16px;
 }
 .stat-num {
   font-size: 28px;

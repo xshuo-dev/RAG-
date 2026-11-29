@@ -1,4 +1,6 @@
-"""全局配置：从 .env 读取，集中管理所有外部依赖参数。"""
+"""全局配置：从 backend/.env 读取，集中管理外部依赖与运行参数。"""
+from __future__ import annotations
+
 from pathlib import Path
 
 from pydantic import model_validator
@@ -8,6 +10,7 @@ BASE_DIR = Path(__file__).resolve().parent.parent.parent
 
 # 向量维度：Milvus 建索引与 embedding 请求共用，保持单一来源，避免两处不一致
 EMBED_DIM = 1024
+INSECURE_ADMIN_PASSWORDS = {"123456", "password", "admin", "changeme", "change-me"}
 
 
 class Settings(BaseSettings):
@@ -16,6 +19,23 @@ class Settings(BaseSettings):
         env_file_encoding="utf-8",
         extra="ignore",
     )
+
+    # 应用
+    app_name: str = "RAG Studio"
+    app_version: str = "2.0.0"
+    app_env: str = "development"
+    app_host: str = "127.0.0.1"
+    app_port: int = 8000
+    log_level: str = "INFO"
+    cors_origins: str = "http://localhost:5173,http://127.0.0.1:5173"
+
+    # 安全
+    jwt_secret: str = ""
+    jwt_expire_minutes: int = 12 * 60
+    admin_username: str = "admin"
+    admin_initial_password: str = ""
+    auto_bootstrap_admin: bool = True
+    bootstrap_admin_file: str = "./data/bootstrap_admin.txt"
 
     # 阿里云百炼
     dashscope_api_key: str = ""
@@ -29,35 +49,96 @@ class Settings(BaseSettings):
     milvus_db_path: str = "./data/milvus.db"
     sqlite_path: str = "./data/app.db"
     upload_dir: str = "./data/uploads"
+    backup_dir: str = "./data/backups"
 
-    # 管理员预置账号
-    admin_username: str = "admin"
-    admin_password: str = "123456"
+    # Provider 选择。dashscope 为真实外部调用；local_* 为明确标注的本地算法/模拟能力。
+    embedding_provider: str = "dashscope"
+    rerank_provider: str = "dashscope"
+    llm_provider: str = "dashscope"
+    embedding_dimension: int = EMBED_DIM
+    embedding_batch_size: int = 16
+    embedding_timeout_seconds: float = 120.0
+    llm_timeout_seconds: float = 120.0
+    rerank_timeout_seconds: float = 60.0
 
-    # 应用
-    app_host: str = "127.0.0.1"
-    app_port: int = 8000
-    jwt_secret: str = "change-me"
+    # 文档与知识加工
+    max_upload_bytes: int = 20 * 1024 * 1024
+    allowed_extensions: str = "txt,md,pdf,docx,html,htm"
+    chunk_size: int = 500
+    chunk_overlap: int = 50
+    min_chunk_chars: int = 20
+    index_collection: str = "rag_chunks_v2"
+
+    # 检索
+    retrieve_top_k: int = 12
+    rerank_top_n: int = 6
+    dense_weight: float = 1.0
+    sparse_weight: float = 1.0
+    rrf_k: int = 60
+    max_context_chars: int = 8000
+    cache_ttl_seconds: int = 86400
+    cache_threshold: float = 0.92
+
+    # Agent
+    agent_enabled: bool = True
+    agent_planner: str = "heuristic"
+    agent_answer_provider: str = "auto"
+    agent_max_steps: int = 4
+    agent_max_tool_calls: int = 8
+    agent_min_evidence: int = 1
+    agent_min_coverage: float = 0.5
+    agent_min_overlap: float = 0.15
+    agent_timeout_seconds: float = 90.0
+
+    # Graph RAG（可选）
+    graph_enabled: bool = True
+    graph_max_hops: int = 2
+    graph_max_candidates: int = 20
+
+    # 观测
+    trace_sample_rate: float = 1.0
+    trace_retention_days: int = 7
+    trace_store_size: int = 500
+    log_json: bool = True
 
     @property
     def milvus_db_abs(self) -> str:
-        p = Path(self.milvus_db_path)
-        return str(p if p.is_absolute() else (BASE_DIR / "data" / p.name))
+        return self._resolve(self.milvus_db_path)
 
     @property
     def sqlite_abs(self) -> str:
-        p = Path(self.sqlite_path)
-        return str(p if p.is_absolute() else (BASE_DIR / "data" / p.name))
+        return self._resolve(self.sqlite_path)
 
     @property
     def upload_abs(self) -> str:
-        p = Path(self.upload_dir)
-        return str(p if p.is_absolute() else (BASE_DIR / "data" / "uploads"))
+        return self._resolve(self.upload_dir)
+
+    @property
+    def backup_abs(self) -> str:
+        return self._resolve(self.backup_dir)
+
+    @property
+    def bootstrap_admin_abs(self) -> str:
+        return self._resolve(self.bootstrap_admin_file)
+
+    @property
+    def cors_origin_list(self) -> list[str]:
+        return [item.strip() for item in self.cors_origins.split(",") if item.strip()]
+
+    @property
+    def allowed_extension_set(self) -> set[str]:
+        return {item.strip().lower().lstrip(".") for item in self.allowed_extensions.split(",") if item.strip()}
+
+    def _resolve(self, value: str) -> str:
+        path = Path(value)
+        return str(path if path.is_absolute() else (BASE_DIR / path).resolve())
 
     @model_validator(mode="after")
-    def _check_jwt_secret(self) -> "Settings":
-        # 安全红线：禁止用占位/过短密钥启动，防止 token 被轻易伪造
-        if not self.jwt_secret or self.jwt_secret == "change-me" or len(self.jwt_secret) < 32:
+    def _check_jwt_secret(self) -> Settings:
+        if self.app_env.lower() == "test":
+            return self
+        # 安全红线：禁止用占位/过短密钥启动，防止 token 被轻易伪造。
+        if not self.jwt_secret or self.jwt_secret in {"change-me", "changeme"} or len(self.jwt_secret) < 32:
             raise ValueError(
                 "JWT_SECRET 不满足安全要求：请在 backend/.env 中配置至少 32 位的随机密钥"
             )

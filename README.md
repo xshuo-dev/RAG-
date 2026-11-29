@@ -2,7 +2,7 @@
 
 **面向知识密集型场景的 RAG / Agentic RAG 平台**，以可验证的检索质量、可追溯的回答证据和可观测的运行过程为核心，逐步构建从文档接入、知识加工、混合检索到智能问答与 Agent 工作流的完整能力。
 
-> 当前仓库处于 V2 工程治理与能力升级阶段。本文区分现有基线能力和规划中的目标能力；未完成或未经过真实环境验证的功能不会标记为已交付。
+> 本仓库已完成 V2 工程治理与能力升级（P0–P10）。真实模型（LLM / Embedding / Rerank / OCR）需配置有效服务凭据后方可端到端验证，未配置时相关能力明确标记为 **BLOCKED**，不使用 Mock 冒充。
 
 ## 项目简介
 
@@ -18,46 +18,43 @@ RAG Studio 起源于一个基于电商知识库的问答系统。项目希望解
 
 ## 当前技术基线
 
-根据当前源码恢复与基线验证记录，项目包含：
-
-| 层次 | 当前基线 |
+| 层次 | 当前实现 |
 | --- | --- |
-| 后端 | Python、FastAPI |
-| 前端 | Vue 3 / Vite 工程 |
-| 关系数据 | SQLite |
-| 向量检索 | Milvus Lite |
-| 检索能力 | 已验证基础混合检索链路 |
-| API 能力 | 已有认证、问答及相关管理接口基础实现 |
-| 测试 | 后端测试基线 33/33 通过；前端生产构建通过 |
+| 后端 | Python、FastAPI（含 Agent、Graph、评估、观测、部署模块） |
+| 前端 | Vue 3 / Vite（问答、知识库管理、检索/Agent 测试台、可观测面板） |
+| 关系数据 | SQLite（含版本化知识、图实体/关系、审计） |
+| 向量检索 | Milvus Lite（嵌入式，随应用部署） |
+| 检索能力 | 受 scope 约束的混合检索、可选 Graph 多跳扩展、降级回退 |
+| API 能力 | 认证、文档/版本、检索、Agent、评估、观测、统计等管理接口 |
+| 部署 | Docker Compose（backend + frontend + nginx 反代） |
 
-以上是恢复阶段记录的基线结果，不代表所有生产能力已经完成。真实 Embedding、Rerank、LLM 调用及真实 SSE 问答仍需配置有效服务凭据后验证；历史并发压测结果也需要在受控环境中重新执行。
+当前后端测试基线 `107 passed`，前端构建与 lint 通过。真实 Embedding / Rerank / LLM / OCR 端到端验证依赖有效凭据，配置前为 **BLOCKED**。
 
 ## 目标能力路线图
 
 | 阶段 | 目标 | 主要内容 |
 | --- | --- | --- |
-| Phase 0 | 工程治理 | 配置、安全、依赖锁定、测试与可复现构建 |
-| Phase 1 | Document Intelligence | PDF、DOCX、XLSX、PPTX、HTML 等文档解析与统一结构 |
-| Phase 2 | Knowledge Processing | 智能分块、知识库管理、版本、增量索引与数据生命周期 |
-| Phase 3 | Advanced Retrieval | Dense、BM25、Hybrid、RRF、Query Enhancement、Rerank |
-| Phase 4 | Agentic RAG | Query Planner、多轮检索、证据判断、受控工具调用 |
-| Phase 5 | Graph RAG | 实体关系抽取、知识图谱、多跳与图向量混合检索 |
-| Phase 6 | RAG Evaluation | Recall@K、MRR、NDCG、Faithfulness、Citation Accuracy 等评估 |
-| Phase 7 | Observability | Trace、Token、延迟、成本、缓存与错误监控 |
-| Phase 8 | Production & Security | Docker、持久化、备份恢复、访问控制与限流 |
-| Phase 9 | Frontend Productization | Dashboard、知识库、文档、检索实验室、Chat、Trace、评估与设置 |
-| Phase 10 | Final Acceptance | 全新环境安装、端到端流程、部署和恢复验收 |
+| P0 | 工程治理 | 配置、安全、依赖锁定、测试与可复现构建 |
+| P1 | Document Intelligence | PDF、DOCX、HTML 等文档解析与统一结构、上传安全 |
+| P2 | Knowledge Processing | 智能分块、知识库管理、版本、增量索引与数据生命周期 |
+| P3 | Advanced Retrieval | Dense、BM25、Hybrid、RRF、Rerank 与引用溯源 |
+| P4 | Agentic RAG | Query Planner、多轮检索、证据判断、受控工具调用与停止条件 |
+| P5 | Graph RAG | 实体关系抽取、知识图谱、多跳扩展（可选，故障回退基础 RAG） |
+| P6 | RAG Evaluation | Recall@K、MRR、NDCG 等检索评估与回归门禁 |
+| P7 | Observability | Trace、Token、延迟、成本、缓存与错误监控 |
+| P8 | Production & Security | Docker、持久化、备份恢复、安全头与限流 |
+| P9 | Frontend Productization | 知识库、文档版本、检索实验室、Chat、Trace 面板 |
+| P10 | Final Acceptance | 全新环境安装、端到端流程、部署和恢复验收 |
 
-阶段名称表示规划目标，不表示相关能力已经实现。具体实施状态以项目路线图、阶段报告和可复现测试证据为准。
+阶段状态以各阶段验收报告和可复现测试证据为准。
 
 ## 目标架构
 
     Frontend / Product
-      Dashboard · Knowledge Bases · Documents · Chat
-      Chunk Explorer · Retrieval Lab · Agent Trace · Evaluation
+      Dashboard · Knowledge Bases · Documents · Chat · Retrieval Lab · Trace
                              |
     Application / API
-      Auth · User · Knowledge Base · Document · Chat
+      Auth · User · Knowledge Base · Document · Chat · Agent · Evaluation
                              |
     RAG Core
       Document Intelligence -> Knowledge Processing
@@ -72,7 +69,7 @@ RAG Studio 起源于一个基于电商知识库的问答系统。项目希望解
       SQL · VectorStore · Embedding · Reranker · LLM
       File Storage · Observability · Evaluation
 
-目标架构采用渐进式模块化设计。现有实现会先经过审计，再决定是否抽象或替换；不会仅为引入某个框架而重写稳定代码。Graph RAG 作为可选能力，其故障不应影响基础 RAG。
+目标架构采用渐进式模块化设计。Graph RAG 作为可选能力，其故障不应影响基础 RAG。
 
 ## 质量与安全原则
 
@@ -84,25 +81,63 @@ RAG Studio 起源于一个基于电商知识库的问答系统。项目希望解
 - 每个阶段独立测试、审计、提交并保留回滚点。
 - 开发工作使用 feature 分支；main 不作为直接开发分支。
 
-## 本地开发
+## 快速开始
 
-当前仓库仍在工程治理阶段，启动步骤、环境变量和依赖版本以仓库后续补齐并验证的开发文档为准。不要将示例配置中的占位值当作可用凭据。
+### 本地开发
 
-建议开发前先阅读：
+```powershell
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r backend\requirements-dev.txt
+Copy-Item backend\.env.example backend\.env
+# 生成并填入 JWT_SECRET（至少 32 位）
+python -c "import secrets; print(secrets.token_urlsafe(48))"
 
-- docs/architecture/RAG_STUDIO_ARCHITECTURE.md
-- docs/architecture/DOCUMENT_INTELLIGENCE.md
-- docs/architecture/RETRIEVAL_ENGINE.md
-- docs/architecture/AGENTIC_RAG.md
-- docs/architecture/RAG_EVALUATION.md
-- docs/architecture/OBSERVABILITY.md
-- docs/roadmap/RAG_STUDIO_ROADMAP.md
-- docs/roadmap/IMPLEMENTATION_STATUS.md
-- docs/roadmap/PHASE_DEPENDENCY_MAP.md
-- docs/roadmap/ENGINEERING_GOVERNANCE.md
+Set-Location frontend
+npm ci
+Set-Location ..
 
-## 项目状态
+.\scripts\start-backend.ps1
+.\scripts\start-frontend.ps1
+```
 
-项目正在从恢复后的基础 RAG 系统向专业级 RAG / Agentic RAG 平台演进。当前优先工作是完成工程治理和可复现基线，再按阶段建设文档理解、知识加工、高级检索、评估、观测、Agent、Graph 与生产部署能力。
+- 前端：<http://127.0.0.1:5173>
+- 健康接口：<http://127.0.0.1:8000/api/health>
+- 首次管理员口令：`backend\data\bootstrap_admin.txt`（已 gitignore；登录后立即修改并删除）
 
-**项目状态以代码、测试结果和阶段验收报告为准，而不是以路线图中的目标描述为准。**
+### Docker 部署
+
+```bash
+# 在 backend/.env 配置 JWT_SECRET（>=32 位）与可选 DASHSCOPE_API_KEY
+docker compose up -d --build
+
+# 后端：http://127.0.0.1:8000/api/health
+# 前端：http://127.0.0.1:18080
+```
+
+详见 [部署手册](docs/operations/DEPLOYMENT.md) 与 [备份恢复手册](docs/operations/BACKUP_RESTORE.md)。
+
+## 验证
+
+```powershell
+Set-Location backend
+..\.venv\Scripts\python.exe -m pytest -q
+..\.venv\Scripts\python.exe -m ruff check app tests migrations
+
+Set-Location ..\frontend
+npm run lint
+npm test
+npm run build
+```
+
+真实 DashScope Embedding/LLM/Rerank 需要负责人提供凭据和预算。没有凭据时相关结果为 **BLOCKED**，本地确定性 provider 只能标记为模拟测试。
+
+## 文档
+
+- [恢复审计](reports/RESTORATION_AUDIT.md)
+- [架构](docs/architecture/RAG_STUDIO_ARCHITECTURE.md)
+- [路线图](docs/roadmap/RAG_STUDIO_ROADMAP.md)
+- [阶段编号映射](docs/roadmap/V2_PHASE_MAPPING.md)
+- [配置说明](docs/operations/CONFIGURATION.md)
+- [部署手册](docs/operations/DEPLOYMENT.md)
+- [备份与恢复](docs/operations/BACKUP_RESTORE.md)
+- [最终发布报告](reports/FINAL_RELEASE_REPORT.md)

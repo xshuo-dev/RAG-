@@ -1,0 +1,69 @@
+# P8: RAG Studio production-oriented deployment.
+#
+# Secrets (JWT_SECRET, DASHSCOPE_API_KEY, ...) are NOT stored in this file.
+# They come from backend/.env or the process environment, so credentials never
+# enter Git. Override any value with `docker compose --env-file` or an external
+# secrets manager.
+
+name: rag-studio
+
+services:
+  backend:
+    build:
+      context: ./backend
+    container_name: rag-studio-backend
+    environment:
+      APP_ENV: production
+      APP_HOST: 0.0.0.0
+      APP_PORT: "8000"
+      LOG_LEVEL: INFO
+      LOG_JSON: "true"
+      # Persistent state lives on the data volume, so paths stay stable.
+      MILVUS_DB_PATH: /app/data/milvus.db
+      SQLITE_PATH: /app/data/app.db
+      UPLOAD_DIR: /app/data/uploads
+      BACKUP_DIR: /app/data/backups
+      # Secrets (JWT_SECRET, DASHSCOPE_API_KEY, ...) are intentionally NOT listed
+      # here: they come from backend/.env via env_file (or the process env) so a
+      # blank value here would never override a real secret. The backend enforces
+      # a >=32-char JWT_SECRET at startup and fails clearly if it is missing.
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost}
+    env_file:
+      - path: ./backend/.env
+        required: false
+    volumes:
+      - rag-studio-data:/app/data
+    ports:
+      # Direct backend access for health checks and local tooling.
+      - "8000:8000"
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8000/api/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+
+  frontend:
+    build:
+      context: ./frontend
+    container_name: rag-studio-frontend
+    # The backend service name `backend` must match the reverse-proxy target in nginx.conf.
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      # Primary user-facing entry point (nginx + SPA + /api reverse proxy).
+      # Override FRONTEND_PORT if the default host port is already taken.
+      - "${FRONTEND_PORT:-18080}:80"
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1/"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+volumes:
+  rag-studio-data:
+    name: rag-studio-data

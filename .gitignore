@@ -7,11 +7,17 @@ venv/
 # 环境与密钥
 .env
 .env.*
+!backend/.env.example
+backend/data/bootstrap_admin.txt
+backend/data/bootstrap_admin*.txt
 
 # 数据与上传（本地运行产物）
 backend/data/*.db
+backend/data/*.db-*
 backend/data/uploads/
 *.db
+*.db-shm
+*.db-wal
 
 # Node
 node_modules/
@@ -23,7 +29,11 @@ frontend/dist/
 
 # 测试与运行时缓存
 .pytest_cache/
+.pytest_runtime/
+.pytest_tmp/
+.ruff_cache/
 .coverage
+htmlcov/
 *.log
 
 # Milvus Lite 数据库目录

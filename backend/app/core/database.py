@@ -1,10 +1,13 @@
 """数据库会话管理：SQLAlchemy 2.x + SQLite（写法兼容 PostgreSQL）。"""
 from collections.abc import Generator
+from pathlib import Path
 
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, event, inspect
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 
 from app.core.config import settings
+
+Path(settings.sqlite_abs).parent.mkdir(parents=True, exist_ok=True)
 
 engine = create_engine(
     f"sqlite:///{settings.sqlite_abs}",
@@ -15,6 +18,17 @@ engine = create_engine(
     max_overflow=30,
     pool_timeout=15,
 )
+
+
+@event.listens_for(engine, "connect")
+def _configure_sqlite(dbapi_connection, _connection_record) -> None:
+    """启用外键、WAL 与忙等待，兼顾本地吞吐和数据一致性。"""
+    cursor = dbapi_connection.cursor()
+    cursor.execute("PRAGMA foreign_keys=ON")
+    cursor.execute("PRAGMA journal_mode=WAL")
+    cursor.execute("PRAGMA busy_timeout=30000")
+    cursor.close()
+
 
 SessionLocal = sessionmaker(bind=engine, autoflush=False, expire_on_commit=False)
 
@@ -32,22 +46,30 @@ def get_db() -> Generator[Session, None, None]:
         db.close()
 
 
+def run_migrations() -> None:
+    """Upgrade the database with Alembic, stamping the recovered legacy schema once."""
+    from alembic import command
+    from alembic.config import Config
+
+    from app.core.config import BASE_DIR
+    from app.core.migrations import prepare_config
+
+    config: Config = prepare_config(BASE_DIR)
+    tables = set(inspect(engine).get_table_names())
+    if "alembic_version" not in tables and "users" in tables:
+        command.stamp(config, "0001_legacy_baseline")
+    command.upgrade(config, "head")
+
+
 def init_db() -> None:
-    """建表并预置管理员账号 admin/123456。"""
+    """Migrate schema, bootstrap security, and establish the default knowledge scope."""
     import app.models  # noqa: F401 确保模型注册
 
-    Base.metadata.create_all(engine)
+    run_migrations()
 
-    from app.core.security import hash_password
-    from app.models.user import User
+    from app.core.bootstrap import ensure_admin
+    from app.core.knowledge_scope import ensure_default_scope
 
     with SessionLocal() as db:
-        if db.query(User).filter_by(username=settings.admin_username).first() is None:
-            db.add(
-                User(
-                    username=settings.admin_username,
-                    password_hash=hash_password(settings.admin_password),
-                    role="admin",
-                )
-            )
-            db.commit()
+        ensure_admin(db)
+        ensure_default_scope(db)
