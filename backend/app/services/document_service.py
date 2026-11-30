@@ -328,3 +328,22 @@ def rebuild_index(db: Session, doc: Document) -> None:
         manifest=manifest,
         chunks=list(chunks),
     )
+
+
+def retry_parse(db: Session, doc: Document) -> Document:
+    """重试解析：从最近一次版本的存储文件重新解析、切块、索引。
+
+    失败文档可安全重试；没有可用版本文件时给出明确错误，不静默清空数据。
+    """
+    if not doc.active_version_id:
+        latest = db.scalar(
+            select(DocumentVersion)
+            .where(DocumentVersion.document_id == doc.id)
+            .order_by(DocumentVersion.version_number.desc())
+        )
+    else:
+        latest = db.get(DocumentVersion, doc.active_version_id)
+    if latest is None or not latest.file_path:
+        raise ValueError("文档没有可重试的已存储文件")
+    content = Path(latest.file_path).read_bytes()
+    return _ingest(db, document=doc, filename=latest.filename, content=content)

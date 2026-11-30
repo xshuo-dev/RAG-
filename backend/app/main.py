@@ -8,7 +8,10 @@ from app.api import (
     agent_router,
     auth_router,
     chat_router,
+    chunk_router,
+    document_router,
     documents_router,
+    kb_router,
     observability_router,
     retrieval_router,
     stats_router,
@@ -57,6 +60,9 @@ app.include_router(chat_router)
 app.include_router(retrieval_router)
 app.include_router(stats_router)
 app.include_router(observability_router)
+app.include_router(kb_router)
+app.include_router(chunk_router)
+app.include_router(document_router)
 
 
 @app.get("/api/health")
