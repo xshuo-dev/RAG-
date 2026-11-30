@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """P10 压测脚本：针对检索端点（不依赖真实 LLM 凭据）。
 
 背景：/api/chat 问答链路依赖真实 LLM（当前无凭据为 BLOCKED），无法产出有效
@@ -9,7 +8,6 @@
   locust -f locustfile_retrieval.py --headless -u 10 -r 5 -t 2m --csv result_retrieval_10
 """
 import json
-import subprocess
 from pathlib import Path
 
 from locust import HttpUser, between, task
@@ -36,7 +34,7 @@ class RetrievalUser(HttpUser):
     def on_start(self) -> None:
         self.username = _next_username()
         # 每个虚拟用户独立账号，避免共用限流桶，才能测出真实多用户吞吐。
-        reg = self.client.post(
+        self.client.post(
             "/api/auth/register",
             json={"username": self.username, "password": LOADTEST_PASSWORD},
             name="/api/auth/register [注册]",

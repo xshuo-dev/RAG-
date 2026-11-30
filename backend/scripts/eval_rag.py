@@ -7,11 +7,12 @@ import sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
+from sqlalchemy import select  # noqa: E402
+
 from app.core.database import SessionLocal, init_db  # noqa: E402
 from app.core.milvus import init_collections  # noqa: E402
 from app.models.document import Document  # noqa: E402
 from app.services.rag_service import retrieve  # noqa: E402
-from sqlalchemy import select  # noqa: E402
 
 # 每条：问题 -> 期望命中的文档名关键词
 QA = [
@@ -43,7 +44,8 @@ def main() -> None:
             hit += 1
             mrr_sum += 1 / (rank + 1)
         print(f"Q: {qa['q']}")
-        print(f"   期望文档【{qa['doc']}】命中:{rank is not None}  排序:{rank}  返回:{[f.split('_')[0] for f in fnames[:4]]}")
+        returned = [f.split("_")[0] for f in fnames[:4]]
+        print(f"   期望文档【{qa['doc']}】命中:{rank is not None}  排序:{rank}  返回:{returned}")
 
     hit_rate = hit / total
     mrr = mrr_sum / total

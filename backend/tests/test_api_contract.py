@@ -15,6 +15,7 @@ from app.models.document import Document
 from app.models.knowledge import DocumentVersion, KnowledgeBase, KnowledgeBaseMember, Workspace
 from app.models.user import User
 from app.schemas.chat import SourceOut
+from app.services.provider_errors import ProviderHTTPError, ProviderStreamError
 from app.services.query_understanding import analyze_query
 from app.services.rag_service import AdvancedRetrieval
 
@@ -264,3 +265,89 @@ def test_document_analyze_endpoint(api_env):
         files={"file": ("fake.pdf", b"not-pdf", "application/pdf")},
     )
     assert bad.status_code == 400
+
+
+@pytest.mark.contract
+def _patch_retrieval_ok(monkeypatch, ids, user, chat_module):
+    source = SourceOut(
+        doc_id=ids.doc_id,
+        filename="sample.txt",
+        text="七天无理由退货",
+        score=0.9,
+        chunk_id="chunk-1",
+        version_id=ids.version_id,
+    )
+    monkeypatch.setattr(chat_module, "embed_query", lambda _: [0.1, 0.2])
+    monkeypatch.setattr(chat_module, "cache_lookup_scoped", lambda *_: None)
+    monkeypatch.setattr(chat_module, "run_scoped_retrieval", lambda *_, **__: _retrieval(source))
+    monkeypatch.setattr(chat_module, "recommend_questions_scoped", lambda *_: [])
+    monkeypatch.setattr(chat_module, "cache_insert_scoped", lambda *_, **__: None)
+
+
+@pytest.mark.contract
+def test_sse_error_payload_is_structured_object(api_env, monkeypatch):
+    """SSE error 载荷必须是结构化对象，含 code/message/category/status。"""
+    client, _, test_user, _, ids = api_env
+    app.dependency_overrides[get_current_user] = lambda: test_user
+    _patch_retrieval_ok(monkeypatch, ids, test_user, chat_module)
+
+    def fail_llm(_messages):
+        raise ProviderHTTPError(401, "provider_auth")
+
+    monkeypatch.setattr(chat_module, "stream_chat", fail_llm)
+    response = client.post("/api/chat", json={"question": "可以退货吗？"})
+    assert response.status_code == 200
+    assert '"type": "error"' in response.text
+    assert '"code": "provider_auth"' in response.text
+    assert '"category": "auth"' in response.text
+    assert '"message"' in response.text
+    assert "traceback" not in response.text.lower()
+    # 不应把失败伪装成成功回答（无 done 事件）
+    assert '"type": "done"' not in response.text
+
+
+@pytest.mark.contract
+def test_sse_error_rate_limited_classified(api_env, monkeypatch):
+    client, _, test_user, _, ids = api_env
+    app.dependency_overrides[get_current_user] = lambda: test_user
+    _patch_retrieval_ok(monkeypatch, ids, test_user, chat_module)
+
+    def fail_llm(_messages):
+        raise ProviderHTTPError(429, "provider_rate_limited")
+
+    monkeypatch.setattr(chat_module, "stream_chat", fail_llm)
+    response = client.post("/api/chat", json={"question": "test"})
+    assert '"code": "provider_rate_limited"' in response.text
+    assert '"category": "rate_limit"' in response.text
+
+
+@pytest.mark.contract
+def test_sse_error_stream_interrupted_classified(api_env, monkeypatch):
+    client, _, test_user, _, ids = api_env
+    app.dependency_overrides[get_current_user] = lambda: test_user
+    _patch_retrieval_ok(monkeypatch, ids, test_user, chat_module)
+
+    def fail_llm(_messages):
+        raise ProviderStreamError("模型服务连接中断")
+
+    monkeypatch.setattr(chat_module, "stream_chat", fail_llm)
+    response = client.post("/api/chat", json={"question": "test"})
+    assert '"code": "stream_interrupted"' in response.text
+    assert '"category": "stream"' in response.text
+
+
+@pytest.mark.contract
+def test_sse_embedding_auth_error_classified(api_env, monkeypatch):
+    client, _, test_user, _, _ = api_env
+    app.dependency_overrides[get_current_user] = lambda: test_user
+    monkeypatch.setattr(chat_module, "cache_lookup_scoped", lambda *_: None)
+
+    def fail_embed(_q):
+        raise ProviderHTTPError(401, "provider_auth")
+
+    monkeypatch.setattr(chat_module, "embed_query", fail_embed)
+    response = client.post("/api/chat", json={"question": "test"})
+    assert response.status_code == 200
+    assert '"code": "provider_auth"' in response.text
+    assert '"status": "BLOCKED"' in response.text
+

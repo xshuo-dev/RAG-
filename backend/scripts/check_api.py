@@ -49,7 +49,8 @@ def check_embedding():
     if r.status_code == 200:
         data = r.json()
         vec = data["data"][0]["embedding"]
-        print(f"{OK} Embedding {settings.embedding_model} ({dt:.1f}s): dim={len(vec)}, 前3维={[round(x, 4) for x in vec[:3]]}")
+        head3 = [round(x, 4) for x in vec[:3]]
+        print(f"{OK} Embedding {settings.embedding_model} ({dt:.1f}s): dim={len(vec)}, 前3维={head3}")
         return True
     print(f"{FAIL} Embedding HTTP {r.status_code}: {r.text[:300]}")
     return False

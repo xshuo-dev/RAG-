@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """压测数据准备：注册 100 个压测账号 + 生成不重复问题集（用完可通过 cleanup.py 清理）。"""
 import json
 import random

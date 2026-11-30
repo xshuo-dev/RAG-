@@ -6,6 +6,7 @@ import httpx
 
 from app.core.config import settings
 from app.services.embedding import ProviderBlocked
+from app.services.provider_errors import ProviderHTTPError, ProviderStreamError, classify_status
 
 
 def _ensure_provider() -> None:
@@ -36,22 +37,33 @@ def stream_chat(
         # qwen 系列默认开启思考模式，问答场景需显式关闭，否则会输出 reasoning
         "enable_thinking": False,
     }
-    with httpx.stream("POST", url, json=body, headers=headers, timeout=120) as resp:
-        resp.raise_for_status()
-        for line in resp.iter_lines():
-            line = line.strip()
-            if not line.startswith("data:"):
-                continue
-            payload = line[5:].strip()
-            if payload == "[DONE]":
-                break
+    try:
+        with httpx.stream("POST", url, json=body, headers=headers, timeout=120) as resp:
             try:
-                obj = json.loads(payload)
-            except json.JSONDecodeError:
-                continue
-            delta = obj["choices"][0].get("delta", {}).get("content")
-            if delta:
-                yield delta
+                resp.raise_for_status()
+            except httpx.HTTPStatusError as exc:
+                code = classify_status(exc.response.status_code)
+                raise ProviderHTTPError(exc.response.status_code, code) from exc
+            for line in resp.iter_lines():
+                line = line.strip()
+                if not line.startswith("data:"):
+                    continue
+                payload = line[5:].strip()
+                if payload == "[DONE]":
+                    break
+                try:
+                    obj = json.loads(payload)
+                except json.JSONDecodeError:
+                    continue
+                try:
+                    delta = obj["choices"][0].get("delta", {}).get("content")
+                except (KeyError, IndexError, TypeError) as exc:
+                    raise ProviderStreamError("模型响应格式异常，流式解析失败。") from exc
+                if delta:
+                    yield delta
+    except httpx.HTTPError as exc:
+        # 连接超时、连接重置等传输层故障：明确归为流式中断，不伪装为成功。
+        raise ProviderStreamError("模型服务连接中断，请重新发起请求。") from exc
 
 
 def build_messages(system: str, history: list[dict], question: str) -> list[dict]:

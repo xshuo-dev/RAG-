@@ -19,6 +19,7 @@ from app.core.rate_limit import question_limiter
 from app.core.security import get_current_user
 from app.models.chat import Conversation, Message
 from app.models.user import User
+from app.observability.context import current_context
 from app.observability.metrics import metrics
 from app.observability.tracing import span
 from app.schemas.chat import AskRequest, ConversationOut, MessageOut, SourceOut
@@ -26,6 +27,11 @@ from app.schemas.user import MessageResponse
 from app.services.citations import validate_citations
 from app.services.embedding import ProviderBlocked, embed_query
 from app.services.llm import build_messages, stream_chat
+from app.services.provider_errors import (
+    ProviderHTTPError,
+    ProviderStreamError,
+    error_payload,
+)
 from app.services.rag_service import SYSTEM_PROMPT, build_prompt
 from app.services.retrieval import (
     RetrievalScopeError,
@@ -44,8 +50,11 @@ def _sse(type_: str, data) -> str:
     return f"data: {json.dumps({'type': type_, 'data': data}, ensure_ascii=False)}\n\n"
 
 
-def _sse_error(code: str, message: str, result_status: str) -> str:
-    return _sse("error", {"code": code, "message": message, "status": result_status})
+def _sse_error(code: str, message: str | None = None, result_status: str = "FAIL") -> str:
+    """统一 error 事件：始终返回结构化对象，并附带当前 trace_id 便于定位。"""
+    payload = error_payload(code, message, result_status)
+    payload["trace_id"] = current_context().get("trace_id", "")
+    return _sse("error", payload)
 
 
 def _parse_sources(raw: str | None) -> list[SourceOut]:
@@ -187,6 +196,10 @@ def chat(
             except ProviderBlocked as exc:
                 metrics.increment("embedding_requests_total", {"result": "blocked"})
                 yield _sse_error("provider_blocked", str(exc), "BLOCKED")
+                return
+            except ProviderHTTPError as exc:
+                metrics.increment("embedding_requests_total", {"result": "failure", "code": exc.message})
+                yield _sse_error(exc.message, result_status="BLOCKED")
                 return
             except Exception:  # noqa: BLE001 不暴露内部细节
                 metrics.increment("embedding_requests_total", {"result": "failure"})
@@ -347,6 +360,15 @@ def chat(
         except ProviderBlocked as exc:
             metrics.increment("llm_requests_total", {"result": "blocked"})
             yield _sse_error("provider_blocked", str(exc), "BLOCKED")
+            return
+        except ProviderHTTPError as exc:
+            # 明确区分 401（鉴权失败）/429（限流）/5xx（不可用），不伪装成普通回答。
+            metrics.increment("llm_requests_total", {"result": "failure", "code": exc.message})
+            yield _sse_error(exc.message, result_status="BLOCKED")
+            return
+        except ProviderStreamError as exc:
+            metrics.increment("llm_requests_total", {"result": "failure", "code": "stream_interrupted"})
+            yield _sse_error("stream_interrupted", exc.message, "FAIL")
             return
         except Exception:  # noqa: BLE001 供应商错误不进入回答
             metrics.increment("llm_requests_total", {"result": "failure"})

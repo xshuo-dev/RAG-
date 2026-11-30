@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """Locust 压测脚本：模拟 100 用户并发使用问答系统（SSE 流式）。
 
 运行（headless 模式，阶梯加压由各阶段单独运行实现）：
@@ -8,7 +7,6 @@
 """
 import itertools
 import json
-import random
 from pathlib import Path
 
 import requests

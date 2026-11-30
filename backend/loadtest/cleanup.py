@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """安全清理 loadtest_ 账号及其会话/消息。
 
 默认只预览（dry-run）。真实删除必须显式传 --db 与 --apply。

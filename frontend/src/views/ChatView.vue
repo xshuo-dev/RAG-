@@ -16,6 +16,7 @@ const currentConvId = ref(null)
 const messages = ref([])
 const input = ref('')
 const sending = ref(false)
+const abortController = ref(null)
 const msgBoxRef = ref(null)
 const activeRef = ref(null)
 
@@ -59,20 +60,26 @@ async function handleDeleteConversation(id) {
   await loadConversations()
 }
 
-async function send() {
+async function send(retryOf) {
   const question = input.value.trim()
   if (!question || sending.value) return
   input.value = ''
-  messages.value.push({ role: 'user', content: question, sources: [] })
+  if (retryOf) {
+    // 重试：移除上一次失败的助手消息，保留用户问题与来源
+    messages.value = messages.value.filter((m) => m !== retryOf)
+  } else {
+    messages.value.push({ role: 'user', content: question, sources: [] })
+  }
 
   const assistantMsg = reactive({ role: 'assistant', content: '', sources: [], cached: false, related: [] })
   messages.value.push(assistantMsg)
   sending.value = true
+  abortController.value = new AbortController()
   scrollToBottom()
 
   try {
     await askStream(
-      { question, conversation_id: currentConvId.value },
+      { question, conversation_id: currentConvId.value, signal: abortController.value.signal },
       {
         onSources: (sources) => {
           assistantMsg.sources = sources
@@ -90,18 +97,33 @@ async function send() {
           assistantMsg.cached = data.cached
         },
         onError: (msg) => {
-          assistantMsg.content = assistantMsg.content || `出错了：${msg}`
-          ElMessage.error(msg)
+          // msg 为归一后的错误对象：展示可读文案，保留错误码与 trace_id 供定位。
+          assistantMsg.error = msg
+          assistantMsg.content = assistantMsg.content || msg.message
+          ElMessage.error(msg.message)
         },
       },
     )
     await loadConversations()
   } catch (e) {
-    assistantMsg.content = assistantMsg.content || '发送失败，请重试'
-    ElMessage.error(e.message || '发送失败')
+    if (e.name !== 'AbortError') {
+      assistantMsg.error = { code: e.code || 'request_failed', message: e.message || '发送失败，请重试', category: 'unknown', status: 'FAIL', trace_id: e.traceId || '' }
+      assistantMsg.content = assistantMsg.content || assistantMsg.error.message
+      ElMessage.error(assistantMsg.error.message)
+    }
   } finally {
     sending.value = false
+    abortController.value = null
   }
+}
+
+function stopGeneration() {
+  if (abortController.value) abortController.value.abort()
+}
+
+function retrySend(msg) {
+  input.value = messages.value.find((m) => m.role === 'user')?.content || ''
+  send(msg)
 }
 
 async function handleChangePassword() {
@@ -235,6 +257,16 @@ function askRelated(q) {
               <div v-if="m.role === 'assistant' && m.cached" class="cached-tag">
                 <el-tag size="small" type="success" effect="plain">命中语义缓存</el-tag>
               </div>
+
+              <div v-if="m.role === 'assistant' && m.error" class="error-block">
+                <el-alert :title="m.error.message" type="error" :closable="false" show-icon>
+                  <div class="err-meta">
+                    <span>错误码：{{ m.error.code }}</span>
+                    <span v-if="m.error.trace_id">Trace：{{ m.error.trace_id }}</span>
+                  </div>
+                </el-alert>
+                <el-button size="small" type="primary" plain class="retry-btn" @click="retrySend(m)">重试</el-button>
+              </div>
             </div>
           </div>
         </div>
@@ -248,13 +280,8 @@ function askRelated(q) {
             placeholder="输入你的问题，Enter 发送，Shift+Enter 换行"
             @keydown.enter.exact.prevent="send"
           />
-          <el-button
-            type="primary"
-            :icon="Promotion"
-            :loading="sending"
-            :disabled="!input.trim()"
-            @click="send"
-          >
+          <el-button v-if="sending" type="warning" :icon="Promotion" @click="stopGeneration">停止生成</el-button>
+          <el-button v-else type="primary" :icon="Promotion" :loading="sending" :disabled="!input.trim()" @click="send()">
             发送
           </el-button>
         </footer>
@@ -469,6 +496,19 @@ function askRelated(q) {
   cursor: pointer;
 }
 .cached-tag {
+  margin-top: 8px;
+}
+.error-block {
+  margin-top: 10px;
+}
+.err-meta {
+  display: flex;
+  gap: 12px;
+  font-size: 12px;
+  color: #909399;
+  margin-top: 2px;
+}
+.retry-btn {
   margin-top: 8px;
 }
 .input-bar {

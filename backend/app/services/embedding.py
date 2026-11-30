@@ -9,6 +9,7 @@ from collections import Counter
 import httpx
 
 from app.core.config import settings
+from app.services.provider_errors import ProviderHTTPError, classify_status
 
 
 class ProviderBlocked(RuntimeError):
@@ -75,7 +76,10 @@ def _dashscope_embedding(texts: list[str]) -> list[list[float]]:
             headers=headers,
             timeout=settings.embedding_timeout_seconds,
         )
-        response.raise_for_status()
+        try:
+            response.raise_for_status()
+        except httpx.HTTPStatusError as exc:
+            raise ProviderHTTPError(exc.response.status_code, classify_status(exc.response.status_code)) from exc
         data = response.json()["data"]
         if len(data) != len(batch):
             raise RuntimeError("Embedding provider returned a mismatched batch size")

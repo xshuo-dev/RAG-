@@ -3,9 +3,9 @@ import os
 import sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
-from app.core.config import settings  # noqa: E402
-
 from pymilvus import AnnSearchRequest, DataType, Function, FunctionType, MilvusClient, RRFRanker
+
+from app.core.config import settings  # noqa: E402
 
 docs = [
     "这款蓝牙耳机支持主动降噪，单次续航 40 小时，搭配充电仓总续航 120 小时。",
