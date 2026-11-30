@@ -235,6 +235,13 @@ def test_rerank_dashscope_401_normalizes_to_provider_http_error(monkeypatch):
     """DashScope 401 must surface as a normalized ProviderHTTPError, not an
     unhandled httpx.HTTPStatusError that would turn probe calls into a 500."""
     import app.services.rerank as rerank_mod
+    from app.core.config import settings
+
+    # Pin the DashScope rerank path; provider switching in other tests mutates
+    # the shared settings object and would otherwise route to the local fallback.
+    monkeypatch.setattr(settings, "rerank_provider", "dashscope", raising=False)
+    monkeypatch.setattr(settings, "dashscope_api_key", "test-key", raising=False)
+    monkeypatch.setattr(settings, "dashscope_base_url", "https://dashscope.example", raising=False)
 
     def _fake_post(url, json, headers, timeout):
         req = httpx.Request("POST", url)
