@@ -11,6 +11,7 @@ from app.models.knowledge import (
     KnowledgeBaseMember,
     Workspace,
 )
+from app.models.settings import AppSetting, BackupRecord
 from app.models.user import User
 
 __all__ = [
@@ -28,6 +29,8 @@ __all__ = [
     "DocumentVersion",
     "ChunkRecord",
     "IndexManifest",
+    "AppSetting",
+    "BackupRecord",
     "GraphEntity",
     "GraphEntityChunk",
     "GraphRelation",

@@ -9,14 +9,17 @@ from fastapi.responses import JSONResponse
 from app.api import (
     agent_router,
     auth_router,
+    backup_router,
     chat_router,
     chunk_router,
     document_router,
     documents_router,
     evaluation_router,
     kb_router,
+    models_router,
     observability_router,
     retrieval_router,
+    settings_router,
     stats_router,
 )
 from app.core.config import settings
@@ -71,6 +74,9 @@ app.include_router(retrieval_router)
 app.include_router(stats_router)
 app.include_router(observability_router)
 app.include_router(kb_router)
+app.include_router(models_router)
+app.include_router(settings_router)
+app.include_router(backup_router)
 app.include_router(chunk_router)
 app.include_router(document_router)
 app.include_router(evaluation_router)

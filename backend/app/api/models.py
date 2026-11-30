@@ -1,0 +1,219 @@
+"""R5 模型与 Provider 管理路由：列表、详情、模型目录、连接测试、受控切换。
+
+安全红线：任何响应都绝不返回完整 API Key，只返回是否已配置与脱敏状态。
+"""
+from __future__ import annotations
+
+import json
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, Request
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.core.config import settings
+from app.core.database import get_db
+from app.core.errors import api_error
+from app.core.security import get_current_user
+from app.models.settings import AppSetting
+from app.models.user import User
+from app.observability.audit import record_audit
+from app.schemas.management import (
+    ModelListResponse,
+    ModelOut,
+    ProbeRequest,
+    ProbeResponse,
+    ProviderListResponse,
+    ProviderOut,
+    ProviderSwitchIn,
+)
+from app.services import provider_gateway as gw
+
+router = APIRouter(prefix="/api/models", tags=["模型管理"])
+
+# 受支持的 Provider 及可选模型目录（仅非敏感元数据）
+MODEL_CATALOG: dict[str, dict[str, list[str]]] = {
+    "llm": {
+        "providers": ["dashscope"],
+        "models": ["qwen-plus", "qwen-turbo", "qwen-max", "qwen-long", "qwen3-max"],
+        "capabilities": ["streaming", "multi_turn", "function_calling", "json_mode"],
+    },
+    "embedding": {
+        "providers": ["dashscope", "local_hash"],
+        "models": ["text-embedding-v4", "text-embedding-v3", "text-embedding-v2", "text-embedding-v1"],
+        "capabilities": ["batch", "dimension_consistency"],
+    },
+    "rerank": {
+        "providers": ["dashscope", "lexical"],
+        "models": ["gte-rerank-v2", "gte-rerank"],
+        "capabilities": ["cross_encoder"],
+    },
+    "ocr": {
+        "providers": ["dashscope"],
+        "models": ["qwen-vl-plus", "qwen-vl-max"],
+        "capabilities": ["document_parsing", "image_understanding"],
+    },
+    "judge": {
+        "providers": ["dashscope"],
+        "models": ["qwen-plus", "qwen-max"],
+        "capabilities": ["faithfulness", "answer_relevancy", "citation_accuracy"],
+    },
+}
+
+# Provider 类型 -> (当前生效的 provider 属性, 模型属性)
+_PROVIDER_ATTR = {
+    "llm": ("llm_provider", "llm_model"),
+    "embedding": ("embedding_provider", "embedding_model"),
+    "rerank": ("rerank_provider", "rerank_model"),
+    "ocr": ("llm_provider", "llm_model"),
+    "judge": ("llm_provider", "llm_model"),
+}
+
+
+def _audit(db, request: Request, user: User, action: str, resource_type: str, resource_id) -> None:
+    record_audit(
+        db,
+        action=action,
+        resource_type=resource_type,
+        resource_id=resource_id,
+        actor_id=user.id,
+        client_ip=request.client.host if request.client else "",
+        user_agent=request.headers.get("user-agent", ""),
+    )
+
+
+def _provider_out(status: gw.ProviderStatus) -> ProviderOut:
+    return ProviderOut(
+        provider_type=status.provider_type,
+        provider=status.provider,
+        configured=status.configured,
+        state=status.state,
+        model=status.model,
+        capabilities=status.capabilities,
+        dimension=status.dimension,
+        detail=status.detail,
+    )
+
+
+def _status_for(provider_type: str) -> gw.ProviderStatus:
+    for status in gw.all_providers():
+        if status.provider_type == provider_type:
+            return status
+    raise api_error(404, "provider_not_found", f"未知的 Provider 类型: {provider_type}")
+
+
+@router.get("/providers", response_model=ProviderListResponse)
+def list_providers(
+    _: Annotated[User, Depends(get_current_user)],
+):
+    items = [_provider_out(status) for status in gw.all_providers()]
+    return ProviderListResponse(total=len(items), items=items)
+
+
+@router.get("/providers/{provider_type}", response_model=ProviderOut)
+def provider_detail(provider_type: str, _: Annotated[User, Depends(get_current_user)]):
+    return _provider_out(_status_for(provider_type))
+
+
+@router.get("/catalog", response_model=ModelListResponse)
+def model_catalog(
+    _: Annotated[User, Depends(get_current_user)],
+    provider_type: str = "llm",
+):
+    """模型目录：列出各 Provider 可选模型、能力与当前启用情况（不含密钥）。"""
+    if provider_type not in MODEL_CATALOG:
+        raise api_error(404, "provider_not_found", f"未知的 Provider 类型: {provider_type}")
+    entry = MODEL_CATALOG[provider_type]
+    attr_provider, attr_model = _PROVIDER_ATTR[provider_type]
+    status = _status_for(provider_type)
+    items = [
+        ModelOut(
+            name=model,
+            provider_type=provider_type,
+            model=model,
+            provider=getattr(settings, attr_provider),
+            current=model == getattr(settings, attr_model),
+            configured=status.configured,
+            capabilities=entry["capabilities"],
+            dimension=status.dimension,
+            status=status.state,
+        )
+        for model in entry["models"]
+    ]
+    return ModelListResponse(total=len(items), items=items)
+
+
+@router.post("/providers/probe", response_model=ProbeResponse)
+def probe_provider(
+    payload: ProbeRequest,
+    user: Annotated[User, Depends(get_current_user)],
+    db: Annotated[Session, Depends(get_db)],
+    request: Request,
+):
+    """对指定 Provider 执行一次最小真实连接测试；未配置凭据时保持 BLOCKED。"""
+    if payload.provider_type not in MODEL_CATALOG:
+        raise api_error(404, "provider_not_found", f"未知的 Provider 类型: {payload.provider_type}")
+    status = gw.probe(payload.provider_type)
+    _audit(db, request, user, f"models.provider.probe.{payload.provider_type}", "provider", payload.provider_type)
+    return ProbeResponse(
+        status="PASS",
+        provider_type=status.provider_type,
+        state=status.state,
+        configured=status.configured,
+        detail=status.detail,
+    )
+
+
+@router.post("/providers/switch", response_model=ProviderOut)
+def switch_provider(
+    payload: ProviderSwitchIn,
+    user: Annotated[User, Depends(get_current_user)],
+    db: Annotated[Session, Depends(get_db)],
+    request: Request,
+):
+    """受控切换 Provider。Embedding 切换需确认重建索引，维度不可变更。"""
+    if payload.provider_type not in MODEL_CATALOG:
+        raise api_error(404, "provider_not_found", f"未知的 Provider 类型: {payload.provider_type}")
+    entry = MODEL_CATALOG[payload.provider_type]
+    if payload.provider not in entry["providers"]:
+        raise api_error(400, "unsupported_provider", f"该类型不支持 Provider: {payload.provider}")
+
+    attr_provider, attr_model = _PROVIDER_ATTR[payload.provider_type]
+
+    # Embedding 维度固定：不得因切换 Provider 改变既有索引维度或混合向量空间
+    is_embedding = payload.provider_type == "embedding"
+    switching_to_cloud = payload.provider != "local_hash"
+    if is_embedding and settings.embedding_provider == "local_hash" and switching_to_cloud:
+        raise api_error(
+            409,
+            "embedding_switch_requires_reindex",
+            "从 local_hash 切换到云端 Embedding 会改变向量空间，必须先重建索引，当前已阻止。",
+        )
+    if payload.model and payload.model not in entry["models"]:
+        raise api_error(400, "unknown_model", f"未知的模型: {payload.model}")
+
+    setattr(settings, attr_provider, payload.provider)
+    if payload.model:
+        setattr(settings, attr_model, payload.model)
+
+    # 记录切换意图便于审计与重启追溯（不含任何密钥）
+    value = {"provider": payload.provider, "model": payload.model, "switched_by": user.username}
+    row = db.scalar(
+        select(AppSetting).where(AppSetting.namespace == "provider", AppSetting.key == payload.provider_type)
+    )
+    if row is None:
+        db.add(
+            AppSetting(
+                namespace="provider",
+                key=payload.provider_type,
+                value_json=json.dumps(value),
+                updated_by=user.id,
+            )
+        )
+    else:
+        row.value_json = json.dumps(value)
+        row.updated_by = user.id
+    db.commit()
+
+    _audit(db, request, user, f"models.provider.switch.{payload.provider_type}", "provider", payload.provider)
+    return _provider_out(_status_for(payload.provider_type))
