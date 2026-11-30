@@ -37,3 +37,15 @@ export function analyzeDocument(file) {
   form.append('file', file)
   return request.post('/documents/analyze', form, { timeout: 300000 })
 }
+
+export function fetchDocumentProcessing(id) {
+  return request.get(`/documents/${id}/processing`)
+}
+
+export function fetchDocumentDetail(id) {
+  return request.get(`/documents/${id}/detail`)
+}
+
+export function retryParseDocument(id) {
+  return request.post(`/documents/${id}/retry-parse`)
+}

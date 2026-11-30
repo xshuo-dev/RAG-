@@ -1,0 +1,180 @@
+<script setup>
+/**
+ * Models：Provider 与模型管理。
+ * 展示配置状态、连接测试、模型能力与维度；不展示任何密钥明文。
+ */
+import { computed, onMounted, ref } from 'vue'
+import { ElMessage } from 'element-plus'
+import RsState from '@/components/RsState.vue'
+import StatusTag from '@/components/StatusTag.vue'
+import { getModelCatalog, listProviders, probeProvider } from '@/api/models'
+
+const loading = ref(false)
+const error = ref('')
+const providers = ref([])
+const catalog = ref([])
+const probing = ref('')
+
+const TYPE_LABEL = { llm: 'LLM', embedding: 'Embedding', rerank: 'Rerank', ocr: 'OCR', judge: 'Judge' }
+
+const activeProvider = ref('llm')
+
+const currentModel = computed(() => catalog.value.find((item) => item.current)?.model || '—')
+
+async function load() {
+  loading.value = true
+  error.value = ''
+  try {
+    const [providerRes, catalogRes] = await Promise.all([
+      listProviders(),
+      getModelCatalog(activeProvider.value),
+    ])
+    providers.value = providerRes.items || []
+    catalog.value = catalogRes.items || []
+  } catch (err) {
+    error.value = err.response?.data?.detail?.message || err.message || '模型信息加载失败'
+  } finally {
+    loading.value = false
+  }
+}
+
+async function switchType(type) {
+  activeProvider.value = type
+  await load()
+}
+
+async function probe(providerType) {
+  probing.value = providerType
+  try {
+    const res = await probeProvider(providerType)
+    if (res.state === 'PASS') {
+      ElMessage.success(`${TYPE_LABEL[providerType]} 连接测试成功`)
+    } else if (res.state === 'BLOCKED') {
+      ElMessage.warning(`${TYPE_LABEL[providerType]} 未配置凭据，连接测试保持 BLOCKED`)
+    } else {
+      ElMessage.error(`${TYPE_LABEL[providerType]} 连接测试失败：${res.detail}`)
+    }
+    await load()
+  } catch (err) {
+    ElMessage.error(err.response?.data?.detail?.message || err.message || '连接测试失败')
+  } finally {
+    probing.value = ''
+  }
+}
+
+onMounted(load)
+</script>
+
+<template>
+  <div class="rs-stack">
+    <RsState :loading="loading" :error="error" loading-text="正在加载模型信息…" @retry="load">
+      <div class="rs-card">
+        <div class="rs-card__head">
+          <span class="rs-card__title">Provider 状态</span>
+          <el-text type="info" size="small">密钥仅显示配置状态，不展示明文</el-text>
+        </div>
+        <div class="rs-card__body">
+          <div class="rs-table-wrap">
+            <table class="rs-table">
+              <thead>
+                <tr>
+                  <th>类型</th>
+                  <th>Provider</th>
+                  <th>当前模型</th>
+                  <th>已配置</th>
+                  <th>状态</th>
+                  <th>维度</th>
+                  <th>说明</th>
+                  <th>操作</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="item in providers" :key="item.provider_type">
+                  <td>{{ TYPE_LABEL[item.provider_type] || item.provider_type }}</td>
+                  <td class="rs-mono">{{ item.provider }}</td>
+                  <td>{{ item.model || '—' }}</td>
+                  <td>
+                    <el-tag :type="item.configured ? 'success' : 'info'" effect="plain" size="small">
+                      {{ item.configured ? '已配置' : '未配置' }}
+                    </el-tag>
+                  </td>
+                  <td><StatusTag :status="item.state" /></td>
+                  <td>{{ item.dimension ?? '—' }}</td>
+                  <td style="max-width: 260px" class="rs-text-muted">{{ item.detail }}</td>
+                  <td>
+                    <el-button
+                      size="small"
+                      :loading="probing === item.provider_type"
+                      @click="probe(item.provider_type)"
+                    >
+                      连接测试
+                    </el-button>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="rs-card">
+        <div class="rs-card__head">
+          <span class="rs-card__title">模型目录</span>
+          <div class="rs-row">
+            <el-radio-group v-model="activeProvider" @change="switchType">
+              <el-radio-button v-for="(label, key) in TYPE_LABEL" :key="key" :value="key">
+                {{ label }}
+              </el-radio-button>
+            </el-radio-group>
+          </div>
+        </div>
+        <div class="rs-card__body rs-card__body--flush">
+          <RsState
+            :empty="!catalog.length"
+            empty-title="暂无模型"
+            empty-desc="切换到其它 Provider 类型查看对应模型"
+          >
+            <div class="rs-table-wrap">
+              <table class="rs-table">
+                <thead>
+                  <tr>
+                    <th>模型</th>
+                    <th>状态</th>
+                    <th>当前启用</th>
+                    <th>能力</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr v-for="model in catalog" :key="model.name">
+                    <td class="rs-text-strong">{{ model.name }}</td>
+                    <td><StatusTag :status="model.status" /></td>
+                    <td>
+                      <el-tag v-if="model.current" type="success" size="small" effect="plain">当前</el-tag>
+                      <span v-else class="rs-text-muted">—</span>
+                    </td>
+                    <td style="max-width: 320px" class="rs-text-muted">
+                      <span v-for="cap in model.capabilities" :key="cap" class="rs-mono" style="margin-right: 8px">
+                        {{ cap }}
+                      </span>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </RsState>
+          <div class="rs-pagination">
+            <span>当前启用模型：<span class="rs-text-strong">{{ currentModel }}</span></span>
+          </div>
+        </div>
+      </div>
+
+      <el-alert
+        type="info"
+        :closable="false"
+        show-icon
+        title="凭据安全说明"
+        description="模型接口仅返回是否已配置与脱敏状态，API Key 等敏感信息不通过前端读取，也不写入日志与版本库。"
+      />
+    </RsState>
+  </div>
+</template>
