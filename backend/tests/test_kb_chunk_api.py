@@ -3,7 +3,7 @@ from types import SimpleNamespace
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, event
 from sqlalchemy.orm import sessionmaker
 
 import app.models  # noqa: F401
@@ -18,6 +18,14 @@ from app.models.user import User
 @pytest.fixture()
 def kb_env(tmp_path, monkeypatch):
     engine = create_engine(f"sqlite:///{tmp_path / 'kb.db'}", connect_args={"check_same_thread": False})
+
+    # Match production, which enforces SQLite foreign keys.
+    @event.listens_for(engine, "connect")
+    def _enable_fk(dbapi_connection, _connection_record):
+        cursor = dbapi_connection.cursor()
+        cursor.execute("PRAGMA foreign_keys=ON")
+        cursor.close()
+
     Base.metadata.create_all(engine)
     factory = sessionmaker(bind=engine, autoflush=False, expire_on_commit=False)
 
@@ -170,6 +178,22 @@ def test_kb_delete_with_documents_blocked(kb_env):
     resp = client.delete(f"/api/knowledge-bases/{kb_with_doc['id']}")
     assert resp.status_code == 409
     assert "document" in resp.json()["detail"]["code"]
+
+
+@pytest.mark.contract
+def test_kb_delete_empty_removes_members(kb_env):
+    client, set_user, admin, member, _ = kb_env
+    set_user(admin)
+    # 新建空知识库（创建时自动写入成员授权），删除应成功且不触发外键约束失败。
+    created = client.post("/api/knowledge-bases", json={"name": "待删库", "slug": "to-delete"})
+    assert created.status_code == 201, created.text
+    kb_id = created.json()["id"]
+
+    resp = client.delete(f"/api/knowledge-bases/{kb_id}")
+    assert resp.status_code == 200, resp.text
+    assert resp.json()["message"]
+
+    assert client.get(f"/api/knowledge-bases/{kb_id}").status_code == 404
 
 
 @pytest.mark.contract

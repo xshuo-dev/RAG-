@@ -156,6 +156,9 @@ def delete_kb(db: Session, user: User, kb_id: int) -> None:
     members = db.scalars(select(KnowledgeBaseMember).where(KnowledgeBaseMember.kb_id == kb_id)).all()
     for member in members:
         db.delete(member)
+    # Members hold a FK to knowledge_bases; flush them first so SQLite enforces
+    # the delete in dependency order instead of raising a FK constraint error.
+    db.flush()
     db.delete(kb)
     db.commit()
 
