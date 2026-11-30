@@ -2,6 +2,7 @@ from app.api.agent import router as agent_router
 from app.api.auth import router as auth_router
 from app.api.chat import router as chat_router
 from app.api.documents import router as documents_router
+from app.api.evaluation import router as evaluation_router
 from app.api.kb_document import chunk_router, document_router
 from app.api.kb_document import router as kb_router
 from app.api.observability import router as observability_router
@@ -16,6 +17,7 @@ __all__ = [
     "kb_router",
     "chunk_router",
     "document_router",
+    "evaluation_router",
     "observability_router",
     "retrieval_router",
     "stats_router",

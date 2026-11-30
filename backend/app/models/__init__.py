@@ -1,6 +1,7 @@
 from app.models.audit import AuditEvent
 from app.models.chat import Conversation, Message
 from app.models.document import Document
+from app.models.evaluation import EvaluationDataset, EvaluationSample, EvaluationTask
 from app.models.graph import GraphEntity, GraphEntityChunk, GraphRelation
 from app.models.knowledge import (
     ChunkRecord,
@@ -16,6 +17,9 @@ __all__ = [
     "User",
     "AuditEvent",
     "Document",
+    "EvaluationDataset",
+    "EvaluationSample",
+    "EvaluationTask",
     "Conversation",
     "Message",
     "Workspace",

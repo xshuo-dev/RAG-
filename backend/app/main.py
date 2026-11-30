@@ -1,8 +1,10 @@
 """FastAPI 应用入口。"""
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 
 from app.api import (
     agent_router,
@@ -11,6 +13,7 @@ from app.api import (
     chunk_router,
     document_router,
     documents_router,
+    evaluation_router,
     kb_router,
     observability_router,
     retrieval_router,
@@ -18,6 +21,7 @@ from app.api import (
 )
 from app.core.config import settings
 from app.core.database import init_db
+from app.core.errors import validation_error_detail
 from app.core.milvus import init_collections
 from app.core.security_headers import add_security_headers
 from app.observability.logs import configure_logging
@@ -53,6 +57,12 @@ app.add_middleware(
 )
 add_security_headers(app)
 
+
+@app.exception_handler(RequestValidationError)
+async def _validation_handler(_: Request, exc: RequestValidationError):
+    return JSONResponse(status_code=422, content={"detail": validation_error_detail(exc)})
+
+
 app.include_router(auth_router)
 app.include_router(agent_router)
 app.include_router(documents_router)
@@ -63,6 +73,7 @@ app.include_router(observability_router)
 app.include_router(kb_router)
 app.include_router(chunk_router)
 app.include_router(document_router)
+app.include_router(evaluation_router)
 
 
 @app.get("/api/health")
