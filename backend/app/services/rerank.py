@@ -7,6 +7,7 @@ import httpx
 
 from app.core.config import settings
 from app.services.embedding import ProviderBlocked
+from app.services.provider_errors import ProviderHTTPError, classify_status
 
 TOKEN_PATTERN = re.compile(r"[a-zA-Z0-9_]+|[\u4e00-\u9fff]{2,}")
 
@@ -56,7 +57,10 @@ def _dashscope_rerank(query: str, documents: list[str], top_n: int) -> list[tupl
         headers=headers,
         timeout=settings.rerank_timeout_seconds,
     )
-    response.raise_for_status()
+    try:
+        response.raise_for_status()
+    except httpx.HTTPStatusError as exc:
+        raise ProviderHTTPError(exc.response.status_code, classify_status(exc.response.status_code)) from exc
     results = response.json()["output"]["results"]
     return [
         (int(result["index"]), documents[int(result["index"])])

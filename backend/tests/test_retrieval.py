@@ -1,6 +1,7 @@
 """P3 retrieval unit tests: query analysis, fusion, MMR, citations, scope, cache keys."""
 import time
 
+import httpx
 import pytest
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
@@ -13,8 +14,10 @@ from app.models.user import User
 from app.services import rag_service
 from app.services.citations import validate_citations
 from app.services.embedding import ProviderBlocked, embedding_profile
+from app.services.provider_errors import ProviderHTTPError
 from app.services.query_understanding import analyze_query
 from app.services.rag_service import _fuse_rankings, _mmr, retrieval_scope_hash
+from app.services.rerank import rerank
 from app.services.retrieval import (
     RetrievalScopeForbidden,
     RetrievalScopeNotFound,
@@ -226,3 +229,19 @@ def test_scope_rejects_foreign_kb_and_document(scope_db):
             resolve_retrieval_scope(db, reader, doc_ids=[ids["doc2"]])
         with pytest.raises(RetrievalScopeNotFound):
             resolve_retrieval_scope(db, reader, doc_ids=[9999])
+
+
+def test_rerank_dashscope_401_normalizes_to_provider_http_error(monkeypatch):
+    """DashScope 401 must surface as a normalized ProviderHTTPError, not an
+    unhandled httpx.HTTPStatusError that would turn probe calls into a 500."""
+    import app.services.rerank as rerank_mod
+
+    def _fake_post(url, json, headers, timeout):
+        req = httpx.Request("POST", url)
+        resp = httpx.Response(401, text="unauthorized", request=req)
+        return resp
+
+    monkeypatch.setattr(rerank_mod.httpx, "post", _fake_post)
+    with pytest.raises(ProviderHTTPError) as exc:
+        rerank("问题", ["文本一", "文本二"], top_n=2)
+    assert exc.value.status_code == 401
