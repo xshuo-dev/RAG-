@@ -705,9 +705,9 @@ def _restore_locked(db: Session, user: User, backup_id: int) -> dict:
             journal["replaced"].append("milvus/")
             _write_journal(journal)
             # Milvus Lite 持有文件句柄，恢复后必须重建客户端连接
-            from app.core.milvus import _milvus_client_for
+            from app.core.milvus import reset_milvus_client
 
-            _milvus_client_for.cache_clear()
+            reset_milvus_client()
 
         uploads_src = directory / "uploads"
         uploads_target = Path(settings.upload_abs)

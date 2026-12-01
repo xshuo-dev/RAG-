@@ -44,6 +44,9 @@ class Settings(BaseSettings):
     embedding_model: str = "text-embedding-v4"
     dashscope_base_url: str = ""
     rerank_model: str = "gte-rerank-v2"
+    # OCR：复用 DashScope 多模态模型做真实图片文字识别
+    ocr_model: str = "qwen-vl-plus"
+    ocr_timeout_seconds: float = 120.0
 
     # 存储
     milvus_db_path: str = "./data/milvus.db"
@@ -66,7 +69,7 @@ class Settings(BaseSettings):
 
     # 文档与知识加工
     max_upload_bytes: int = 20 * 1024 * 1024
-    allowed_extensions: str = "txt,md,pdf,docx,html,htm"
+    allowed_extensions: str = "txt,md,pdf,docx,html,htm,png,jpg,jpeg,bmp,webp"
     chunk_size: int = 500
     chunk_overlap: int = 50
     min_chunk_chars: int = 20

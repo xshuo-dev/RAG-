@@ -6,8 +6,8 @@
 from __future__ import annotations
 
 import re
+import threading
 import time
-from functools import lru_cache
 
 from pymilvus import (
     AnnSearchRequest,
@@ -56,20 +56,42 @@ def _profile_cache_collection() -> str:
     )
 
 
-@lru_cache
+_CLIENT_LOCK = threading.Lock()
+_CLIENTS: dict[str, MilvusClient] = {}
+
+
 def _milvus_client_for(path: str) -> MilvusClient:
     """按数据库路径缓存 Milvus Lite 客户端。
 
     以路径为键，使同一进程内不同 Milvus 库各自持有稳定客户端，
     避免客户端被回收导致 Milvus Lite 服务释放、与后续连接产生竞态。
     """
-    return MilvusClient(path)
+    client = _CLIENTS.get(path)
+    if client is None:
+        with _CLIENT_LOCK:
+            client = _CLIENTS.get(path)
+            if client is None:
+                client = MilvusClient(path)
+                _CLIENTS[path] = client
+    return client
 
 
 def get_milvus_client() -> MilvusClient:
     """返回当前配置 Milvus 库对应的进程内复用客户端（本地 .db 文件）。"""
     return _milvus_client_for(settings.milvus_db_abs)
 
+
+def reset_milvus_client(path: str | None = None) -> None:
+    """精确重置指定路径的 Milvus 客户端。
+
+    恢复 Milvus 文件后需要重建连接，但只应丢弃该路径的客户端，
+    不能清空其它正在使用的客户端，否则会触发 Milvus Lite 重连竞态。
+    """
+    with _CLIENT_LOCK:
+        if path is None:
+            _CLIENTS.pop(settings.milvus_db_abs, None)
+        else:
+            _CLIENTS.pop(path, None)
 def _truncate(text: str) -> str:
     return text[: MAX_TEXT_LEN - 1]
 

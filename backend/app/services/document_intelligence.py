@@ -122,6 +122,14 @@ def _detect_mime(extension: str, content: bytes) -> str:
     head = content[:8192]
     if content.startswith(b"%PDF-"):
         return "application/pdf"
+    if content.startswith(b"\x89PNG"):
+        return "image/png"
+    if content.startswith(b"\xff\xd8\xff"):
+        return "image/jpeg"
+    if content.startswith(b"BM"):
+        return "image/bmp"
+    if content[:4] == b"RIFF" and content[8:12] == b"WEBP":
+        return "image/webp"
     if zipfile.is_zipfile(io.BytesIO(content)):
         try:
             with zipfile.ZipFile(io.BytesIO(content)) as archive:
@@ -361,6 +369,42 @@ def _parse_pdf(upload: SafeUpload) -> ParsedDocument:
     )
 
 
+def _parse_image(upload: SafeUpload) -> ParsedDocument:
+    """图片走 OCR：用真实多模态模型识别文字，无凭据时如实 BLOCKED。"""
+    from app.services import ocr_service
+
+    result = ocr_service.ocr_image_bytes(upload.content, upload.mime_type)
+    warnings: list[str] = []
+    if result.status != "PASS":
+        warnings.append("ocr_failed")
+    text = result.text if result.status == "PASS" else ""
+    if result.status == "BLOCKED":
+        warnings.append("ocr_blocked")
+    blocks: list[ParsedBlock] = []
+    if text.strip():
+        for index, part in enumerate(re.split(r"\n\s*\n", text), start=1):
+            part = part.strip()
+            if part:
+                blocks.append(ParsedBlock(kind="ocr", text=part, page=index))
+    metadata = {
+        "ocr": {
+            "status": result.status,
+            "error_code": result.error_code,
+            "model": result.model,
+            "latency_ms": round(result.latency_ms, 3),
+            "total_tokens": result.total_tokens,
+        }
+    }
+    return _finalize(
+        upload,
+        blocks,
+        parser="ocr_dashscope",
+        page_count=len(blocks) or 1,
+        warnings=warnings,
+        metadata=metadata,
+    )
+
+
 def _parse_docx(upload: SafeUpload) -> ParsedDocument:
     from docx import Document as DocxDocument
     from docx.table import Table
@@ -543,6 +587,11 @@ _PARSERS = {
     "docx": _parse_docx,
     "html": _parse_html,
     "htm": _parse_html,
+    "png": _parse_image,
+    "jpg": _parse_image,
+    "jpeg": _parse_image,
+    "bmp": _parse_image,
+    "webp": _parse_image,
 }
 
 
@@ -555,13 +604,20 @@ def parse_bytes(filename: str, content: bytes) -> ParsedDocument:
 
 
 def parser_capabilities() -> dict[str, Any]:
+    from app.services import ocr_service
+
+    ocr_info = ocr_service.ocr_status()
     return {
         "parsers": sorted(_PARSERS),
         "max_upload_bytes": settings.max_upload_bytes,
         "ocr": {
-            "available": False,
-            "status": "BLOCKED",
-            "reason": "OCR adapter and local language data are not installed",
+            "available": ocr_info["configured"],
+            "state": ocr_info["state"],
+            "status": ocr_info["state"],
+            "model": ocr_info["model"],
+            "pdf_renderer_available": ocr_info["pdf_renderer_available"],
+            "pdf_ocr_state": ocr_info["pdf_ocr_state"],
+            "detail": ocr_info["detail"],
         },
         "parser_version": PARSER_VERSION,
         "supported_features": {

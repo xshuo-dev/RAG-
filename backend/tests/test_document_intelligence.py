@@ -122,7 +122,33 @@ def test_filename_sanitization():
     assert "<" not in sanitize_filename("bad<name>.txt")
 
 
-def test_capabilities_report_ocr_blocked():
+def test_capabilities_report_ocr_state():
     caps = parser_capabilities()
     assert "pdf" in caps["parsers"]
-    assert caps["ocr"]["status"] == "BLOCKED"
+    ocr = caps["ocr"]
+    # OCR 状态随凭据动态变化：有凭据为 CONFIGURED，无凭据为 BLOCKED
+    assert ocr["status"] in ("CONFIGURED", "BLOCKED")
+    assert "model" in ocr
+
+
+def test_ocr_image_blocked_without_credentials(monkeypatch):
+    """无有效凭据时图片 OCR 返回 BLOCKED，不伪造识别结果。"""
+    from app.core.config import settings
+    from app.services import ocr_service
+
+    monkeypatch.setattr(settings, "llm_provider", "dashscope")
+    monkeypatch.setattr(settings, "dashscope_api_key", "")
+    result = ocr_service.ocr_image_bytes(b"\x89PNG fake", "image/png")
+    assert result.status == "BLOCKED"
+    assert result.text == ""
+
+
+def test_parse_image_with_blocked_ocr(monkeypatch):
+    """无凭据时图片解析不崩溃，标记 ocr_blocked 并保留可读状态。"""
+    from app.core.config import settings
+
+    monkeypatch.setattr(settings, "llm_provider", "dashscope")
+    monkeypatch.setattr(settings, "dashscope_api_key", "")
+    doc = parse_bytes("scan.png", b"\x89PNG\r\n\x1a\nfake image bytes")
+    assert doc.parser == "ocr_dashscope"
+    assert "ocr_blocked" in doc.warnings
