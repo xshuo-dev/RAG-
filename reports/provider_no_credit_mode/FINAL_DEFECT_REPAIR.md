@@ -304,7 +304,8 @@ npm run build
 ## 10. Git 与安全
 
 - 修复前 HEAD：`befe960`
-- 本次提交：见 `git log -1 --format=%H`（提交信息 `fix(v2): complete admin routing and provider observability`）
+- 本次提交：`9951e4aaf549a8627ed404c5f2c54cb3e77012db`（`9951e4a`）
+- 提交信息：`fix(v2): complete admin routing and provider observability`
 - 未推送、未合并 main、未部署外部生产。
 - `backend/.env` 与 `.runtime/` 均被 `.gitignore` 忽略。
 - 工作区变更与证据文件未发现 `sk-` 形式密钥。
