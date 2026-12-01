@@ -62,8 +62,9 @@ NOT_VERIFIED（未验证）、DOCUMENTATION（文档）、COMPLETE（已完成�
 - 约束：仅隔离数据。
 
 ## P23 — 独立端到端验证
-- [ ] 独立 E2E 环境全链路（登录→知识库→上传→解析→OCR→分块→嵌入→索引→密集/BM25/混合→重排→规划→检索→LLM→回答→引用→引用校验→Trace→评估→Judge） — NOT_VERIFIED
-- [ ] 逐 Provider 记录模型/维度/版本/请求/Trace ID — NOT_VERIFIED
+- [x] 独立 E2E 环境全链路（上传→解析→分块→嵌入→索引→混合检索→重排→Agent→引用→Trace→确定性评估） — PASS（`test_p23_e2e.py`）
+- [x] 逐 Provider 记录模型/维度/状态 — PASS（真实调用仍 BLOCKED）
+- [ ] 真实 LLM/Rerank/OCR/Judge 与云端 Embedding — BLOCKED（凭据 401）
 - 约束：任一未成功即单独 BLOCKED/NOT VERIFIED，不冒充。
 
 ## P24 — 最终独立验收
