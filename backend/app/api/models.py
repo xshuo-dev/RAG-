@@ -28,14 +28,23 @@ from app.schemas.management import (
     ProviderSwitchIn,
 )
 from app.services import provider_gateway as gw
+from app.services.rerank import rerank_circuit_status, rerank_reset
 
 router = APIRouter(prefix="/api/models", tags=["模型管理"])
 
 # 受支持的 Provider 及可选模型目录（仅非敏感元数据）
 MODEL_CATALOG: dict[str, dict[str, list[str]]] = {
     "llm": {
-        "providers": ["dashscope"],
-        "models": ["qwen-plus", "qwen-turbo", "qwen-max", "qwen-long", "qwen3-max"],
+        "providers": ["dashscope", "deepseek"],
+        "models": [
+            "qwen-plus",
+            "qwen-turbo",
+            "qwen-max",
+            "qwen-long",
+            "qwen3-max",
+            "deepseek-chat",
+            "deepseek-reasoner",
+        ],
         "capabilities": ["streaming", "multi_turn", "function_calling", "json_mode"],
     },
     "embedding": {
@@ -60,14 +69,56 @@ MODEL_CATALOG: dict[str, dict[str, list[str]]] = {
     },
 }
 
-# Provider 类型 -> (当前生效的 provider 属性, 模型属性)
+# Provider 类型 -> 当前生效的 provider 配置属性（固定 DashScope 的类型不在此表）
 _PROVIDER_ATTR = {
-    "llm": ("llm_provider", "llm_model"),
-    "embedding": ("embedding_provider", "embedding_model"),
-    "rerank": ("rerank_provider", "rerank_model"),
-    "ocr": ("llm_provider", "llm_model"),
-    "judge": ("llm_provider", "llm_model"),
+    "llm": "llm_provider",
+    "embedding": "embedding_provider",
+    "rerank": "rerank_provider",
 }
+
+# Provider 类型 -> 当前生效的模型配置属性
+_MODEL_ATTR = {
+    "llm": "llm_model",
+    "embedding": "embedding_model",
+    "rerank": "rerank_model",
+    "ocr": "ocr_model",
+    "judge": "judge_model",
+}
+
+# OCR / Judge 固定使用 DashScope，不随 LLM_PROVIDER 切换
+_FIXED_PROVIDER = {"ocr": "dashscope", "judge": "dashscope"}
+
+
+def _current_provider(provider_type: str) -> str:
+    if provider_type in _FIXED_PROVIDER:
+        return _FIXED_PROVIDER[provider_type]
+    return getattr(settings, _PROVIDER_ATTR[provider_type])
+
+
+def _current_model(provider_type: str) -> str:
+    if provider_type == "llm" and settings.llm_provider.strip().lower() == "deepseek":
+        return settings.deepseek_model
+    # 本地确定性能力不是云端模型，目录中不应把云端模型标记为“当前启用”
+    if provider_type == "embedding" and settings.embedding_provider.strip().lower() == "local_hash":
+        return "local_hash"
+    if provider_type == "rerank" and settings.rerank_provider.strip().lower() == "lexical":
+        return "lexical"
+    return getattr(settings, _MODEL_ATTR[provider_type])
+
+
+def _model_provider(provider_type: str, model: str) -> str:
+    if provider_type == "llm":
+        return "deepseek" if model.startswith("deepseek") else "dashscope"
+    return _current_provider(provider_type)
+
+
+def _provider_configured(provider_type: str, provider: str, fallback: bool) -> bool:
+    """模型目录按模型所属 Provider 判定凭据，避免 DeepSeek Key 让 qwen 模型显示“已配置”。"""
+    if provider_type != "llm":
+        return fallback
+    if provider == "deepseek":
+        return bool(settings.deepseek_api_key.strip())
+    return bool(settings.dashscope_api_key.strip())
 
 
 def _audit(db, request: Request, user: User, action: str, resource_type: str, resource_id) -> None:
@@ -130,23 +181,44 @@ def model_catalog(
     if provider_type not in MODEL_CATALOG:
         raise api_error(404, "provider_not_found", f"未知的 Provider 类型: {provider_type}")
     entry = MODEL_CATALOG[provider_type]
-    attr_provider, attr_model = _PROVIDER_ATTR[provider_type]
     status = _status_for(provider_type)
-    items = [
-        ModelOut(
-            name=model,
-            provider_type=provider_type,
-            model=model,
-            provider=getattr(settings, attr_provider),
-            current=model == getattr(settings, attr_model),
-            configured=status.configured,
-            capabilities=entry["capabilities"],
-            dimension=status.dimension,
-            status=status.state,
+    current_provider = _current_provider(provider_type)
+    current_model = _current_model(provider_type)
+    items = []
+    for model in entry["models"]:
+        provider = _model_provider(provider_type, model)
+        items.append(
+            ModelOut(
+                name=model,
+                provider_type=provider_type,
+                model=model,
+                provider=provider,
+                current=model == current_model and provider == current_provider,
+                configured=_provider_configured(provider_type, provider, status.configured),
+                capabilities=entry["capabilities"],
+                dimension=status.dimension,
+                status=status.state,
+            )
         )
-        for model in entry["models"]
-    ]
     return ModelListResponse(total=len(items), items=items)
+
+
+@router.get("/providers/rerank/circuit")
+def rerank_circuit(_: Annotated[User, Depends(get_current_user)]):
+    """Rerank 熔断只读状态：冷却期内检索直接走 lexical，不请求外部服务。"""
+    return rerank_circuit_status()
+
+
+@router.post("/providers/rerank/reset")
+def reset_rerank_circuit(
+    user: Annotated[User, Depends(get_current_user)],
+    db: Annotated[Session, Depends(get_db)],
+    request: Request,
+):
+    """手动关闭 Rerank 熔断；下一次检索会重新发起真实探测。"""
+    state = rerank_reset()
+    _audit(db, request, user, "models.provider.rerank.circuit_reset", "provider", "rerank")
+    return state
 
 
 @router.post("/providers/probe", response_model=ProbeResponse)
@@ -190,7 +262,16 @@ def switch_provider(
     if payload.provider not in entry["providers"]:
         raise api_error(400, "unsupported_provider", f"该类型不支持 Provider: {payload.provider}")
 
-    attr_provider, attr_model = _PROVIDER_ATTR[payload.provider_type]
+    attr_provider = _PROVIDER_ATTR.get(payload.provider_type)
+    attr_model = _MODEL_ATTR[payload.provider_type]
+
+    # OCR / Judge 固定使用 DashScope，不允许切换到其它 Provider
+    if attr_provider is None and payload.provider != _FIXED_PROVIDER[payload.provider_type]:
+        raise api_error(
+            400,
+            "fixed_provider",
+            f"{payload.provider_type} 固定使用 {_FIXED_PROVIDER[payload.provider_type]}，不支持切换。",
+        )
 
     # Embedding 维度固定：不得因切换 Provider 改变既有索引维度或混合向量空间
     is_embedding = payload.provider_type == "embedding"
@@ -203,8 +284,11 @@ def switch_provider(
         )
     if payload.model and payload.model not in entry["models"]:
         raise api_error(400, "unknown_model", f"未知的模型: {payload.model}")
+    if payload.provider == "deepseek" and payload.model and not payload.model.startswith("deepseek"):
+        raise api_error(400, "provider_model_mismatch", "DeepSeek 不支持该模型名称。")
 
-    setattr(settings, attr_provider, payload.provider)
+    if attr_provider is not None:
+        setattr(settings, attr_provider, payload.provider)
     if payload.model:
         setattr(settings, attr_model, payload.model)
 

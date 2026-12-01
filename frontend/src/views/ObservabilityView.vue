@@ -33,6 +33,13 @@ const tokenByModel = computed(() =>
     .map((row) => ({ model: row.labels?.model || '未知', tokens: row.value })),
 )
 
+const costDisplay = computed(() => {
+  const rows = counters.value.filter((row) => row.name === 'llm_cost_total')
+  const known = rows.filter((row) => row.labels?.status === 'KNOWN')
+  if (!known.length) return 'UNKNOWN'
+  return known.reduce((sum, row) => sum + row.value, 0).toFixed(6)
+})
+
 const summaryCards = computed(() => {
   const find = (name, labelKey, labelValue) =>
     counters.value
@@ -54,7 +61,7 @@ const summaryCards = computed(() => {
     { label: 'LLM 错误数', value: llmFailed },
     { label: '错误率', value: llmTotal ? `${((llmFailed / llmTotal) * 100).toFixed(1)}%` : '0.0%' },
     { label: '缓存命中率', value: cacheRate },
-    { label: '成本', value: '未接入计价' },
+    { label: '成本估算', value: costDisplay.value },
     { label: '检索请求数', value: find('retrieval_requests_total') },
     { label: '检索平均延迟', value: retrieval?.count ? `${(retrieval.sum / retrieval.count).toFixed(3)}s` : '无数据' },
     { label: 'Agent 请求数', value: find('agent_requests_total') },
@@ -214,6 +221,12 @@ onMounted(load)
                   </tr>
                 </tbody>
               </table>
+            </div>
+            <div class="rs-pagination">
+              <span>
+                成本估算：<span class="rs-text-strong">{{ costDisplay }}</span>
+                <span class="rs-text-muted">（UNKNOWN 表示未配置单价，不虚构金额）</span>
+              </span>
             </div>
           </div>
         </div>

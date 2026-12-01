@@ -382,6 +382,11 @@ def chat(
             metrics.observe("llm_latency_seconds", llm_stats.latency_ms / 1000.0)
         if llm_stats.total_tokens:
             metrics.increment("llm_tokens_total", {"model": llm_stats.model}, value=llm_stats.total_tokens)
+        metrics.increment(
+            "llm_cost_total",
+            {"model": llm_stats.model or "unknown", "status": llm_stats.cost_status},
+            value=llm_stats.estimated_cost or 0.0,
+        )
         answer = "".join(parts)
         validation = validate_citations(answer, len(result.sources))
         yield _sse("citations", validation.as_dict())

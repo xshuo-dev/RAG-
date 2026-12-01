@@ -15,6 +15,7 @@ from app.core.database import Base, get_db
 from app.core.security import get_current_user, hash_password
 from app.main import app
 from app.models.user import User
+from app.services.rerank import rerank_reset
 
 
 @pytest.fixture()
@@ -74,7 +75,17 @@ def test_provider_list_covers_all_types_without_secrets(mgmt_env):
     for item in items:
         assert "api_key" not in json.dumps(item)
         assert item["configured"] is False
-        assert item["state"] in ("BLOCKED", "PASS", "NOT VERIFIED")
+        assert item["state"] in (
+            "BLOCKED",
+            "PASS",
+            "NOT VERIFIED",
+            "AVAILABLE",
+            "DEGRADED",
+            "QUOTA_EXHAUSTED",
+            "AUTH_ERROR",
+            "DISABLED",
+            "CONFIGURED",
+        )
 
 
 @pytest.mark.contract
@@ -106,6 +117,39 @@ def test_probe_without_credentials_is_blocked_not_fake_pass(mgmt_env):
     assert body["configured"] is False
     assert body["state"] == "BLOCKED"
     assert "已配置" not in body["detail"]
+
+
+@pytest.mark.contract
+def test_llm_catalog_separates_deepseek_and_dashscope_credentials(mgmt_env, monkeypatch):
+    client, set_user, admin, _ = mgmt_env
+    set_user(admin)
+    monkeypatch.setattr(settings, "llm_provider", "deepseek")
+    monkeypatch.setattr(settings, "deepseek_api_key", "deepseek-test-key")
+    monkeypatch.setattr(settings, "dashscope_api_key", "")
+
+    resp = client.get("/api/models/catalog", params={"provider_type": "llm"})
+    assert resp.status_code == 200
+    by_name = {item["model"]: item for item in resp.json()["items"]}
+    assert by_name["deepseek-chat"]["current"] is True
+    assert by_name["deepseek-chat"]["provider"] == "deepseek"
+    assert by_name["deepseek-chat"]["configured"] is True
+    assert by_name["qwen-plus"]["provider"] == "dashscope"
+    assert by_name["qwen-plus"]["configured"] is False
+
+
+@pytest.mark.contract
+def test_rerank_circuit_status_and_reset_endpoints(mgmt_env):
+    client, set_user, admin, _ = mgmt_env
+    set_user(admin)
+    rerank_reset()
+
+    status_resp = client.get("/api/models/providers/rerank/circuit")
+    assert status_resp.status_code == 200
+    assert status_resp.json()["state"] == "closed"
+
+    reset_resp = client.post("/api/models/providers/rerank/reset")
+    assert reset_resp.status_code == 200
+    assert reset_resp.json()["failures"] == 0
 
 
 @pytest.mark.contract
@@ -168,7 +212,8 @@ def test_settings_read_groups_and_update_validation(mgmt_env):
     out_of_range = client.put("/api/settings/retrieval", json={"changes": {"retrieve_top_k": 9999}})
     assert out_of_range.status_code == 400
 
-    unknown = client.put("/api/settings/retrieval", json={"changes": {"jwt_secret": "x"}})
+    unknown_payload = {"changes": {"jwt_secret": "x"}}
+    unknown = client.put("/api/settings/retrieval", json=unknown_payload)
     assert unknown.status_code == 400
 
 

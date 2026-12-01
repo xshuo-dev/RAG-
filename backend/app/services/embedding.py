@@ -57,9 +57,12 @@ def _hash_embedding(text: str) -> list[float]:
 def _dashscope_embedding(texts: list[str]) -> list[list[float]]:
     if not settings.dashscope_api_key:
         raise ProviderBlocked("dashscope_embedding", "DASHSCOPE_API_KEY 未配置")
-    if not settings.llm_base_url:
-        raise ProviderBlocked("dashscope_embedding", "LLM_BASE_URL 未配置")
-    url = f"{settings.llm_base_url.rstrip('/')}/embeddings"
+    # Embedding 固定使用 DashScope 兼容端点，不随 LLM_PROVIDER 切换而改变，
+    # 避免切到 DeepSeek 后把 DashScope Key 发往错误端点。
+    base_url = (settings.dashscope_llm_base_url or "").strip()
+    if not base_url:
+        raise ProviderBlocked("dashscope_embedding", "DASHSCOPE_LLM_BASE_URL 未配置")
+    url = f"{base_url.rstrip('/')}/embeddings"
     headers = {"Authorization": f"Bearer {settings.dashscope_api_key}"}
     vectors: list[list[float]] = []
     batch_size = max(1, settings.embedding_batch_size)

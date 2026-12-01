@@ -7,13 +7,21 @@ import { computed, onMounted, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import RsState from '@/components/RsState.vue'
 import StatusTag from '@/components/StatusTag.vue'
-import { getModelCatalog, listProviders, probeProvider } from '@/api/models'
+import {
+  getModelCatalog,
+  getRerankCircuit,
+  listProviders,
+  probeProvider,
+  resetRerankCircuit,
+} from '@/api/models'
 
 const loading = ref(false)
 const error = ref('')
 const providers = ref([])
 const catalog = ref([])
 const probing = ref('')
+const circuit = ref(null)
+const resettingCircuit = ref(false)
 
 const TYPE_LABEL = { llm: 'LLM', embedding: 'Embedding', rerank: 'Rerank', ocr: 'OCR', judge: 'Judge' }
 
@@ -31,6 +39,7 @@ async function load() {
     ])
     providers.value = providerRes.items || []
     catalog.value = catalogRes.items || []
+    circuit.value = await getRerankCircuit().catch(() => null)
   } catch (err) {
     error.value = err.response?.data?.detail?.message || err.message || '模型信息加载失败'
   } finally {
@@ -48,8 +57,16 @@ async function probe(providerType) {
   try {
     const res = await probeProvider(providerType)
     const latency = res.latency_ms == null ? '' : `，延迟 ${res.latency_ms} ms`
-    if (res.state === 'PASS') {
+    if (res.state === 'PASS' || res.state === 'AVAILABLE') {
       ElMessage.success(`${TYPE_LABEL[providerType]} 连接测试成功${latency}`)
+    } else if (res.state === 'QUOTA_EXHAUSTED') {
+      ElMessage.warning(`${TYPE_LABEL[providerType]} 账户额度不足，真实调用不可用（QUOTA_EXHAUSTED）`)
+    } else if (res.state === 'AUTH_ERROR') {
+      ElMessage.error(`${TYPE_LABEL[providerType]} 鉴权失败，请检查 Provider 与 API Key 是否匹配`)
+    } else if (res.state === 'DEGRADED') {
+      ElMessage.warning(`${TYPE_LABEL[providerType]} 处于降级状态：${res.degradation_note || res.detail}`)
+    } else if (res.state === 'DISABLED') {
+      ElMessage.warning(`${TYPE_LABEL[providerType]} 已禁用或端点不可用`)
     } else if (res.state === 'BLOCKED') {
       ElMessage.warning(`${TYPE_LABEL[providerType]} 未配置或凭据无效，连接测试保持 BLOCKED`)
     } else {
@@ -61,6 +78,19 @@ async function probe(providerType) {
     ElMessage.error(err.response?.data?.detail?.message || err.message || '连接测试失败')
   } finally {
     probing.value = ''
+  }
+}
+
+async function resetCircuit() {
+  resettingCircuit.value = true
+  try {
+    circuit.value = await resetRerankCircuit()
+    ElMessage.success('Rerank 熔断已重置，下次检索将重新真实探测')
+    await load()
+  } catch (err) {
+    ElMessage.error(err.response?.data?.detail?.message || err.message || '重置熔断失败')
+  } finally {
+    resettingCircuit.value = false
   }
 }
 
@@ -129,10 +159,36 @@ onMounted(load)
                     >
                       连接测试
                     </el-button>
+                    <el-button
+                      v-if="item.provider_type === 'rerank'"
+                      size="small"
+                      type="warning"
+                      plain
+                      :loading="resettingCircuit"
+                      @click="resetCircuit"
+                    >
+                      重置熔断
+                    </el-button>
                   </td>
                 </tr>
               </tbody>
             </table>
+          </div>
+        </div>
+      </div>
+
+      <div v-if="circuit" class="rs-card">
+        <div class="rs-card__head">
+          <span class="rs-card__title">Rerank 熔断状态</span>
+          <el-text type="info" size="small">冷却期内检索直接 lexical 降级，不重复请求外部服务</el-text>
+        </div>
+        <div class="rs-card__body">
+          <div class="rs-row" style="gap: 16px; flex-wrap: wrap">
+            <span>状态：<StatusTag :status="circuit.state" /></span>
+            <span>失败次数：<span class="rs-mono">{{ circuit.failures }} / {{ circuit.failure_threshold }}</span></span>
+            <span v-if="circuit.state === 'open'">冷却剩余：<span class="rs-mono">{{ circuit.remaining_seconds }}s</span></span>
+            <span v-if="circuit.error_code">错误：<span class="rs-mono">{{ circuit.error_code }}</span></span>
+            <span v-if="circuit.opened_at_text" class="rs-text-muted">开启时间：{{ circuit.opened_at_text }}</span>
           </div>
         </div>
       </div>
@@ -159,6 +215,7 @@ onMounted(load)
                 <thead>
                   <tr>
                     <th>模型</th>
+                    <th>Provider</th>
                     <th>状态</th>
                     <th>当前启用</th>
                     <th>能力</th>
@@ -167,6 +224,7 @@ onMounted(load)
                 <tbody>
                   <tr v-for="model in catalog" :key="model.name">
                     <td class="rs-text-strong">{{ model.name }}</td>
+                    <td class="rs-mono">{{ model.provider }}</td>
                     <td><StatusTag :status="model.status" /></td>
                     <td>
                       <el-tag v-if="model.current" type="success" size="small" effect="plain">当前</el-tag>

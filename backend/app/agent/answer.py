@@ -6,7 +6,13 @@ import re
 from app.agent.evidence import overlap_score
 from app.core.config import settings
 from app.schemas.chat import SourceOut
-from app.services.llm import LLMCallStats, build_messages, complete_chat
+from app.services.llm import (
+    LLMCallStats,
+    active_llm_provider,
+    build_messages,
+    complete_chat,
+    llm_credential_configured,
+)
 from app.services.rag_service import SYSTEM_PROMPT, build_prompt
 
 NO_EVIDENCE_ANSWER = "知识库中暂无相关信息。"
@@ -16,7 +22,10 @@ _SENTENCE = re.compile(r"[^。！？!?；;\n]+[。！？!?；;]?")
 def resolve_answer_mode() -> str:
     provider = settings.agent_answer_provider.lower()
     if provider == "auto":
-        return "llm" if settings.dashscope_api_key and settings.llm_base_url else "extractive"
+        # 只有当前 Provider 自身的凭据可用时才走 LLM；绝不把 DashScope Key 当 DeepSeek 用。
+        if active_llm_provider() in {"none", "disabled", "off", "local"}:
+            return "extractive"
+        return "llm" if llm_credential_configured() else "extractive"
     if provider in {"llm", "extractive"}:
         return provider
     raise ValueError(f"未知的 AGENT_ANSWER_PROVIDER={provider}")

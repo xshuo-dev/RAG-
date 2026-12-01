@@ -47,7 +47,7 @@ def test_judge_parses_score_from_llm_output(monkeypatch):
     monkeypatch.setattr(settings, "dashscope_api_key", "test-key")
     monkeypatch.setattr(settings, "llm_model", "qwen-plus")
 
-    def fake_complete_chat(messages, temperature=0.3, max_tokens=1024, stats=None):
+    def fake_complete_chat(messages, temperature=0.3, max_tokens=1024, stats=None, model=None):
         if stats is not None:
             stats.prompt_tokens = 10
             stats.completion_tokens = 5
@@ -56,7 +56,7 @@ def test_judge_parses_score_from_llm_output(monkeypatch):
             stats.finished = True
         return '```json\n{"score": 0.82, "reason": "基本忠实"}\n```'
 
-    monkeypatch.setattr("app.evaluation.judge.complete_chat", fake_complete_chat)
+    monkeypatch.setattr("app.evaluation.judge.complete_dashscope_chat", fake_complete_chat)
     res = judge_metric(
         "answer_relevancy",
         question="问题",
@@ -75,10 +75,10 @@ def test_judge_handles_unparseable_output(monkeypatch):
     monkeypatch.setattr(settings, "llm_provider", "dashscope")
     monkeypatch.setattr(settings, "dashscope_api_key", "test-key")
 
-    def fake_complete_chat(messages, temperature=0.3, max_tokens=1024, stats=None):
+    def fake_complete_chat(messages, temperature=0.3, max_tokens=1024, stats=None, model=None):
         return "这不是 JSON，模型没有按要求输出"
 
-    monkeypatch.setattr("app.evaluation.judge.complete_chat", fake_complete_chat)
+    monkeypatch.setattr("app.evaluation.judge.complete_dashscope_chat", fake_complete_chat)
     res = judge_metric("faithfulness", question="q", answer="a", context="c")
     assert res.status == "FAIL"
     assert res.score is None

@@ -25,7 +25,11 @@ from app.services.provider_errors import (
     ProviderStreamError,
     user_message,
 )
-from app.services.rerank import lexical_rerank, rerank
+from app.services.rerank import (
+    lexical_rerank,
+    rerank_circuit_status,
+    rerank_with_status,
+)
 
 PROVIDER_TYPES = ("llm", "embedding", "rerank", "ocr", "judge")
 
@@ -36,6 +40,7 @@ _RERANK_PROBE_QUERY = "ping"
 _RERANK_PROBE_DOCS = ["ping", "pong"]
 
 _LOCAL_PROVIDERS = ("local_hash", "lexical", "local")
+_DISABLED_PROVIDERS = ("none", "disabled", "off")
 
 
 def _now() -> str:
@@ -80,10 +85,21 @@ class ProviderStatus:
     def _set_error(self, code: str, latency_ms: float | None = None) -> None:
         self.error_code = code
         self.error_category = _category_of(code)
-        self.state = "FAIL"
+        self.state = _state_of_error(code)
         self.detail = user_message(code)
         if latency_ms is not None:
             self.latency_ms = round(latency_ms, 3)
+
+
+def _state_of_error(code: str) -> str:
+    """把错误码映射为对用户清晰的状态，区分额度/鉴权/降级。"""
+    if code == "provider_quota":
+        return "QUOTA_EXHAUSTED"
+    if code in ("provider_auth", "provider_permission"):
+        return "AUTH_ERROR"
+    if code in ("provider_endpoint", "provider_model"):
+        return "DISABLED"
+    return "DEGRADED"
 
 
 def _category_of(code: str) -> str:
@@ -104,14 +120,28 @@ def _category_of(code: str) -> str:
 
 
 def _credential_configured(provider_type: str) -> bool:
-    if provider_type in ("llm", "embedding", "rerank"):
-        return bool(settings.dashscope_api_key)
-    # OCR / Judge 复用 DashScope 凭据与端点
-    return bool(settings.dashscope_api_key)
+    if provider_type == "llm":
+        provider = settings.llm_provider.strip().lower()
+        if provider == "deepseek":
+            return bool(settings.deepseek_api_key.strip())
+        return bool(settings.dashscope_api_key.strip())
+    # Embedding / Rerank / OCR / Judge 固定使用 DashScope 凭据
+    return bool(settings.dashscope_api_key.strip())
+
+
+def _active_llm_model() -> str:
+    provider = settings.llm_provider.strip().lower()
+    if provider == "deepseek":
+        return settings.deepseek_model
+    return settings.llm_model
 
 
 def provider_is_local(provider: str) -> bool:
     return provider in _LOCAL_PROVIDERS
+
+
+def provider_is_disabled(provider: str) -> bool:
+    return provider in _DISABLED_PROVIDERS
 
 
 def llm_status() -> ProviderStatus:
@@ -120,18 +150,27 @@ def llm_status() -> ProviderStatus:
         provider_type="llm",
         provider=provider,
         configured=_credential_configured("llm"),
-        model=settings.llm_model,
+        model=_active_llm_model(),
         capabilities=["streaming", "multi_turn", "function_calling"],
     )
     if provider_is_local(provider):
-        status.state = "PASS"
+        status.configured = False
+        status.state = "DEGRADED"
         status.degraded = True
-        status.degradation_note = "本地降级实现，非真实云端 LLM"
-        status.detail = "本地降级实现，非真实云端 LLM"
+        status.degradation_note = "未接入本地生成模型：Chat 不可用，Agent 仅使用提取式回答"
+        status.detail = "未接入本地生成模型：Chat 不可用，Agent 仅使用提取式回答"
+        return status
+    if provider_is_disabled(provider):
+        status.state = "DISABLED"
+        status.detail = "LLM Provider 已显式禁用"
         return status
     if not status.configured:
         status.state = "BLOCKED"
-        status.detail = "DASHSCOPE_API_KEY 未配置"
+        status.detail = (
+            "DEEPSEEK_API_KEY 未配置"
+            if provider == "deepseek"
+            else "DASHSCOPE_API_KEY 未配置"
+        )
         return status
     status.state = "CONFIGURED"
     status.detail = "凭据已配置，需通过连接测试验证"
@@ -144,15 +183,20 @@ def embedding_status() -> ProviderStatus:
         provider_type="embedding",
         provider=provider,
         configured=_credential_configured("embedding"),
-        model=settings.embedding_model,
+        model="local_hash" if provider_is_local(provider) else settings.embedding_model,
         capabilities=["batch", "dimension_consistency"],
         dimension=settings.embedding_dimension,
     )
     if provider_is_local(provider):
-        status.state = "PASS"
+        status.configured = False
+        status.state = "DEGRADED"
         status.degraded = True
         status.degradation_note = "本地确定性哈希嵌入（模拟能力，非语义模型）"
         status.detail = "本地确定性哈希嵌入（模拟能力，非语义模型）"
+        return status
+    if provider_is_disabled(provider):
+        status.state = "DISABLED"
+        status.detail = "Embedding Provider 已显式禁用"
         return status
     if not status.configured:
         status.state = "BLOCKED"
@@ -169,18 +213,33 @@ def rerank_status() -> ProviderStatus:
         provider_type="rerank",
         provider=provider,
         configured=_credential_configured("rerank"),
-        model=settings.rerank_model,
+        model="lexical" if provider_is_local(provider) else settings.rerank_model,
         capabilities=["cross_encoder"],
     )
     if provider_is_local(provider):
-        status.state = "PASS"
+        status.configured = False
+        status.state = "DEGRADED"
         status.degraded = True
         status.degradation_note = "本地词法重排（确定性降级，非学习式模型）"
         status.detail = "本地词法重排（确定性降级，非学习式模型）"
         return status
+    if provider_is_disabled(provider):
+        status.state = "DISABLED"
+        status.detail = "Rerank Provider 已显式禁用"
+        return status
     if not status.configured:
         status.state = "BLOCKED"
         status.detail = "DASHSCOPE_API_KEY 未配置"
+        return status
+    circuit = rerank_circuit_status()
+    if circuit.get("state") == "open":
+        status.state = "DEGRADED"
+        status.degraded = True
+        status.error_code = circuit.get("error_code", "")
+        status.error_category = _category_of(status.error_code)
+        status.degradation_note = "Rerank 熔断中，检索已降级为 lexical"
+        status.detail = f"Rerank 熔断中（{status.error_code or '不可用'}），已降级 lexical"
+        status.last_verified = circuit.get("opened_at_text", "")
         return status
     status.state = "CONFIGURED"
     status.detail = "凭据已配置，需通过连接测试验证"
@@ -191,9 +250,9 @@ def ocr_status() -> ProviderStatus:
     """OCR 能力：文档解析层提供，凭据沿用 DashScope。"""
     status = ProviderStatus(
         provider_type="ocr",
-        provider=settings.llm_provider.lower(),
+        provider="dashscope",
         configured=_credential_configured("ocr"),
-        model=settings.llm_model,
+        model=settings.ocr_model,
         capabilities=["document_parsing"],
     )
     if not status.configured:
@@ -206,17 +265,17 @@ def ocr_status() -> ProviderStatus:
 
 
 def judge_status() -> ProviderStatus:
-    """评估裁判：复用 LLM 能力，缺失凭据时明确 BLOCKED。"""
+    """评估裁判：固定 DashScope，缺失凭据时明确 NOT VERIFIED。"""
     status = ProviderStatus(
         provider_type="judge",
-        provider=settings.llm_provider.lower(),
+        provider="dashscope",
         configured=_credential_configured("judge"),
-        model=settings.llm_model,
+        model=settings.judge_model,
         capabilities=["faithfulness", "answer_relevancy", "citation_accuracy"],
     )
     if not status.configured:
-        status.state = "BLOCKED"
-        status.detail = "DASHSCOPE_API_KEY 未配置，Judge 指标不可用"
+        status.state = "NOT VERIFIED"
+        status.detail = "DASHSCOPE_API_KEY 未配置，Judge 指标 NOT VERIFIED"
     else:
         status.state = "CONFIGURED"
         status.detail = "凭据已配置，需通过评估任务验证"
@@ -257,7 +316,7 @@ def _probe_llm() -> ProviderStatus:
         status.latency_ms = round((time.perf_counter() - started) * 1000.0, 3)
         return status
     latency_ms = (time.perf_counter() - started) * 1000.0
-    status.state = "PASS"
+    status.state = "DEGRADED" if stats.degraded else "AVAILABLE"
     status.last_verified = _now()
     status.latency_ms = round(latency_ms, 3)
     status.detail = (
@@ -308,21 +367,21 @@ def _probe_rerank() -> ProviderStatus:
         status.last_verified = _now()
         return status
     started = time.perf_counter()
-    try:
-        rerank(_RERANK_PROBE_QUERY, _RERANK_PROBE_DOCS, top_n=len(_RERANK_PROBE_DOCS))
-    except ProviderBlocked as exc:
-        status.state = "FAIL"
-        status.error_code = "provider_blocked"
-        status.error_category = "unavailable"
-        status.detail = str(exc)
-        status.latency_ms = round((time.perf_counter() - started) * 1000.0, 3)
+    outcome = rerank_with_status(
+        _RERANK_PROBE_QUERY,
+        _RERANK_PROBE_DOCS,
+        top_n=len(_RERANK_PROBE_DOCS),
+        force=True,
+    )
+    latency_ms = (time.perf_counter() - started) * 1000.0
+    if outcome.status != "dashscope":
+        status._set_error(outcome.error_code or "provider_unavailable", latency_ms)
+        status.degraded = True
+        status.degradation_note = f"真实重排不可用，已降级 {outcome.status}"
         return status
-    except ProviderHTTPError as exc:
-        status._set_error(exc.message, (time.perf_counter() - started) * 1000.0)
-        return status
-    status.state = "PASS"
+    status.state = "AVAILABLE"
     status.last_verified = _now()
-    status.latency_ms = round((time.perf_counter() - started) * 1000.0, 3)
+    status.latency_ms = round(latency_ms, 3)
     status.detail = "真实调用成功"
     return status
 

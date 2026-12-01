@@ -1,0 +1,22 @@
+timestamp: 2026-12-01 final snapshot
+llm_provider= dashscope
+llm_model= qwen-plus
+llm_base_url= https://dashscope.aliyuncs.com/compatible-mode/v1
+deepseek_base_url= https://api.deepseek.com
+deepseek_model= deepseek-chat
+embedding_provider= local_hash
+embedding_dimension= 1024
+rerank_provider= dashscope
+dashscope_key_configured= True
+deepseek_key_configured= False
+dashscope_llm_base_url= https://dashscope.aliyuncs.com/compatible-mode/v1
+judge_model= qwen-plus
+ocr_model= qwen-vl-plus
+--- provider states (no network, no probe) ---
+llm dashscope CONFIGURED configured=True model=qwen-plus degraded=False
+embedding local_hash DEGRADED configured=False model=local_hash degraded=True
+rerank dashscope CONFIGURED configured=True model=gte-rerank-v2 degraded=False
+ocr dashscope CONFIGURED configured=True model=qwen-vl-plus degraded=False
+judge dashscope CONFIGURED configured=True model=qwen-plus degraded=False
+--- rerank circuit ---
+{'state': 'closed', 'failures': 0, 'failure_threshold': 3, 'cooldown_seconds': 60.0, 'remaining_seconds': 0.0, 'opened_at_text': '', 'error_code': '', 'degraded': False}

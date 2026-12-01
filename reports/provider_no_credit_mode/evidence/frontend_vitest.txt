@@ -1,0 +1,13 @@
+
+> frontend@0.0.0 test
+> vitest run
+
+
+ RUN  v5.1.2 E:/RAG-Studio/frontend
+
+
+ Test Files  2 passed (2)
+      Tests  6 passed (6)
+   Start at  21:56:28
+   Duration  8.88s (import 99%, transform 1%)
+

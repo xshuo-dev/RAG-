@@ -30,6 +30,7 @@ from app.core.milvus import init_collections
 from app.core.security_headers import add_security_headers
 from app.observability.logs import configure_logging
 from app.observability.middleware import RequestContextMiddleware
+from app.services.llm import active_llm_model, llm_credential_configured
 
 configure_logging()
 
@@ -100,9 +101,8 @@ async def health():
             },
             "llm": {
                 "provider": settings.llm_provider,
-                "real_external_configured": bool(
-                    settings.llm_provider == "dashscope" and settings.dashscope_api_key
-                ),
+                "model": active_llm_model(),
+                "real_external_configured": llm_credential_configured(),
             },
             "rerank": {
                 "provider": settings.rerank_provider,

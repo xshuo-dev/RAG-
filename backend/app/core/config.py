@@ -43,10 +43,19 @@ class Settings(BaseSettings):
     llm_model: str = "qwen-plus"
     embedding_model: str = "text-embedding-v4"
     dashscope_base_url: str = ""
+    # DashScope OpenAI 兼容端点（供 Embedding/OCR/Judge 使用，独立于 LLM_PROVIDER）
+    dashscope_llm_base_url: str = "https://dashscope.aliyuncs.com/compatible-mode/v1"
     rerank_model: str = "gte-rerank-v2"
     # OCR：复用 DashScope 多模态模型做真实图片文字识别
     ocr_model: str = "qwen-vl-plus"
     ocr_timeout_seconds: float = 120.0
+    # Judge：独立使用 DashScope qwen 模型，避免切换 LLM Provider 影响评估
+    judge_model: str = "qwen-plus"
+
+    # DeepSeek（OpenAI 兼容）。与 DashScope 凭据/端点严格隔离。
+    deepseek_api_key: str = ""
+    deepseek_base_url: str = "https://api.deepseek.com"
+    deepseek_model: str = "deepseek-chat"
 
     # 存储
     milvus_db_path: str = "./data/milvus.db"
@@ -63,9 +72,15 @@ class Settings(BaseSettings):
     embedding_timeout_seconds: float = 120.0
     llm_timeout_seconds: float = 120.0
     rerank_timeout_seconds: float = 60.0
+    # Rerank 熔断：已知不可用时跳过外部请求，直接 lexical 降级
+    rerank_circuit_cooldown_seconds: float = 60.0
+    rerank_circuit_failure_threshold: int = 3
     # LLM 瞬时故障（超时/网络/限流/5xx）重试次数与退避基数（秒）。
     llm_max_attempts: int = 2
     llm_retry_backoff_seconds: float = 0.5
+    # 成本估算单价（每 1K token）。留空表示价格未知，界面显示 UNKNOWN，不做虚构估算。
+    llm_price_input_per_1k: str = ""
+    llm_price_output_per_1k: str = ""
 
     # 文档与知识加工
     max_upload_bytes: int = 20 * 1024 * 1024

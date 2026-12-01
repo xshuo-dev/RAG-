@@ -13,7 +13,7 @@ from app.models.knowledge import KnowledgeBase, KnowledgeBaseMember, Workspace
 from app.models.user import User
 from app.services import rag_service
 from app.services.citations import validate_citations
-from app.services.embedding import ProviderBlocked, embedding_profile
+from app.services.embedding import embedding_profile
 from app.services.provider_errors import ProviderHTTPError
 from app.services.query_understanding import analyze_query
 from app.services.rag_service import _fuse_rankings, _mmr, retrieval_scope_hash
@@ -147,10 +147,18 @@ def test_rerank_failure_degrades_to_lexical(monkeypatch):
     monkeypatch.setattr(rag_service, "search_dense_index", lambda *args, **kwargs: [hit])
     monkeypatch.setattr(rag_service, "search_sparse_index", lambda *args, **kwargs: [])
 
-    def fail(*_args, **_kwargs):
-        raise ProviderBlocked("dashscope_rerank", "DASHSCOPE_API_KEY 未配置")
+    from app.services.rerank import RerankOutcome
 
-    monkeypatch.setattr(rag_service, "rerank", fail)
+    def degraded(*_args, **_kwargs):
+        return RerankOutcome(
+            status="fallback_lexical",
+            ranked=[(0, hit["text"])],
+            provider="lexical",
+            error_code="provider_auth",
+            degraded=True,
+        )
+
+    monkeypatch.setattr(rag_service, "rerank_with_status", degraded)
     result = rag_service.advanced_retrieve(
         "如何退货",
         {1: "售后.txt"},
@@ -161,6 +169,7 @@ def test_rerank_failure_degrades_to_lexical(monkeypatch):
     )
     assert result.degraded is True
     assert result.trace["rerank_status"] == "fallback_lexical"
+    assert result.trace["rerank_error"] == "provider_auth"
     assert result.warnings
     assert len(result.sources) == 1
 

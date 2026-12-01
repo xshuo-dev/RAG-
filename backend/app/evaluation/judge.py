@@ -23,8 +23,9 @@ import time
 from dataclasses import dataclass
 
 from app.core.config import settings
+from app.observability.metrics import metrics
 from app.services.embedding import ProviderBlocked
-from app.services.llm import LLMCallStats, complete_chat
+from app.services.llm import LLMCallStats, complete_dashscope_chat
 from app.services.provider_errors import ProviderHTTPError, ProviderStreamError
 
 PROMPT_VERSION = "judge-v1.0"
@@ -142,7 +143,8 @@ class JudgeCallLog:
 
 
 def _ensure_credentials() -> None:
-    if settings.llm_provider.lower() != "dashscope" or not settings.dashscope_api_key:
+    # Judge 固定使用 DashScope，与 LLM_PROVIDER 解耦：切换到 DeepSeek 不影响评估。
+    if not settings.dashscope_api_key:
         raise ProviderBlocked("judge", "DASHSCOPE_API_KEY 未配置，Judge 指标不可用")
 
 
@@ -174,7 +176,7 @@ def judge_metric(
     if metric not in JUDGE_METRICS:
         raise ValueError(f"未知 Judge 指标: {metric}")
     result = JudgeResult(metric=metric)
-    log = JudgeCallLog(metric=metric, model=settings.llm_model)
+    log = JudgeCallLog(metric=metric, model=settings.judge_model)
     try:
         _ensure_credentials()
     except ProviderBlocked as exc:
@@ -196,23 +198,27 @@ def judge_metric(
     stats = LLMCallStats()
     started = time.perf_counter()
     try:
-        raw = complete_chat(
+        raw = complete_dashscope_chat(
             [{"role": "user", "content": payload}],
             temperature=0.0,
             max_tokens=256,
             stats=stats,
+            model=settings.judge_model,
         )
     except ProviderHTTPError as exc:
+        metrics.increment("llm_requests_total", {"result": "failure", "code": exc.message, "source": "judge"})
         result.status = "FAIL"
         result.error_code = exc.message
         log.status = "FAIL"
         log.error_code = exc.message
     except ProviderStreamError as exc:
+        metrics.increment("llm_requests_total", {"result": "failure", "code": exc.code, "source": "judge"})
         result.status = "FAIL"
         result.error_code = exc.code
         log.status = "FAIL"
         log.error_code = exc.code
     except (ProviderBlocked, ValueError):
+        metrics.increment("llm_requests_total", {"result": "blocked", "source": "judge"})
         result.status = "BLOCKED"
         result.error_code = "provider_blocked"
         log.status = "BLOCKED"
@@ -229,6 +235,14 @@ def judge_metric(
         log.latency_ms = latency_ms
         log.output_chars = len(raw)
         log.total_tokens = stats.total_tokens
+        metrics.increment("llm_requests_total", {"result": "success", "source": "judge"})
+        if stats.total_tokens:
+            metrics.increment("llm_tokens_total", {"model": stats.model}, value=stats.total_tokens)
+        metrics.increment(
+            "llm_cost_total",
+            {"model": stats.model or "unknown", "status": stats.cost_status},
+            value=stats.estimated_cost or 0.0,
+        )
         if score is None:
             result.status = "FAIL"
             result.error_code = reason
@@ -264,7 +278,7 @@ def judge_case(
             reference_answer=reference_answer,
         )
         results[metric] = res.as_dict()
-        log = JudgeCallLog(metric=metric, model=settings.llm_model)
+        log = JudgeCallLog(metric=metric, model=settings.judge_model)
         log.status = res.status
         log.error_code = res.error_code
         log.latency_ms = res.latency_ms

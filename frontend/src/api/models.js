@@ -19,3 +19,11 @@ export function probeProvider(providerType) {
 export function switchProvider(data) {
   return request.post('/models/providers/switch', data)
 }
+
+export function getRerankCircuit() {
+  return request.get('/models/providers/rerank/circuit')
+}
+
+export function resetRerankCircuit() {
+  return request.post('/models/providers/rerank/reset')
+}

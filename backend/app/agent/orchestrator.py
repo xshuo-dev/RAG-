@@ -17,11 +17,12 @@ from app.agent.graph_tool import GraphExpansionTool, entity_seeds_from_texts
 from app.agent.planner import AgentPlan, HeuristicPlanner, PlannedAction
 from app.agent.tools import DocumentOutlineTool, KnowledgeSearchTool
 from app.core.config import settings
+from app.observability.metrics import metrics
 from app.observability.tracing import span
 from app.schemas.chat import SourceOut
 from app.services.citations import validate_citations
 from app.services.embedding import ProviderBlocked
-from app.services.llm import LLMCallStats
+from app.services.llm import LLMCallStats, active_llm_model
 from app.services.query_understanding import QueryAnalysis, analyze_query
 from app.services.retrieval import RetrievalScope
 
@@ -313,7 +314,7 @@ def run_agent(
     mode = resolve_answer_mode()
     status = "PARTIAL"
     answer = ""
-    llm_stats = LLMCallStats(provider=settings.llm_provider, model=settings.llm_model)
+    llm_stats = LLMCallStats(provider=settings.llm_provider, model=active_llm_model())
     llm_attempted = False
     if not sources or evidence.coverage == 0:
         answer = NO_EVIDENCE_ANSWER
@@ -340,13 +341,35 @@ def run_agent(
                         "finished": llm_stats.finished,
                     }
                 )
+            metrics.increment(
+                "llm_requests_total",
+                {"result": "success", "degraded": str(llm_stats.degraded).lower(), "source": "agent"},
+            )
+            if llm_stats.latency_ms:
+                metrics.observe("llm_latency_seconds", llm_stats.latency_ms / 1000.0)
+            if llm_stats.total_tokens:
+                metrics.increment("llm_tokens_total", {"model": llm_stats.model}, value=llm_stats.total_tokens)
+            metrics.increment(
+                "llm_cost_total",
+                {"model": llm_stats.model or "unknown", "status": llm_stats.cost_status},
+                value=llm_stats.estimated_cost or 0.0,
+            )
             status = "PASS" if evidence.sufficient and answer else "PARTIAL"
         except ProviderBlocked as exc:
+            metrics.increment("llm_requests_total", {"result": "blocked", "source": "agent"})
             status = "BLOCKED"
             stop_reason = "llm_blocked"
             answer = LLM_BLOCKED_ANSWER
             warnings.append(str(exc))
         except Exception as exc:  # noqa: BLE001 provider failures must be explicit
+            metrics.increment(
+                "llm_requests_total",
+                {
+                    "result": "failure",
+                    "code": getattr(exc, "code", None) or getattr(exc, "message", None) or type(exc).__name__,
+                    "source": "agent",
+                },
+            )
             status = "FAIL"
             stop_reason = "answer_provider_error"
             warnings.append(f"{type(exc).__name__}: {exc}"[:300])

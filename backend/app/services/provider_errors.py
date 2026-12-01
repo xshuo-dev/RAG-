@@ -5,6 +5,8 @@
 """
 from __future__ import annotations
 
+import re
+
 
 class ProviderHTTPError(RuntimeError):
     """Provider 返回了非 2xx HTTP 响应。"""
@@ -51,17 +53,24 @@ def classify_status(status_code: int, body: dict | str | None = None) -> str:
     优先解析 DashScope/OpenAI 风格错误体中的 code/message，再回退到状态码，
     避免把所有错误统一归为 401 或 500。
     """
-    code = _body_error_code(body)
-    if code:
-        return _map_body_code(code)
+    text = _body_text(body)
+    # 额度/余额优先：DeepSeek 余额不足返回 402，且错误体 code 常为
+    # invalid_request_error，若先解析 code 会被误判。必须在 401/400 之前判定。
+    if status_code == 402 or any(hint in text for hint in _QUOTA_HINTS):
+        return "provider_quota"
+    if status_code == 429:
+        return "provider_rate_limited"
     if status_code == 401:
         return "provider_auth"
     if status_code == 403:
         return "provider_permission"
-    if status_code == 402:
-        return "provider_quota"
-    if status_code == 429:
-        return "provider_rate_limited"
+    if any(hint in text for hint in _MODEL_HINTS):
+        return "provider_model"
+    code = _body_error_code(body)
+    if code:
+        mapped = _map_body_code(code)
+        if mapped != "provider_invalid_response":
+            return mapped
     if status_code == 404:
         return "provider_endpoint"
     if status_code == 408:
@@ -71,6 +80,50 @@ def classify_status(status_code: int, body: dict | str | None = None) -> str:
     if status_code >= 500:
         return "provider_unavailable"
     return "provider_unavailable"
+
+
+_QUOTA_HINTS = (
+    "insufficient balance",
+    "insufficient_quota",
+    "insufficient quota",
+    "quota exceeded",
+    "exceeded your current quota",
+    "arrearage",
+    "billing",
+    "余额不足",
+    "欠费",
+)
+
+_MODEL_HINTS = (
+    "model not found",
+    "model_not_found",
+    "model does not exist",
+    "invalid model",
+    "unknown model",
+    "model not exist",
+)
+
+
+def _body_text(body: dict | str | None) -> str:
+    """把错误体中的 message/code/type 拼接为小写文本，仅用于分类。"""
+    if body is None:
+        return ""
+    if isinstance(body, str):
+        return body.lower()
+    parts: list[str] = []
+    for key in ("message", "code", "type", "error_code", "err_code"):
+        value = body.get(key)
+        if isinstance(value, str):
+            parts.append(value)
+    error = body.get("error")
+    if isinstance(error, dict):
+        for key in ("message", "code", "type"):
+            value = error.get(key)
+            if isinstance(value, str):
+                parts.append(value)
+    elif isinstance(error, str):
+        parts.append(error)
+    return " ".join(parts).lower()
 
 
 def _body_error_code(body: dict | str | None) -> str | None:
@@ -139,6 +192,26 @@ def user_message(code: str) -> str:
     return _ERROR_CATALOG["llm_error"][0]
 
 
+_SECRET_PATTERNS = (
+    (re.compile(r"sk-[A-Za-z0-9_\-]{6,}"), "sk-***"),
+    (re.compile(r"(?i)\b(bearer)\s+[A-Za-z0-9._\-]{6,}"), r"\1 ***"),
+    (
+        re.compile(r"(?i)\b(api[_\-]?key|authorization)\b\s*[:=]\s*[^\s,;]+"),
+        r"\1=***",
+    ),
+)
+
+
+def redact_secrets(text: str) -> str:
+    """脱敏文本中的 API Key / Bearer Token，防止错误回显泄漏凭据。"""
+    if not text:
+        return text
+    redacted = text
+    for pattern, replacement in _SECRET_PATTERNS:
+        redacted = pattern.sub(replacement, redacted)
+    return redacted
+
+
 def error_body(response) -> dict | None:
     """尽力解析错误响应体用于错误分类，失败返回 None，不抛异常、不回显密钥。"""
     try:
@@ -159,7 +232,7 @@ def error_payload(code: str, message: str | None = None, status: str = "FAIL") -
     _, category = _ERROR_CATALOG.get(code, _ERROR_CATALOG["llm_error"])
     return {
         "code": code,
-        "message": message or user_message(code),
+        "message": redact_secrets(message or user_message(code)),
         "category": category,
         "status": status,
     }

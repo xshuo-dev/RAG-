@@ -18,6 +18,7 @@ from dataclasses import dataclass
 import httpx
 
 from app.core.config import settings
+from app.observability.metrics import metrics
 from app.services.provider_errors import (
     ProviderHTTPError,
     classify_status,
@@ -81,10 +82,11 @@ class OCRResult:
 
 
 def _ensure_credentials() -> None:
-    if settings.llm_provider.lower() != "dashscope" or not settings.dashscope_api_key:
+    # OCR 固定使用 DashScope 多模态模型，与 LLM_PROVIDER 解耦。
+    if not settings.dashscope_api_key:
         raise OCRBlocked("DASHSCOPE_API_KEY 未配置，OCR 不可用", "ocr_blocked")
-    if not settings.llm_base_url:
-        raise OCRBlocked("LLM_BASE_URL 未配置，OCR 不可用", "ocr_endpoint")
+    if not settings.dashscope_llm_base_url:
+        raise OCRBlocked("DASHSCOPE_LLM_BASE_URL 未配置，OCR 不可用", "ocr_endpoint")
 
 
 def ocr_image_bytes(data: bytes, mime_type: str = "image/png") -> OCRResult:
@@ -93,6 +95,7 @@ def ocr_image_bytes(data: bytes, mime_type: str = "image/png") -> OCRResult:
     try:
         _ensure_credentials()
     except OCRBlocked as exc:
+        metrics.increment("llm_requests_total", {"result": "blocked", "source": "ocr"})
         result.status = "BLOCKED"
         result.error_code = exc.code
         return result
@@ -104,7 +107,7 @@ def ocr_image_bytes(data: bytes, mime_type: str = "image/png") -> OCRResult:
 
     b64 = base64.b64encode(data).decode("ascii")
     data_url = f"data:{mime_type};base64,{b64}"
-    url = f"{settings.llm_base_url.rstrip('/')}/chat/completions"
+    url = f"{settings.dashscope_llm_base_url.rstrip('/')}/chat/completions"
     headers = {"Authorization": f"Bearer {settings.dashscope_api_key}"}
     body = {
         "model": settings.ocr_model,
@@ -145,6 +148,9 @@ def ocr_image_bytes(data: bytes, mime_type: str = "image/png") -> OCRResult:
             result.status = "PASS"
             result.latency_ms = (time.perf_counter() - started) * 1000.0
             result.degraded_note = "" if attempt == 1 else f"attempts={attempt}"
+            metrics.increment("llm_requests_total", {"result": "success", "source": "ocr"})
+            if result.total_tokens:
+                metrics.increment("llm_tokens_total", {"model": settings.ocr_model}, value=result.total_tokens)
             return result
         except ProviderHTTPError as exc:
             result.error_code = exc.message
@@ -154,6 +160,7 @@ def ocr_image_bytes(data: bytes, mime_type: str = "image/png") -> OCRResult:
                     continue
             result.status = "FAIL"
             result.latency_ms = (time.perf_counter() - started) * 1000.0
+            metrics.increment("llm_requests_total", {"result": "failure", "code": exc.message, "source": "ocr"})
             return result
         except httpx.HTTPError as exc:
             result.error_code = "provider_timeout" if isinstance(exc, httpx.TimeoutException) else "provider_network"
@@ -162,6 +169,7 @@ def ocr_image_bytes(data: bytes, mime_type: str = "image/png") -> OCRResult:
                 continue
             result.status = "FAIL"
             result.latency_ms = (time.perf_counter() - started) * 1000.0
+            metrics.increment("llm_requests_total", {"result": "failure", "code": result.error_code, "source": "ocr"})
             return result
     result.latency_ms = (time.perf_counter() - started) * 1000.0
     return result
@@ -169,7 +177,7 @@ def ocr_image_bytes(data: bytes, mime_type: str = "image/png") -> OCRResult:
 
 def ocr_status() -> dict:
     """OCR 能力状态：配置与凭据状态，不暴露密钥。"""
-    configured = bool(settings.dashscope_api_key) and settings.llm_provider.lower() == "dashscope"
+    configured = bool(settings.dashscope_api_key) and bool(settings.dashscope_llm_base_url)
     renderer_available = _pdf_renderer_available()
     return {
         "provider": "dashscope",

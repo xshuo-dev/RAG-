@@ -10,17 +10,23 @@ const FALLBACK = { type: 'muted', text: '未知' }
 
 function map(status) {
   const value = String(status || '').toLowerCase()
-  if (['pass', 'passed', 'ready', 'completed', 'complete', 'success', 'ok', 'ready_indexed', 'verified', 'restored'].includes(value)) {
+  if (['pass', 'passed', 'available', 'closed', 'ready', 'completed', 'complete', 'success', 'ok', 'ready_indexed', 'verified', 'restored'].includes(value)) {
     return { type: 'success', text: String(status) }
   }
-  if (['pending', 'running', 'processing', 'parsing', 'indexing', 'uploading'].includes(value)) {
+  if (['pending', 'running', 'processing', 'parsing', 'indexing', 'uploading', 'configured', 'half_open'].includes(value)) {
     return { type: 'info', text: String(status) }
+  }
+  if (['quota_exhausted', 'degraded', 'blocked'].includes(value)) {
+    return { type: 'warning', text: String(status).toUpperCase() }
+  }
+  if (['auth_error'].includes(value)) {
+    return { type: 'danger', text: String(status).toUpperCase() }
   }
   if (['failed', 'fail', 'error', 'blocked', 'cancelled', 'canceled'].includes(value)) {
     return value === 'blocked' ? { type: 'warning', text: 'BLOCKED' } : { type: 'danger', text: String(status) }
   }
-  if (['local_hash', 'lexical', 'none', 'disabled', 'not_configured'].includes(value)) {
-    return { type: 'muted', text: String(status) }
+  if (['local_hash', 'lexical', 'none', 'disabled', 'not_configured', 'not verified'].includes(value)) {
+    return { type: 'muted', text: String(status).toUpperCase() }
   }
   return { ...FALLBACK, text: String(status || '未知') }
 }

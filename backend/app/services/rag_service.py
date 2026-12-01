@@ -10,7 +10,7 @@ from app.core.milvus import hybrid_search, search_dense_index, search_sparse_ind
 from app.schemas.chat import SourceOut
 from app.services.embedding import embed_query, embed_texts, embedding_profile
 from app.services.query_understanding import QueryAnalysis, analyze_query
-from app.services.rerank import lexical_rerank, rerank
+from app.services.rerank import rerank, rerank_with_status
 
 SYSTEM_PROMPT = (
     "你是电商商品知识库的智能问答助手。请严格依据下方【参考资料】回答用户问题，"
@@ -236,21 +236,23 @@ def advanced_retrieve(
     if trace["errors"]:
         warnings.append("部分检索通道失败，已使用可用通道")
 
+    rerank_error = ""
     if candidates and rerank_top_n > 0:
         texts = [item["text"] for item in candidates]
-        try:
-            ranked = rerank(analysis.normalized, texts, top_n=min(rerank_top_n, len(texts)))
-            if settings.rerank_provider.lower() == "dashscope":
-                rerank_status = "dashscope"
-            elif settings.rerank_provider.lower() == "lexical":
-                rerank_status = "lexical_configured"
-            else:
-                rerank_status = settings.rerank_provider.lower()
-        except Exception as exc:  # noqa: BLE001 external failure must degrade
-            ranked = lexical_rerank(analysis.normalized, texts)[:rerank_top_n]
-            rerank_status = "fallback_lexical"
+        outcome = rerank_with_status(
+            analysis.normalized,
+            texts,
+            top_n=min(rerank_top_n, len(texts)),
+        )
+        ranked = outcome.ranked
+        rerank_status = outcome.status
+        rerank_error = outcome.error_code
+        if outcome.degraded:
             degraded = True
-            warnings.append(f"重排降级：{type(exc).__name__}")
+            if outcome.error_code:
+                warnings.append(f"重排降级：{outcome.error_code}")
+            else:
+                warnings.append("重排使用本地词法降级（非学习式模型）")
     else:
         ranked = [(index, item["text"]) for index, item in enumerate(candidates[:rerank_top_n])]
         rerank_status = "none"
@@ -278,6 +280,7 @@ def advanced_retrieve(
             "after_diversity": len(candidates),
             "selected": len(sources),
             "rerank_status": rerank_status,
+            "rerank_error": rerank_error,
             "degraded": degraded,
             "intent": analysis.intent,
             "keywords": analysis.keywords,
