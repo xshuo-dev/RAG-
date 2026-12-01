@@ -42,7 +42,9 @@ class LLMCallStats:
     latency_ms: float = 0.0
     prompt_tokens: int = 0
     completion_tokens: int = 0
+    cached_tokens: int = 0
     total_tokens: int = 0
+    usage_reported: bool = False
     degraded: bool = False
     last_error_code: str = ""
     finished: bool = False
@@ -58,7 +60,9 @@ class LLMCallStats:
             "latency_ms": round(self.latency_ms, 3),
             "prompt_tokens": self.prompt_tokens,
             "completion_tokens": self.completion_tokens,
+            "cached_tokens": self.cached_tokens,
             "total_tokens": self.total_tokens,
+            "usage_reported": self.usage_reported,
             "degraded": self.degraded,
             "last_error_code": self.last_error_code,
             "finished": self.finished,
@@ -239,9 +243,17 @@ def _attempt_once(
                 continue
             usage = obj.get("usage")
             if isinstance(usage, dict):
+                stats.usage_reported = True
                 stats.prompt_tokens = int(usage.get("prompt_tokens", stats.prompt_tokens) or 0)
                 stats.completion_tokens = int(usage.get("completion_tokens", stats.completion_tokens) or 0)
                 stats.total_tokens = int(usage.get("total_tokens", stats.total_tokens) or 0)
+                details = usage.get("prompt_tokens_details")
+                cached = details.get("cached_tokens") if isinstance(details, dict) else None
+                if cached is None:
+                    # DeepSeek 使用 prompt_cache_hit_tokens 表示命中缓存的输入 Token。
+                    cached = usage.get("prompt_cache_hit_tokens")
+                if cached is not None:
+                    stats.cached_tokens = int(cached or 0)
             choices = obj.get("choices") or []
             if not choices:
                 # DeepSeek 在 stream_options.include_usage=true 时会追加

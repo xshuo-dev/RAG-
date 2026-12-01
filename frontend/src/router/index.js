@@ -8,10 +8,21 @@ const routes = [
     component: () => import('@/views/LoginView.vue'),
   },
   {
+    path: '/admin',
+    name: 'admin',
+    component: () => import('@/views/AdminView.vue'),
+    meta: {
+      requiresAuth: true,
+      requiresAdmin: true,
+      title: '管理中心',
+      subtitle: '用户、权限与系统治理',
+    },
+  },
+  {
     path: '/dashboard',
     name: 'dashboard',
     component: () => import('@/views/DashboardView.vue'),
-    meta: { requiresAuth: true, title: '仪表盘', subtitle: '平台整体运行概览' },
+    meta: { requiresAuth: true, requiresAdmin: true, title: '仪表盘', subtitle: '平台整体运行概览' },
   },
   {
     path: '/knowledge-bases',
@@ -65,7 +76,12 @@ const routes = [
     path: '/observability',
     name: 'observability',
     component: () => import('@/views/ObservabilityView.vue'),
-    meta: { requiresAuth: true, title: '可观测性', subtitle: '指标、追踪与审计日志' },
+    meta: {
+      requiresAuth: true,
+      requiresAdmin: true,
+      title: '可观测性',
+      subtitle: '指标、追踪与审计日志',
+    },
   },
   {
     path: '/settings',
@@ -93,7 +109,7 @@ router.beforeEach((to) => {
     return { name: 'login' }
   }
   if (to.meta.requiresAdmin && role !== 'admin') {
-    return { name: 'dashboard' }
+    return { name: role ? 'chat' : 'login' }
   }
 })
 

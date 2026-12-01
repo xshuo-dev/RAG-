@@ -20,6 +20,11 @@ from app.core.security import get_current_user
 from app.models.chat import Conversation, Message
 from app.models.user import User
 from app.observability.context import current_context
+from app.observability.llm_usage import (
+    record_generation_blocked,
+    record_generation_failure,
+    record_llm_stats,
+)
 from app.observability.metrics import metrics
 from app.observability.tracing import span
 from app.schemas.chat import AskRequest, ConversationOut, MessageOut, SourceOut
@@ -360,33 +365,31 @@ def chat(
                     yield _sse("delta", delta)
         except ProviderBlocked as exc:
             metrics.increment("llm_requests_total", {"result": "blocked"})
+            record_generation_blocked("chat")
             yield _sse_error("provider_blocked", str(exc), "BLOCKED")
             return
         except ProviderHTTPError as exc:
             # 明确区分 401（鉴权失败）/429（限流）/5xx（不可用），不伪装成普通回答。
             metrics.increment("llm_requests_total", {"result": "failure", "code": exc.message})
+            record_generation_failure("chat", exc.message)
             metrics.observe("llm_latency_seconds", llm_stats.latency_ms / 1000.0 if llm_stats.latency_ms else 0.0)
             yield _sse_error(exc.message, result_status="BLOCKED")
             return
         except ProviderStreamError as exc:
             metrics.increment("llm_requests_total", {"result": "failure", "code": exc.code})
+            record_generation_failure("chat", exc.code)
             metrics.observe("llm_latency_seconds", llm_stats.latency_ms / 1000.0 if llm_stats.latency_ms else 0.0)
             yield _sse_error("stream_interrupted", exc.message, "FAIL")
             return
         except Exception:  # noqa: BLE001 供应商错误不进入回答
             metrics.increment("llm_requests_total", {"result": "failure"})
+            record_generation_failure("chat", "llm_error")
             yield _sse_error("llm_error", "生成回答失败，请稍后重试", "FAIL")
             return
         metrics.increment("llm_requests_total", {"result": "success", "degraded": str(llm_stats.degraded).lower()})
         if llm_stats.latency_ms:
             metrics.observe("llm_latency_seconds", llm_stats.latency_ms / 1000.0)
-        if llm_stats.total_tokens:
-            metrics.increment("llm_tokens_total", {"model": llm_stats.model}, value=llm_stats.total_tokens)
-        metrics.increment(
-            "llm_cost_total",
-            {"model": llm_stats.model or "unknown", "status": llm_stats.cost_status},
-            value=llm_stats.estimated_cost or 0.0,
-        )
+        record_llm_stats(llm_stats, "chat")
         answer = "".join(parts)
         validation = validate_citations(answer, len(result.sources))
         yield _sse("citations", validation.as_dict())

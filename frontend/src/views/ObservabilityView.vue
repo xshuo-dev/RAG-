@@ -27,17 +27,90 @@ const detailLoading = ref(false)
 const counters = computed(() => metrics.value?.counters || [])
 const histograms = computed(() => metrics.value?.histograms || [])
 
+function counterValue(name, labels = {}) {
+  return counters.value
+    .filter((row) => {
+      if (row.name !== name) return false
+      return Object.entries(labels).every(([key, value]) => row.labels?.[key] === value)
+    })
+    .reduce((sum, row) => sum + row.value, 0)
+}
+
+const tokenModels = computed(() => {
+  const names = new Set()
+  for (const row of counters.value) {
+    if (
+      ['llm_tokens_total', 'llm_prompt_tokens_total', 'llm_completion_tokens_total', 'llm_cached_tokens_total', 'llm_usage_total'].includes(
+        row.name,
+      )
+    ) {
+      names.add(row.labels?.model || '未知')
+    }
+  }
+  return [...names]
+})
+
 const tokenByModel = computed(() =>
-  counters.value
-    .filter((row) => row.name === 'llm_tokens_total')
-    .map((row) => ({ model: row.labels?.model || '未知', tokens: row.value })),
+  tokenModels.value.map((model) => {
+    const reported = counterValue('llm_usage_total', { model, status: 'REPORTED' })
+    const missing = counterValue('llm_usage_total', { model, status: 'MISSING' })
+    const total = counterValue('llm_tokens_total', { model })
+    const usageKnown = reported > 0
+    const unknown = !usageKnown && missing > 0
+    return {
+      model,
+      usage: usageKnown ? 'REPORTED' : unknown ? 'UNKNOWN' : '无数据',
+      prompt: usageKnown ? counterValue('llm_prompt_tokens_total', { model }) : unknown ? 'UNKNOWN' : '无数据',
+      completion: usageKnown
+        ? counterValue('llm_completion_tokens_total', { model })
+        : unknown
+          ? 'UNKNOWN'
+          : '无数据',
+      cached: usageKnown ? counterValue('llm_cached_tokens_total', { model }) : unknown ? 'UNKNOWN' : '无数据',
+      total: usageKnown ? total : unknown ? 'UNKNOWN' : '无数据',
+    }
+  }),
 )
+
+const generationRequests = computed(() => counterValue('llm_generation_requests_total'))
+const usageReported = computed(() => counterValue('llm_usage_total', { status: 'REPORTED' }))
+const usageMissing = computed(() => counterValue('llm_usage_total', { status: 'MISSING' }))
+const tokensUnknown = computed(() => generationRequests.value > 0 && usageReported.value === 0 && usageMissing.value > 0)
+const tokenTotal = computed(() => {
+  if (!generationRequests.value) return '无数据'
+  if (tokensUnknown.value) return 'UNKNOWN'
+  return counterValue('llm_tokens_total')
+})
+const promptTotal = computed(() => {
+  if (!generationRequests.value) return '无数据'
+  if (tokensUnknown.value) return 'UNKNOWN'
+  return counterValue('llm_prompt_tokens_total')
+})
+const completionTotal = computed(() => {
+  if (!generationRequests.value) return '无数据'
+  if (tokensUnknown.value) return 'UNKNOWN'
+  return counterValue('llm_completion_tokens_total')
+})
+const cachedTotal = computed(() => {
+  if (!generationRequests.value) return '无数据'
+  if (tokensUnknown.value) return 'UNKNOWN'
+  return counterValue('llm_cached_tokens_total')
+})
 
 const costDisplay = computed(() => {
   const rows = counters.value.filter((row) => row.name === 'llm_cost_total')
   const known = rows.filter((row) => row.labels?.status === 'KNOWN')
   if (!known.length) return 'UNKNOWN'
   return known.reduce((sum, row) => sum + row.value, 0).toFixed(6)
+})
+
+const costMeta = computed(() => {
+  const row = counters.value.find((item) => item.name === 'llm_cost_total')
+  if (!row) return { source: '未记录', effective_at: '未记录' }
+  return {
+    source: row.labels?.price_source || '未配置',
+    effective_at: row.labels?.price_effective_at || '未配置',
+  }
 })
 
 const summaryCards = computed(() => {
@@ -50,14 +123,20 @@ const summaryCards = computed(() => {
   const llmFailed = find('llm_requests_total', 'result', 'failure') + find('llm_requests_total', 'result', 'blocked')
   const retrieval = histograms.value.find((row) => row.name === 'retrieval_duration_seconds')
   const agent = histograms.value.find((row) => row.name === 'agent_duration_seconds')
-  const llmTokens = find('llm_tokens_total')
   const cacheHit = find('cache_lookup_total', 'result', 'hit')
   const cacheMiss = find('cache_lookup_total', 'result', 'miss')
   const cacheRate = cacheHit + cacheMiss ? `${((cacheHit / (cacheHit + cacheMiss)) * 100).toFixed(1)}%` : '无数据'
 
   return [
+    { label: 'HTTP 请求数', value: find('http_requests_total') },
+    { label: 'Provider Probe 次数', value: find('provider_probe_total') },
+    { label: '模型生成请求数', value: generationRequests.value },
+    { label: 'Prompt Tokens', value: promptTotal.value },
+    { label: 'Completion Tokens', value: completionTotal.value },
+    { label: 'LLM Token 总数', value: tokenTotal.value },
+    { label: '缓存 Tokens', value: cachedTotal.value },
+    { label: '失败请求数', value: llmFailed },
     { label: 'LLM 请求数', value: llmTotal },
-    { label: 'LLM Token 总数', value: llmTokens },
     { label: 'LLM 错误数', value: llmFailed },
     { label: '错误率', value: llmTotal ? `${((llmFailed / llmTotal) * 100).toFixed(1)}%` : '0.0%' },
     { label: '缓存命中率', value: cacheRate },
@@ -211,13 +290,24 @@ onMounted(load)
                 <thead>
                   <tr>
                     <th>模型</th>
-                    <th>累计 Token</th>
+                    <th>Usage</th>
+                    <th>Prompt</th>
+                    <th>Completion</th>
+                    <th>Total</th>
+                    <th>缓存</th>
                   </tr>
                 </thead>
                 <tbody>
                   <tr v-for="row in tokenByModel" :key="row.model">
                     <td class="rs-mono">{{ row.model }}</td>
-                    <td>{{ row.tokens }}</td>
+                    <td>
+                      <StatusTag :status="row.usage === 'UNKNOWN' ? 'NOT VERIFIED' : row.usage === 'REPORTED' ? 'PASS' : 'CONFIGURED'" />
+                      <span class="rs-text-muted" style="margin-left: 6px">{{ row.usage }}</span>
+                    </td>
+                    <td>{{ row.prompt }}</td>
+                    <td>{{ row.completion }}</td>
+                    <td>{{ row.total }}</td>
+                    <td>{{ row.cached }}</td>
                   </tr>
                 </tbody>
               </table>
@@ -226,6 +316,9 @@ onMounted(load)
               <span>
                 成本估算：<span class="rs-text-strong">{{ costDisplay }}</span>
                 <span class="rs-text-muted">（UNKNOWN 表示未配置单价，不虚构金额）</span>
+              </span>
+              <span class="rs-text-muted">
+                价格来源：{{ costMeta.source }} · 生效时间：{{ costMeta.effective_at }}
               </span>
             </div>
           </div>

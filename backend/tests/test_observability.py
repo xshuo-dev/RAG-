@@ -135,3 +135,44 @@ def test_metrics_singleton_is_used_by_middleware():
     assert sum(item["value"] for item in after["counters"]) >= sum(
         item["value"] for item in before["counters"]
     )
+
+
+def _counter(snapshot, name, labels):
+    total = 0.0
+    for item in snapshot["counters"]:
+        if item["name"] != name:
+            continue
+        if all(item["labels"].get(key) == value for key, value in labels.items()):
+            total += item["value"]
+    return total
+
+
+def test_llm_usage_metrics_mark_missing_usage_as_unknown():
+    from app.observability.llm_usage import record_usage
+
+    record_usage(source="unit_missing", model="unit-model", usage_reported=False)
+    snapshot = metrics.snapshot()
+    assert _counter(snapshot, "llm_usage_total", {"source": "unit_missing", "status": "MISSING"}) == 1
+    assert _counter(snapshot, "llm_tokens_total", {"model": "unit-model"}) == 0
+    assert _counter(snapshot, "llm_generation_requests_total", {"source": "unit_missing", "result": "success"}) == 1
+
+
+def test_llm_usage_metrics_record_prompt_completion_and_cached_tokens():
+    from app.observability.llm_usage import record_usage
+
+    record_usage(
+        source="unit_reported",
+        model="unit-model-2",
+        prompt_tokens=100,
+        completion_tokens=20,
+        total_tokens=120,
+        cached_tokens=30,
+        usage_reported=True,
+        cost_status="UNKNOWN",
+    )
+    snapshot = metrics.snapshot()
+    assert _counter(snapshot, "llm_prompt_tokens_total", {"model": "unit-model-2"}) == 100
+    assert _counter(snapshot, "llm_completion_tokens_total", {"model": "unit-model-2"}) == 20
+    assert _counter(snapshot, "llm_cached_tokens_total", {"model": "unit-model-2"}) == 30
+    assert _counter(snapshot, "llm_tokens_total", {"model": "unit-model-2"}) == 120
+    assert _counter(snapshot, "llm_usage_total", {"source": "unit_reported", "status": "REPORTED"}) == 1

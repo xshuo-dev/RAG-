@@ -15,8 +15,13 @@ const auth = useAuthStore()
 // 业务页面导航（登录页不在此列）
 const navGroups = [
   {
+    label: '管理中心',
+    adminOnly: true,
+    items: [{ path: '/admin', label: '管理中心', icon: 'Avatar' }],
+  },
+  {
     label: '工作台',
-    items: [{ path: '/dashboard', label: '仪表盘', icon: 'DataLine' }],
+    items: [{ path: '/dashboard', label: '仪表盘', icon: 'DataLine', adminOnly: true }],
   },
   {
     label: '知识管理',
@@ -39,7 +44,7 @@ const navGroups = [
     items: [
       { path: '/evaluation', label: '评估', icon: 'Histogram' },
       { path: '/models', label: '模型管理', icon: 'Cpu' },
-      { path: '/observability', label: '可观测性', icon: 'Monitor' },
+      { path: '/observability', label: '可观测性', icon: 'Monitor', adminOnly: true },
       { path: '/settings', label: '设置', icon: 'Setting' },
     ],
   },
@@ -48,6 +53,15 @@ const navGroups = [
 const currentTitle = computed(() => route.meta?.title || 'RAG Studio')
 const currentSubtitle = computed(() => route.meta?.subtitle || '')
 const isAdmin = computed(() => auth.role === 'admin')
+const visibleGroups = computed(() =>
+  navGroups
+    .filter((group) => !group.adminOnly || isAdmin.value)
+    .map((group) => ({
+      ...group,
+      items: group.items.filter((item) => !item.adminOnly || isAdmin.value),
+    }))
+    .filter((group) => group.items.length > 0),
+)
 
 function isActive(path) {
   return route.path === path || route.path.startsWith(path + '/')
@@ -69,10 +83,10 @@ async function handleLogout() {
         <span>RAG Studio</span>
       </div>
       <nav class="rs-nav">
-        <div v-for="group in navGroups" :key="group.label" class="rs-nav__group">
+        <div v-for="group in visibleGroups" :key="group.label" class="rs-nav__group">
           {{ group.label }}
         </div>
-        <template v-for="group in navGroups" :key="group.label">
+        <template v-for="group in visibleGroups" :key="group.label">
           <router-link
             v-for="item in group.items"
             :key="item.path"

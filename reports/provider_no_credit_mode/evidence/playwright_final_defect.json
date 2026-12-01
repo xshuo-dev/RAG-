@@ -1,0 +1,783 @@
+{
+  "started_at": "2026-12-01T14:47:48.382Z",
+  "base_url": "http://localhost:18080",
+  "admin": {
+    "login_http_status": 200,
+    "after_login_url": "http://localhost:18080/admin",
+    "admin_page_loaded": 1,
+    "refresh_http_status": 200,
+    "refresh_url": "http://localhost:18080/admin",
+    "refresh_has_admin_page": true,
+    "refresh_console_errors": [],
+    "refresh_api_errors": [],
+    "logout_mode": "ui",
+    "after_logout_url": "http://localhost:18080/login",
+    "after_logout_token": null,
+    "admin_after_logout_url": "http://localhost:18080/login"
+  },
+  "pages": {
+    "dashboard": {
+      "route": "/dashboard",
+      "http_status": 200,
+      "final_url": "http://localhost:18080/dashboard",
+      "wait_text": "知识库数量",
+      "wait_text_found": true,
+      "title": "frontend",
+      "cards": 2,
+      "tables": 0,
+      "console_errors": [],
+      "api_errors": [],
+      "body_text": "RS\nRAG Studio\n管理中心\n工作台\n知识管理\n检索与问答\n评估与运维\n管理中心\n仪表盘\n知识库\n文档\nChunk 浏览器\n检索实验室\n对话\nAgent 追踪\n评估\n模型管理\n可观测性\n设置\n仪表盘\n平台整体运行概览\n管理员\nA\nadmin\n知识库数量\n3\n来自知识库接口\n文档数量\n5\n来自统计接口\n用户数量\n16\n来自统计接口\n会话数量\n8\n来自统计接口\n消息数量\n9\n来自统计接口\n缓存命中率\n0%\n语义缓存\n检索请求数\n0\n指标接口\n平均检索延迟\n无数据\n尚无检索记录\nLLM 请求数\n0\n指标接口\n错误率\n0.0%\nLLM 请求维度\n近期 Agent 追踪\n查看全部\n暂无追踪记录\n发起一次对话或 Agent 查询后，这里会显示真实追踪\n服务状态\n数据加载\npassed\n指标采集\npassed\n刷新数据\n前往对话"
+    },
+    "knowledge_bases": {
+      "route": "/knowledge-bases",
+      "http_status": 200,
+      "final_url": "http://localhost:18080/knowledge-bases",
+      "wait_text": "知识库",
+      "wait_text_found": true,
+      "title": "frontend",
+      "cards": 1,
+      "tables": 1,
+      "console_errors": [],
+      "api_errors": [],
+      "body_text": "RS\nRAG Studio\n管理中心\n工作台\n知识管理\n检索与问答\n评估与运维\n管理中心\n仪表盘\n知识库\n文档\nChunk 浏览器\n检索实验室\n对话\nAgent 追踪\n评估\n模型管理\n可观测性\n设置\n知识库\n创建与管理知识库\n管理员\nA\nadmin\n知识库列表\n搜索\n新建知识库\n名称\t标识\t文档数\t分块数\t创建时间\t操作\nVA-KB-20261130202412\tva-kb-20261130202412\t0\t0\t2026-11-30 12:24\t\n文档\n详情\n编辑\n删除\n\nKB-FLOWB-20261130190731\tkb-flowb-20261130190731\t0\t0\t2026-11-30 11:07\t\n文档\n详情\n编辑\n删除\n\nDefault Knowledge Base\tdefault\t5\t8\t2026-11-28 14:43\t\n文档\n详情\n编辑\n删除\n共 3 条\n1"
+    },
+    "documents": {
+      "route": "/documents",
+      "http_status": 200,
+      "final_url": "http://localhost:18080/documents",
+      "wait_text": "文档",
+      "wait_text_found": true,
+      "title": "frontend",
+      "cards": 1,
+      "tables": 1,
+      "console_errors": [],
+      "api_errors": [],
+      "body_text": "RS\nRAG Studio\n管理中心\n工作台\n知识管理\n检索与问答\n评估与运维\n管理中心\n仪表盘\n知识库\n文档\nChunk 浏览器\n检索实验室\n对话\nAgent 追踪\n评估\n模型管理\n可观测性\n设置\n文档\n上传、解析与索引管理\n管理员\nA\nadmin\n文档列表\n搜索\n上传文档\n文件名\t类型\t大小\t分块数\t状态\t更新时间\t操作\nok.txt\ttxt\t5 B\t1\tready\t2026-11-30 12:54\t\n状态\n重试索引\n删除\n\npasswd.txt\ttxt\t10 B\t1\tready\t2026-11-30 12:54\t\n状态\n重试索引\n删除\n\nva_doc.txt\ttxt\t112 B\t1\tready\t2026-11-30 12:24\t\n状态\n重试索引\n删除\n\nrag_audit_doc.txt\ttxt\t452 B\t4\tready\t2026-11-30 11:07\t\n状态\n重试索引\n删除\n\np9_sample.txt\ttxt\t162 B\t1\tready\t2026-11-28 15:10\t\n状态\n重试索引\n删除\n共 5 条\n1"
+    },
+    "chunks": {
+      "route": "/chunks",
+      "http_status": 200,
+      "final_url": "http://localhost:18080/chunks",
+      "wait_text": "Chunk",
+      "wait_text_found": true,
+      "title": "frontend",
+      "cards": 1,
+      "tables": 1,
+      "console_errors": [],
+      "api_errors": [],
+      "body_text": "RS\nRAG Studio\n管理中心\n工作台\n知识管理\n检索与问答\n评估与运维\n管理中心\n仪表盘\n知识库\n文档\nChunk 浏览器\n检索实验室\n对话\nAgent 追踪\n评估\n模型管理\n可观测性\n设置\nChunk 浏览器\n查看索引分块内容与元数据\n管理员\nA\nadmin\n分块列表\n全部知识库\n筛选\n序号\t分块内容\t文档 ID\t知识库\t字符数\t操作\n0\t订单系统与库存系统联动。配送依赖物流系统。客服负责售后与退换货，退换货触发库存调整。支付系统对接订单系统。\t1\t1\t53\t\n查看元数据\n\n0\tRAG Studio 联调测试文档\t2\t1\t17\t\n查看元数据\n\n1\t七天无理由退货政策说明 消费者在收到商品之日起七天内，若商品保持完好，可申请无理由退货。 特殊商品如定制类、生鲜类不适用七天无理由退货。\t2\t1\t68\t\n查看元数据\n\n2\t发票与报销说明 用户可在订单完成后申请开具电子发票，发票信息将发送至预留邮箱。\t2\t1\t39\t\n查看元数据\n\n3\t配送时效说明 标准配送通常在三至五个工作日内送达，偏远地区可能延长。\t2\t1\t34\t\n查看元数据\n\n0\tV1验收测试文档 七天无理由退货。 电子发票申请说明。 配送时效三到五个工作日。\t3\t1\t40\t\n查看元数据\n\n0\txxxxxxxxxx\t4\t1\t10\t\n查看元数据\n\n0\thello\t5\t1\t5\t\n查看元数据\n共 8 条\n1"
+    },
+    "retrieval": {
+      "route": "/retrieval",
+      "http_status": 200,
+      "final_url": "http://localhost:18080/retrieval",
+      "wait_text": "检索",
+      "wait_text_found": true,
+      "title": "frontend",
+      "cards": 2,
+      "tables": 0,
+      "console_errors": [],
+      "api_errors": [],
+      "body_text": "RS\nRAG Studio\n管理中心\n工作台\n知识管理\n检索与问答\n评估与运维\n管理中心\n仪表盘\n知识库\n文档\nChunk 浏览器\n检索实验室\n对话\nAgent 追踪\n评估\n模型管理\n可观测性\n设置\n检索实验室\n验证混合检索与重排效果\n管理员\nA\nadmin\n检索配置\n0 / 2000\n选择知识库（可选）\nTop-K\nRerank 保留数\n执行检索\n尚未执行检索\n输入问题并点击执行，查看真实检索结果"
+    },
+    "chat": {
+      "route": "/chat",
+      "http_status": 200,
+      "final_url": "http://localhost:18080/chat",
+      "wait_text": "对话",
+      "wait_text_found": true,
+      "title": "frontend",
+      "cards": 0,
+      "tables": 0,
+      "console_errors": [],
+      "api_errors": [],
+      "body_text": "RS\nRAG Studio\n管理中心\n工作台\n知识管理\n检索与问答\n评估与运维\n管理中心\n仪表盘\n知识库\n文档\nChunk 浏览器\n检索实验室\n对话\nAgent 追踪\n评估\n模型管理\n可观测性\n设置\n对话\n基于知识库的多轮问答\n管理员\nA\nadmin\nRAG 知识库问答\n知识库管理\nadmin\nadmin\n新建对话\nping\n请只回复：DashScope LLM 验证成功\n测试问题：配送和支付如何联动？\n你好\n退换货流程是怎样的\n请只回复：DashScope LLM 验证成功\n退换货流程是怎样的\n订单系统和库存系统如何联动\n电商商品知识库问答\n\n上传商品文档到知识库后，即可向它提问商品参数、价格、售后等问题\n\n发送"
+    },
+    "agent_trace": {
+      "route": "/agent-trace",
+      "http_status": 200,
+      "final_url": "http://localhost:18080/agent-trace",
+      "wait_text": "Agent",
+      "wait_text_found": true,
+      "title": "frontend",
+      "cards": 4,
+      "tables": 2,
+      "console_errors": [],
+      "api_errors": [],
+      "body_text": "RS\nRAG Studio\n管理中心\n工作台\n知识管理\n检索与问答\n评估与运维\n管理中心\n仪表盘\n知识库\n文档\nChunk 浏览器\n检索实验室\n对话\nAgent 追踪\n评估\n模型管理\n可观测性\n设置\nAgent 追踪\n查看 Agent 规划与工具调用\n管理员\nA\nadmin\n追踪列表\n刷新\n追踪 ID\t状态\ndc6aae41e203…\tunknown\nbcb5780c776c…\tunknown\nf0102e0c08d8…\tunknown\n9238225544e3…\tunknown\n6f08670c486a…\tunknown\n05105ff73c53…\tunknown\n438aaea06628…\tunknown\nf8a321a6d569…\tunknown\n171dc63edde2…\tunknown\nc519f44b144d…\tunknown\nad4f18d73025…\tunknown\nd7cc44677666…\tunknown\nebdb16677786…\tunknown\n31093a4e27e9…\tunknown\na186c0200521…\tunknown\nf7927601d06d…\tunknown\n01014350e2cd…\tunknown\nf4648df674a6…\tunknown\n96b1850a26a3…\tunknown\nd11558eab840…\tunknown\nb39b459c1cfd…\tunknown\n3a32e78ed020…\tunknown\n43436ae2ebec…\tunknown\n56b5728ce4f4…\tunknown\n45d8445d9479…\tunknown\ndf70beb12286…\tunknown\n80e0a9342b13…\tunknown\nc67de3025ec9…\tunknown\n4b09c1f245d7…\tunknown\n2b33b1772c55…\tunknown\n28a40f9ec13c…\tunknown\n283807935e22…\tunknown\n667157f6909f…\tunknown\nb759fa5d29b3…\tunknown\nc48efcd4b987…\tunknown\ne057eb96b493…\tunknown\n1d2739ef48b5…\tunknown\neeb77250ff8f…\tunknown\n58d2bd3188e4…\tunknown\nedec7421f8ca…\tunknown\n21ee298c533b…\tunknown\n69db43f8ee7b…\tunknown\nf0659bdad5d5…\tunknown\n5ba14b5d5c39…\tunknown\nc8d0deadcce0…\tunknown\n90cfd531e98e…\tunknown\n423441bc87a7…\tunknown\n57d3a1c6e266…\tunknown\n830cee9dfe0d…\tunknown\n8e72db46878a…\tunknown\n追踪详情\npassed\n追踪 ID\ndc6aae41e203dcfcf6c8eaf848d8ba21\n请求 ID\nreq_235b0d5f7da0bb6a\n总耗时\n3.721 ms\n步骤数\n1\n开始：2026/12/1 22:48:02\n步骤明细\n步骤\t耗时\t状态\t属性\nhttp.request\t3.721 ms\tpassed\t{\"method\":\"GET\",\"path\":\"/api/traces\",\"client_ip\":\"172.24.0.3\",\"status_code\":200,\"route\":\"/api/traces\"}\n追踪属性\n{}"
+    },
+    "evaluation": {
+      "route": "/evaluation",
+      "http_status": 200,
+      "final_url": "http://localhost:18080/evaluation",
+      "wait_text": "评估",
+      "wait_text_found": true,
+      "title": "frontend",
+      "cards": 3,
+      "tables": 2,
+      "console_errors": [],
+      "api_errors": [],
+      "body_text": "RS\nRAG Studio\n管理中心\n工作台\n知识管理\n检索与问答\n评估与运维\n管理中心\n仪表盘\n知识库\n文档\nChunk 浏览器\n检索实验室\n对话\nAgent 追踪\n评估\n模型管理\n可观测性\n设置\n评估\n数据集、任务与指标\n管理员\nA\nadmin\n评估数据集\n新建数据集\n名称\t描述\t样本数\t创建时间\t操作\nVA-DS-20261130202531\tV1验收评估集\t2\t2026-11-30 12:25\t\n样本\n运行评估\n编辑\n删除\n\nEV-DS-20261130192239\t联调评估集\t2\t2026-11-30 11:22\t\n样本\n运行评估\n编辑\n删除\n共 2 条\n1\n评估任务\n名称\t数据集\t状态\t进度\t操作\nVA-TASK\t2\tcompleted\t2 / 2\t\n结果\n删除\n\nEV-TASK\t1\tcompleted\t2 / 2\t\n结果\n删除\n指标目录\n本地确定性指标（无需 LLM）\nhit_rate_at_k\nmrr_at_k\nndcg_at_k\ncontext_precision_at_k\ncontext_recall\n需 LLM Judge 指标\nBLOCKED\nfaithfulness\nanswer_relevancy\ncitation_accuracy"
+    },
+    "models": {
+      "route": "/models",
+      "http_status": 200,
+      "final_url": "http://localhost:18080/models",
+      "wait_text": "Provider 状态",
+      "wait_text_found": true,
+      "title": "frontend",
+      "cards": 4,
+      "tables": 3,
+      "console_errors": [],
+      "api_errors": [],
+      "body_text": "RS\nRAG Studio\n管理中心\n工作台\n知识管理\n检索与问答\n评估与运维\n管理中心\n仪表盘\n知识库\n文档\nChunk 浏览器\n检索实验室\n对话\nAgent 追踪\n评估\n模型管理\n可观测性\n设置\n模型管理\nProvider 与模型配置状态\n管理员\nA\nadmin\nProvider 状态\n密钥仅显示配置状态，不展示明文\n类型\tProvider\t当前模型\t已配置\t配置状态\t最近 Probe\t检查时间\tHTTP\t延迟\t错误分类\t说明\t操作\nLLM\tdeepseek\tdeepseek-chat\t\n已配置\n\tCONFIGURED\tQUOTA_EXHAUSTED\t2026-12-01 14:45:24\t402\t589.263 ms\tquota\t账户额度或余额不足，请检查账户额度与计费。\t\n连接测试\n\nEmbedding\tlocal_hash\tlocal_hash\t\n未配置\n\tDEGRADED\n降级\n\t未检测\t—\t—\t—\t—\t本地确定性哈希嵌入（模拟能力，非语义模型）\t\n连接测试\n\nRerank\tdashscope\tgte-rerank-v2\t\n未配置\n\tBLOCKED\t未检测\t—\t—\t—\t—\tDASHSCOPE_API_KEY 未配置\t\n连接测试\n重置熔断\n\nOCR\tdashscope\tqwen-vl-plus\t\n未配置\n\tBLOCKED\t未检测\t—\t—\t—\t—\tDASHSCOPE_API_KEY 未配置\t\n连接测试\n\nJudge\tdashscope\tqwen-plus\t\n未配置\n\tNOT VERIFIED\t未检测\t—\t—\t—\t—\tDASHSCOPE_API_KEY 未配置，Judge 指标 NOT VERIFIED\t\n连接测试\nRerank 熔断状态\n冷却期内检索直接 lexical 降级，不重复请求外部服务\n状态：closed\n失败次数：0 / 3\nProbe 历史记录\n能力\n状态\n筛选\n时间\t能力\tProvider\t模型\t状态\tHTTP\t延迟\t错误\t说明\n2026-12-01 14:45:24\tLLM\tdeepseek\tdeepseek-chat\tQUOTA_EXHAUSTED\t402\t589.263 ms\tquota\t账户额度或余额不足，请检查账户额度与计费。\n模型目录\nLLM\nEmbedding\nRerank\nOCR\nJudge\n模型\tProvider\t凭据\t状态\t最近 Probe\t检查时间\t需重检\t当前启用\t能力\nqwen-plus\tdashscope\t\n未配置\n\tBLOCKED\t未检测\t—\t\n需要\n\t—\tstreamingmulti_turnfunction_callingjson_mode\nqwen-turbo\tdashscope\t\n未配置\n\tBLOCKED\t未检测\t—\t\n需要\n\t—\tstreamingmulti_turnfunction_callingjson_mode\nqwen-max\tdashscope\t\n未配置\n\tBLOCKED\t未检测\t—\t\n需要\n\t—\tstreamingmulti_turnfunction_callingjson_mode\nqwen-long\tdashscope\t\n未配置\n\tBLOCKED\t未检测\t—\t\n需要\n\t—\tstreamingmulti_turnfunction_callingjson_mode\nqwen3-max\tdashscope\t\n未配置\n\tBLOCKED\t未检测\t—\t\n需要\n\t—\tstreamingmulti_turnfunction_callingjson_mode\ndeepseek-chat\tdeepseek\t\n已配置\n\tQUOTA_EXHAUSTED\tQUOTA_EXHAUSTED\t2026-12-01 14:45:24\t—\t\n当前\n\tstreamingmulti_turnfunction_callingjson_mode\ndeepseek-reasoner\tdeepseek\t\n已配置\n\tCONFIGURED\t未检测\t—\t\n需要\n\t—\tstreamingmulti_turnfunction_callingjson_mode\n当前启用模型：deepseek-chat\n凭据安全说明\n\n模型接口仅返回是否已配置与脱敏状态，API Key 等敏感信息不通过前端读取，也不写入日志与版本库。"
+    },
+    "observability": {
+      "route": "/observability",
+      "http_status": 200,
+      "final_url": "http://localhost:18080/observability",
+      "wait_text": "可观测性",
+      "wait_text_found": true,
+      "title": "frontend",
+      "cards": 6,
+      "tables": 6,
+      "console_errors": [],
+      "api_errors": [],
+      "body_text": "RS\nRAG Studio\n管理中心\n工作台\n知识管理\n检索与问答\n评估与运维\n管理中心\n仪表盘\n知识库\n文档\nChunk 浏览器\n检索实验室\n对话\nAgent 追踪\n评估\n模型管理\n可观测性\n设置\n可观测性\n指标、追踪与审计日志\n管理员\nA\nadmin\nHTTP 请求数\n140\nProvider Probe 次数\n1\n模型生成请求数\n0\nPrompt Tokens\n无数据\nCompletion Tokens\n无数据\nLLM Token 总数\n无数据\n缓存 Tokens\n无数据\n失败请求数\n0\nLLM 请求数\n0\nLLM 错误数\n0\n错误率\n0.0%\n缓存命中率\n无数据\n成本估算\nUNKNOWN\n检索请求数\n0\n检索平均延迟\n无数据\nAgent 请求数\n0\nAgent 平均延迟\n无数据\n文档上传数\n0\n追踪记录数\n20\n审计事件数\n152\n计数器指标\n指标\t标签\t数值\nauth_logins_total\t{\"result\":\"success\"}\t4\nauth_registrations_total\t{\"result\":\"success\"}\t1\nhttp_requests_total\t{\"method\":\"GET\",\"route\":\"/api/audit/events\",\"status\":\"200\"}\t8\nhttp_requests_total\t{\"method\":\"GET\",\"route\":\"/api/auth/me\",\"status\":\"200\"}\t7\nhttp_requests_total\t{\"method\":\"GET\",\"route\":\"/api/auth/users\",\"status\":\"200\"}\t6\nhttp_requests_total\t{\"method\":\"GET\",\"route\":\"/api/auth/users\",\"status\":\"403\"}\t1\nhttp_requests_total\t{\"method\":\"GET\",\"route\":\"/api/backups\",\"status\":\"200\"}\t1\nhttp_requests_total\t{\"method\":\"GET\",\"route\":\"/api/chunks\",\"status\":\"200\"}\t2\nhttp_requests_total\t{\"method\":\"GET\",\"route\":\"/api/conversations\",\"status\":\"200\"}\t3\nhttp_requests_total\t{\"method\":\"GET\",\"route\":\"/api/documents\",\"status\":\"200\"}\t2\nhttp_requests_total\t{\"method\":\"GET\",\"route\":\"/api/evaluation/datasets\",\"status\":\"200\"}\t2\nhttp_requests_total\t{\"method\":\"GET\",\"route\":\"/api/evaluation/metrics/catalog\",\"status\":\"200\"}\t2\nhttp_requests_total\t{\"method\":\"GET\",\"route\":\"/api/evaluation/tasks\",\"status\":\"200\"}\t2\nhttp_requests_total\t{\"method\":\"GET\",\"route\":\"/api/health\",\"status\":\"200\"}\t18\nhttp_requests_total\t{\"method\":\"GET\",\"route\":\"/api/knowledge-bases\",\"status\":\"200\"}\t9\nhttp_requests_total\t{\"method\":\"GET\",\"route\":\"/api/metrics\",\"status\":\"200\"}\t11\nhttp_requests_total\t{\"method\":\"GET\",\"route\":\"/api/metrics\",\"status\":\"403\"}\t1\nhttp_requests_total\t{\"method\":\"GET\",\"route\":\"/api/models/catalog\",\"status\":\"200\"}\t7\nhttp_requests_total\t{\"method\":\"GET\",\"route\":\"/api/models/providers\",\"status\":\"200\"}\t8\nhttp_requests_total\t{\"method\":\"GET\",\"route\":\"/api/models/providers/probes\",\"status\":\"200\"}\t7\nhttp_requests_total\t{\"method\":\"GET\",\"route\":\"/api/models/providers/probes/latest\",\"status\":\"200\"}\t8\nhttp_requests_total\t{\"method\":\"GET\",\"route\":\"/api/models/providers/rerank/circuit\",\"status\":\"200\"}\t6\nhttp_requests_total\t{\"method\":\"GET\",\"route\":\"/api/settings\",\"status\":\"200\"}\t1\nhttp_requests_total\t{\"method\":\"GET\",\"route\":\"/api/settings/security\",\"status\":\"200\"}\t1\nhttp_requests_total\t{\"method\":\"GET\",\"route\":\"/api/settings/server\",\"status\":\"200\"}\t1\nhttp_requests_total\t{\"method\":\"GET\",\"route\":\"/api/settings/user\",\"status\":\"200\"}\t1\nhttp_requests_total\t{\"method\":\"GET\",\"route\":\"/api/stats\",\"status\":\"200\"}\t8\nhttp_requests_total\t{\"method\":\"GET\",\"route\":\"/api/stats\",\"status\":\"403\"}\t1\nhttp_requests_total\t{\"method\":\"GET\",\"route\":\"/api/traces\",\"status\":\"200\"}\t6\nhttp_requests_total\t{\"method\":\"GET\",\"route\":\"/api/traces\",\"status\":\"403\"}\t1\nhttp_requests_total\t{\"method\":\"GET\",\"route\":\"/api/traces/{trace_id}\",\"status\":\"200\"}\t2\nhttp_requests_total\t{\"method\":\"POST\",\"route\":\"/api/auth/login\",\"status\":\"200\"}\t4\nhttp_requests_total\t{\"method\":\"POST\",\"route\":\"/api/auth/register\",\"status\":\"201\"}\t1\nhttp_requests_total\t{\"method\":\"POST\",\"route\":\"/api/models/providers/probe\",\"status\":\"200\"}\t1\nhttp_requests_total\t{\"method\":\"POST\",\"route\":\"/api/models/providers/rerank/reset\",\"status\":\"200\"}\t1\nprovider_probe_total\t{\"provider_type\":\"llm\",\"state\":\"QUOTA_EXHAUSTED\"}\t1\n直方图指标\n指标\t样本数\t总耗时\t平均\nhttp_request_duration_seconds\t8\t0.174968 s\t0.0219 s\nhttp_request_duration_seconds\t7\t0.02573 s\t0.0037 s\nhttp_request_duration_seconds\t7\t0.13565 s\t0.0194 s\nhttp_request_duration_seconds\t1\t0.028544 s\t0.0285 s\nhttp_request_duration_seconds\t2\t0.069462 s\t0.0347 s\nhttp_request_duration_seconds\t3\t0.088592 s\t0.0295 s\nhttp_request_duration_seconds\t2\t0.017946 s\t0.0090 s\nhttp_request_duration_seconds\t2\t0.032865 s\t0.0164 s\nhttp_request_duration_seconds\t2\t0.0068 s\t0.0034 s\nhttp_request_duration_seconds\t2\t0.029567 s\t0.0148 s\nhttp_request_duration_seconds\t18\t0.061103 s\t0.0034 s\nhttp_request_duration_seconds\t9\t0.110162 s\t0.0122 s\nhttp_request_duration_seconds\t12\t0.154314"
+    },
+    "settings": {
+      "route": "/settings",
+      "http_status": 200,
+      "final_url": "http://localhost:18080/settings",
+      "wait_text": "设置",
+      "wait_text_found": true,
+      "title": "frontend",
+      "cards": 8,
+      "tables": 6,
+      "console_errors": [],
+      "api_errors": [],
+      "body_text": "RS\nRAG Studio\n管理中心\n工作台\n知识管理\n检索与问答\n评估与运维\n管理中心\n仪表盘\n知识库\n文档\nChunk 浏览器\n检索实验室\n对话\nAgent 追踪\n评估\n模型管理\n可观测性\n设置\n设置\n检索参数、分块配置与备份管理\n管理员\nA\nadmin\n系统信息\n运行环境与存储位置\n应用RAG Studio\n版本2.0.0\n环境production\n监听0.0.0.0:8000\n日志级别INFO\n向量集合rag_chunks_v2\nSQLite/app/data/app.db\nMilvus 目录/app/data/milvus.db\n上传目录/app/data/uploads\n备份目录/app/data/backups\n上传上限20.0 MB\n允许扩展名bmp, docx, htm, html, jpeg, jpg, md, pdf, png, txt, webp\n安全状态\n仅展示配置状态，不展示密钥明文\nJWT 密钥PASS\nJWT 密钥强度PASS\nJWT 有效期720 分钟\n管理员账号admin\n自动引导管理员PASS\nCORS 来源数1\nDashScope 凭据BLOCKED\n敏感环境变量可写PASS\n安全说明\n\n服务端敏感环境变量不可通过接口修改，也不返回明文。\n\n检索参数\n混合检索、重排与召回相关参数，多数即时生效。\n恢复默认\n保存\n参数键\t说明\t当前值\t默认值\t来源\t生效方式\nretrieve_top_k\t召回条数\t\n\t12\tPASSserver\t\n即时生效\n\nrerank_top_n\t重排后保留条数\t\n\t6\tPASSserver\t\n即时生效\n\ndense_weight\t稠密检索权重\t\n\t1\tPASSserver\t\n即时生效\n\nsparse_weight\t稀疏检索权重\t\n\t1\tPASSserver\t\n即时生效\n\nrrf_k\tRRF 平滑常数\t\n\t60\tPASSserver\t\n即时生效\n\nmax_context_chars\t上下文最大字符数\t\n\t8000\tPASSserver\t\n即时生效\n\ncache_ttl_seconds\t语义缓存有效期（秒）\t\n\t86400\tPASSserver\t\n即时生效\n\ncache_threshold\t语义缓存命中阈值\t\n\t0.92\tPASSserver\t\n即时生效\n分块配置\n分块策略与大小，变更后需重新索引才能对新文档生效。\n恢复默认\n保存\n参数键\t说明\t当前值\t默认值\t来源\t生效方式\nchunk_size\t分块字符数\t\n\t500\tPASSserver\t\n即时生效\n\nchunk_overlap\t分块重叠字符数\t\n\t50\tPASSserver\t\n即时生效\n\nmin_chunk_chars\t最小块长度\t\n\t20\tPASSserver\t\n即时生效\n\nembedding_batch_size\t嵌入批大小\t\n\t16\tPASSserver\t\n即时生效\n模型配置\n模型相关默认参数，密钥请在环境变量中配置，不在此处展示。\n恢复默认\n保存\n参数键\t说明\t当前值\t默认值\t来源\t生效方式\nllm_model\tLLM 模型名称\t\n\tqwen-plus\tPASSserver\t\n即时生效\n\nembedding_model\t嵌入模型名称\t\n\ttext-embedding-v4\tPASSserver\t\n即时生效\n\nrerank_model\t重排模型名称\t\n\tgte-rerank-v2\tPASSserver\t\n即时生效\n\nllm_timeout_seconds\tLLM 超时（秒）\t\n\t120\tPASSserver\t\n即时生效\n\nembedding_timeout_seconds\t嵌入超时（秒）\t\n\t120\tPASSserver\t\n即时生效\n\nrerank_timeout_seconds\t重排超时（秒）\t\n\t60\tPASSserver\t\n即时生效\n\nagent_max_steps\tAgent 最大步数\t\n\t4\tPASSserver\t\n即时生效\n\nagent_max_tool_calls\tAgent 最大工具调用数\t\n\t8\tPASSserver\t\n即时生效\n\nagent_timeout_seconds\tAgent 超时（秒）\t\n\t90\tPASSserver\t\n即时生效\nGraph RAG\n图谱抽取与社区摘要参数，Graph RAG 为可选模块。\n恢复默认\n保存\n参数键\t说明\t当前值\t默认值\t来源\t生效方式\ngraph_enabled\t是否启用 Graph RAG\t\n\ttrue\tPASSserver\t\n即时生效\n\ngraph_max_hops\t图谱最大跳数\t\n\t2\tPASSserver\t\n即时生效\n\ngraph_max_candidates\t图谱候选上限\t\n\t20\tPASSserver\t\n即时生效\n个人设置\n恢复默认\n保存\n参数键\t说明\t当前值\t默认值\ntheme\t界面主题\t\n\tlight\ndefault_top_k\t默认召回条数\t\n\t12\npage_size\t默认分页大小\t\n\t20\n备份管理\n新建备份\nID\t名称\t状态\t大小\t校验\t包含组件\t创建时间\t操作\n2\tVA-BK-20261130202932\tverified\t1.4 MB\t\n已校验\n\tsqlitemilvusuploadsconfig_template\t2026-11-30 12:29\t\n校验\n预检\n下载\n恢复\n删除\n\n1\tBK-AUDIT-20261130192432\tverified\t625.5 KB\t\n已校验\n\tsqlitemilvusuploadsconfig_template\t2026-11-30 11:24\t\n校验\n预检\n下载\n恢复\n删除"
+    },
+    "admin": {
+      "route": "/admin",
+      "http_status": 200,
+      "final_url": "http://localhost:18080/admin",
+      "wait_text": "管理员专属页面",
+      "wait_text_found": true,
+      "title": "frontend",
+      "cards": 3,
+      "tables": 2,
+      "console_errors": [],
+      "api_errors": [],
+      "body_text": "RS\nRAG Studio\n管理中心\n工作台\n知识管理\n检索与问答\n评估与运维\n管理中心\n仪表盘\n知识库\n文档\nChunk 浏览器\n检索实验室\n对话\nAgent 追踪\n评估\n模型管理\n可观测性\n设置\n管理中心\n用户、权限与系统治理\n管理员\nA\nadmin\n管理员专属页面\n\n本页数据来自需要管理员权限的后端接口；普通用户即使手动输入 /admin 也会被重定向，直接调用接口将返回 403。\n\n注册用户\n16\n来自统计接口\n管理员\n1\n来自用户接口\n普通用户\n15\n来自用户接口\n知识库文档\n5\n来自统计接口\n会话总数\n8\n来自统计接口\n消息总数\n9\n来自统计接口\nHTTP 请求数\n150\n指标接口\n审计事件数\n20\n审计接口\n用户与角色\n仅展示用户名与角色，不返回密码哈希\nID\t用户名\t角色\t注册时间\n1\tadmin\t\nadmin\n\t2026-11-28 14:43\n2\tloadtest_p10_01\t\nuser\n\t2026-11-28 15:25\n3\tloadtest_p10_02\t\nuser\n\t2026-11-28 15:25\n4\tloadtest_p10_03\t\nuser\n\t2026-11-28 15:25\n5\tloadtest_p10_04\t\nuser\n\t2026-11-28 15:25\n6\tloadtest_p10_05\t\nuser\n\t2026-11-28 15:25\n7\tloadtest_p10_06\t\nuser\n\t2026-11-28 15:25\n8\tloadtest_p10_07\t\nuser\n\t2026-11-28 15:25\n9\tloadtest_p10_08\t\nuser\n\t2026-11-28 15:25\n10\tloadtest_p10_09\t\nuser\n\t2026-11-28 15:25\n11\tloadtest_p10_10\t\nuser\n\t2026-11-28 15:25\n12\taudit_test_d61f76\t\nuser\n\t2026-11-30 05:23\n13\taudit_20261130184550\t\nuser\n\t2026-11-30 10:45\n14\tva_iso_20261130205255\t\nuser\n\t2026-11-30 12:52\n15\tva_iso_check\t\nuser\n\t2026-11-30 12:53\n16\tqa_perm_1796136331955\t\nuser\n\t2026-12-01 14:45\n管理入口\n知识库管理\n文档与索引\n模型与 Provider\n可观测性\n系统设置\n所有写操作仍由后端按角色校验；隐藏按钮不能替代服务端权限验证。\n最近审计事件\n刷新\n时间\t动作\t资源\t结果\t来源 IP\n2026-12-01 14:47:51\tauth.login\tuser / 1\tsuccess\t172.24.0.3\n2026-12-01 14:45:32\tauth.login\tuser / 16\tsuccess\t172.24.0.3\n2026-12-01 14:45:32\tauth.register\tuser / 16\tsuccess\t172.24.0.3\n2026-12-01 14:45:27\tmodels.provider.rerank.circuit_reset\tprovider / rerank\tsuccess\t172.24.0.3\n2026-12-01 14:45:24\tmodels.provider.probe.llm\tprovider / llm\tsuccess\t172.24.0.3\n2026-12-01 14:45:03\tauth.login\tuser / 1\tsuccess\t172.24.0.3\n2026-12-01 14:43:24\tauth.login\tuser / 1\tsuccess\t172.24.0.1\n2026-12-01 14:20:54\tmodels.provider.rerank.circuit_reset\tprovider / rerank\tsuccess\t172.24.0.2\n2026-12-01 14:20:51\tmodels.provider.probe.llm\tprovider / llm\tsuccess\t172.24.0.2\n2026-12-01 14:20:48\tauth.login\tuser / 1\tsuccess\t172.24.0.2\n2026-12-01 14:16:45\tmodels.provider.probe.llm\tprovider / llm\tsuccess\t172.24.0.2\n2026-12-01 14:16:42\tauth.login\tuser / 1\tsuccess\t172.24.0.2\n2026-12-01 14:15:32\tauth.login\tuser / 1\tsuccess\t127.0.0.1\n2026-12-01 14:12:41\tauth.login\tuser /\tfailure\t172.24.0.1\n2026-12-01 05:46:00\tauth.login\tuser / 1\tsuccess\t172.24.0.2\n2026-12-01 05:15:31\tknowledge_base.delete\tknowledge_base / 4\tsuccess\t172.24.0.1\n2026-12-01 05:15:30\tauth.login\tuser / 1\tsuccess\t172.24.0.1\n2026-12-01 05:15:12\tauth.login\tuser / 1\tsuccess\t172.24.0.1\n2026-12-01 05:14:51\tknowledge_base.create\tknowledge_base / 4\tsuccess\t172.24.0.1\n2026-12-01 05:14:51\tauth.login\tuser / 1\tsuccess\t172.24.0.1"
+    }
+  },
+  "models": {
+    "probe_http_status": 200,
+    "probe_response": {
+      "status": "QUOTA_EXHAUSTED",
+      "provider_type": "llm",
+      "state": "QUOTA_EXHAUSTED",
+      "configured": true,
+      "detail": "账户额度或余额不足，请检查账户额度与计费。",
+      "latency_ms": 595.496,
+      "error_code": "provider_quota",
+      "error_category": "quota",
+      "degraded": false,
+      "degradation_note": "",
+      "last_verified": "",
+      "probe": {
+        "id": 2,
+        "provider_type": "llm",
+        "provider": "deepseek",
+        "model": "deepseek-chat",
+        "endpoint": "https://api.deepseek.com",
+        "state": "QUOTA_EXHAUSTED",
+        "configured": true,
+        "degraded": false,
+        "error_code": "provider_quota",
+        "error_category": "quota",
+        "latency_ms": 595.496,
+        "response_status": 402,
+        "safe_message": "账户额度或余额不足，请检查账户额度与计费。",
+        "request_id": "req_5dd275ef6fadc68c",
+        "checked_at": "2026-12-01 14:48:12",
+        "stale": false
+      }
+    },
+    "toast": [
+      "LLM 账户额度不足，真实调用不可用（QUOTA_EXHAUSTED）"
+    ],
+    "reload_http_status": 200,
+    "history_card_present": true,
+    "history_contains_llm": true,
+    "history_contains_state": true,
+    "body_after_reload": "RS\nRAG Studio\n管理中心\n工作台\n知识管理\n检索与问答\n评估与运维\n管理中心\n仪表盘\n知识库\n文档\nChunk 浏览器\n检索实验室\n对话\nAgent 追踪\n评估\n模型管理\n可观测性\n设置\n模型管理\nProvider 与模型配置状态\n管理员\nA\nadmin\nProvider 状态\n密钥仅显示配置状态，不展示明文\n类型\tProvider\t当前模型\t已配置\t配置状态\t最近 Probe\t检查时间\tHTTP\t延迟\t错误分类\t说明\t操作\nLLM\tdeepseek\tdeepseek-chat\t\n已配置\n\tCONFIGURED\tQUOTA_EXHAUSTED\t2026-12-01 14:48:12\t402\t595.496 ms\tquota\t账户额度或余额不足，请检查账户额度与计费。\t\n连接测试\n\nEmbedding\tlocal_hash\tlocal_hash\t\n未配置\n\tDEGRADED\n降级\n\t未检测\t—\t—\t—\t—\t本地确定性哈希嵌入（模拟能力，非语义模型）\t\n连接测试\n\nRerank\tdashscope\tgte-rerank-v2\t\n未配置\n\tBLOCKED\t未检测\t—\t—\t—\t—\tDASHSCOPE_API_KEY 未配置\t\n连接测试\n重置熔断\n\nOCR\tdashscope\tqwen-vl-plus\t\n未配置\n\tBLOCKED\t未检测\t—\t—\t—\t—\tDASHSCOPE_API_KEY 未配置\t\n连接测试\n\nJudge\tdashscope\tqwen-plus\t\n未配置\n\tNOT VERIFIED\t未检测\t—\t—\t—\t—\tDASHSCOPE_API_KEY 未配置，Judge 指标 NOT VERIFIED\t\n连接测试\nRerank 熔断状态\n冷却期内检索直接 lexical 降级，不重复请求外部服务\n状态：closed\n失败次数：0 / 3\nProbe 历史记录\n能力\n状态\n筛选\n时间\t能力\tProvider\t模型\t状态\tHTTP\t延迟\t错误\t说明\n2026-12-01 14:48:12\tLLM\tdeepseek\tdeepseek-chat\tQUOTA_EXHAUSTED\t402\t595.496 ms\tquota\t账户额度或余额不足，请检查账户额度与计费。\n2026-12-01 14:45:24\tLLM\tdeepseek\tdeepseek-chat\tQUOTA_EXHAUSTED\t402\t589.263 ms\tquota\t账户额度或余额不足，请检查账户额度与计费。\n模型目录\nLLM\nEmbedding\nRerank\nOCR\nJudge\n模型\tProvider\t凭据\t状态\t最近 Probe\t检查时间\t需重检\t当前启用\t能力\nqwen-plus\tdashscope\t\n未配置\n\tBLOCKED\t未检测\t—\t\n需要\n\t—\tstreamingmulti_turnfunction_callingjson_mode\nqwen-turbo\tdashscope\t\n未配置\n\tBLOCKED\t未检测\t—\t\n需要\n\t—\tstreamingmulti_turnfunction_callingjson_mode\nqwen-max\tdashscope\t\n未配置\n\tBLOCKED\t未检测\t—\t\n需要\n\t—\tstreamingmulti_turnfunction_callingjson_mode\nqwen-long\tdashscope\t\n未配置\n\tBLOCKED\t未检测\t—\t\n需要\n\t—\tstreamingmulti_turnfunction_callingjson_mode\nqwen3-max\tdashscope\t\n未配置\n\tBLOCKED\t未检测\t—\t\n需要\n\t—\tstreamingmulti_turnfunction_callingjson_mode\ndeepseek-chat\tdeepseek\t\n已配置\n\tQUOTA_EXHAUSTED\tQUOTA_EXHAUSTED\t2026-12-01 14:48:12\t—\t\n当前\n\tstreamingmulti_turnfunction_callingjson_mode\ndeepseek-reasoner\tdeepseek\t\n已配置\n\tCONFIGURED\t未检测\t—\t\n需要\n\t—\tstreamingmulti_turnfunction_callingjson_mode\n当前启用模型：deepseek-chat\n凭据安全说明\n\n模型接口仅返回是否已配置与脱敏状态，API Key 等敏感信息不通过前端读取，也不写入日志与版本库。",
+    "latest_api": {
+      "status": 200,
+      "body": {
+        "total": 1,
+        "items": [
+          {
+            "id": 2,
+            "provider_type": "llm",
+            "provider": "deepseek",
+            "model": "deepseek-chat",
+            "endpoint": "https://api.deepseek.com",
+            "state": "QUOTA_EXHAUSTED",
+            "configured": true,
+            "degraded": false,
+            "error_code": "provider_quota",
+            "error_category": "quota",
+            "latency_ms": 595.496,
+            "response_status": 402,
+            "safe_message": "账户额度或余额不足，请检查账户额度与计费。",
+            "request_id": "req_5dd275ef6fadc68c",
+            "checked_at": "2026-12-01 14:48:12",
+            "stale": false
+          }
+        ]
+      }
+    },
+    "rerank_reset_http_status": 200,
+    "rerank_reset_response": {
+      "state": "closed",
+      "failures": 0,
+      "failure_threshold": 3,
+      "cooldown_seconds": 60,
+      "remaining_seconds": 0,
+      "opened_at_text": "",
+      "error_code": "",
+      "degraded": false
+    }
+  },
+  "observability": {
+    "stats": [
+      "HTTP 请求数\n181",
+      "Provider Probe 次数\n2",
+      "模型生成请求数\n0",
+      "Prompt Tokens\n无数据",
+      "Completion Tokens\n无数据",
+      "LLM Token 总数\n无数据",
+      "缓存 Tokens\n无数据",
+      "失败请求数\n0",
+      "LLM 请求数\n0",
+      "LLM 错误数\n0",
+      "错误率\n0.0%",
+      "缓存命中率\n无数据",
+      "成本估算\nUNKNOWN",
+      "检索请求数\n0",
+      "检索平均延迟\n无数据",
+      "Agent 请求数\n0",
+      "Agent 平均延迟\n无数据",
+      "文档上传数\n0",
+      "追踪记录数\n20",
+      "审计事件数\n154"
+    ],
+    "body_text": "RS\nRAG Studio\n管理中心\n工作台\n知识管理\n检索与问答\n评估与运维\n管理中心\n仪表盘\n知识库\n文档\nChunk 浏览器\n检索实验室\n对话\nAgent 追踪\n评估\n模型管理\n可观测性\n设置\n可观测性\n指标、追踪与审计日志\n管理员\nA\nadmin\nHTTP 请求数\n181\nProvider Probe 次数\n2\n模型生成请求数\n0\nPrompt Tokens\n无数据\nCompletion Tokens\n无数据\nLLM Token 总数\n无数据\n缓存 Tokens\n无数据\n失败请求数\n0\nLLM 请求数\n0\nLLM 错误数\n0\n错误率\n0.0%\n缓存命中率\n无数据\n成本估算\nUNKNOWN\n检索请求数\n0\n检索平均延迟\n无数据\nAgent 请求数\n0\nAgent 平均延迟\n无数据\n文档上传数\n0\n追踪记录数\n20\n审计事件数\n154\n计数器指标\n指标\t标签\t数值\nauth_logins_total\t{\"result\":\"success\"}\t4\nauth_registrations_total\t{\"result\":\"success\"}\t1\nhttp_requests_total\t{\"method\":\"GET\",\"route\":\"/api/audit/events\",\"status\":\"200\"}\t10\nhttp_requests_total\t{\"method\":\"GET\",\"route\":\"/api/auth/me\",\"status\":\"200\"}\t8\nhttp_requests_total\t{\"method\":\"GET\",\"route\":\"/api/auth/users\",\"status\":\"200\"}\t7\nhttp_requests_total\t{\"method\":\"GET\",\"route\":\"/api/auth/users\",\"status\":\"403\"}\t1\nhttp_requests_total\t{\"method\":\"GET\",\"route\":\"/api/backups\",\"status\":\"200\"}\t2\nhttp_requests_total\t{\"method\":\"GET\",\"route\":\"/api/chunks\",\"status\":\"200\"}\t2\nhttp_requests_total\t{\"method\":\"GET\",\"route\":\"/api/conversations\",\"status\":\"200\"}\t3\nhttp_requests_total\t{\"method\":\"GET\",\"route\":\"/api/documents\",\"status\":\"200\"}\t2\nhttp_requests_total\t{\"method\":\"GET\",\"route\":\"/api/evaluation/datasets\",\"status\":\"200\"}\t2\nhttp_requests_total\t{\"method\":\"GET\",\"route\":\"/api/evaluation/metrics/catalog\",\"status\":\"200\"}\t2\nhttp_requests_total\t{\"method\":\"GET\",\"route\":\"/api/evaluation/tasks\",\"status\":\"200\"}\t2\nhttp_requests_total\t{\"method\":\"GET\",\"route\":\"/api/health\",\"status\":\"200\"}\t19\nhttp_requests_total\t{\"method\":\"GET\",\"route\":\"/api/knowledge-bases\",\"status\":\"200\"}\t9\nhttp_requests_total\t{\"method\":\"GET\",\"route\":\"/api/metrics\",\"status\":\"200\"}\t13\nhttp_requests_total\t{\"method\":\"GET\",\"route\":\"/api/metrics\",\"status\":\"403\"}\t1\nhttp_requests_total\t{\"method\":\"GET\",\"route\":\"/api/models/catalog\",\"status\":\"200\"}\t11\nhttp_requests_total\t{\"method\":\"GET\",\"route\":\"/api/models/providers\",\"status\":\"200\"}\t14\nhttp_requests_total\t{\"method\":\"GET\",\"route\":\"/api/models/providers/probes\",\"status\":\"200\"}\t12\nhttp_requests_total\t{\"method\":\"GET\",\"route\":\"/api/models/providers/probes/latest\",\"status\":\"200\"}\t13\nhttp_requests_total\t{\"method\":\"GET\",\"route\":\"/api/models/providers/rerank/circuit\",\"status\":\"200\"}\t10\nhttp_requests_total\t{\"method\":\"GET\",\"route\":\"/api/settings\",\"status\":\"200\"}\t2\nhttp_requests_total\t{\"method\":\"GET\",\"route\":\"/api/settings/security\",\"status\":\"200\"}\t2\nhttp_requests_total\t{\"method\":\"GET\",\"route\":\"/api/settings/server\",\"status\":\"200\"}\t2\nhttp_requests_total\t{\"method\":\"GET\",\"route\":\"/api/settings/user\",\"status\":\"200\"}\t2\nhttp_requests_total\t{\"method\":\"GET\",\"route\":\"/api/stats\",\"status\":\"200\"}\t9\nhttp_requests_total\t{\"method\":\"GET\",\"route\":\"/api/stats\",\"status\":\"403\"}\t1\nhttp_requests_total\t{\"method\":\"GET\",\"route\":\"/api/traces\",\"status\":\"200\"}\t8\nhttp_requests_total\t{\"method\":\"GET\",\"route\":\"/api/traces\",\"status\":\"403\"}\t1\nhttp_requests_total\t{\"method\":\"GET\",\"route\":\"/api/traces/{trace_id}\",\"status\":\"200\"}\t2\nhttp_requests_total\t{\"method\":\"POST\",\"route\":\"/api/auth/login\",\"status\":\"200\"}\t4\nhttp_requests_total\t{\"method\":\"POST\",\"route\":\"/api/auth/register\",\"status\":\"201\"}\t1\nhttp_requests_total\t{\"method\":\"POST\",\"route\":\"/api/models/providers/probe\",\"status\":\"200\"}\t2\nhttp_requests_total\t{\"method\":\"POST\",\"route\":\"/api/models/providers/rerank/reset\",\"status\":\"200\"}\t2\nprovider_probe_total\t{\"provider_type\":\"llm\",\"state\":\"QUOTA_EXHAUSTED\"}\t2\n直方图指标\n指标\t样本数\t总耗时\t平均\nhttp_request_duration_seconds\t10\t0.214485 s\t0.0214 s\nhttp_request_duration_seconds\t8\t0.029074 s\t0.0036 s\nhttp_request_duration_seconds\t8\t0.15294 s\t0.0191 s\nhttp_request_duration_seconds\t2\t0.066544 s\t0.0333 s\nhttp_request_duration_seconds\t2\t0.069462 s\t0.0347 s\nhttp_request_duration_seconds\t3\t0.088592 s\t0.0295 s\nhttp_request_duration_seconds\t2\t0.017946 s\t0.0090 s\nhttp_request_duration_seconds\t2\t0.032865 s\t0.0164 s\nhttp_request_duration_seconds\t2\t0.0068 s\t0.0034 s\nhttp_request_duration_seconds\t2\t0.029567 s\t0.0148 s\nhttp_request_duration_seconds\t19\t0.061689 s\t0.0032 s\nhttp_request_duration_seconds\t9\t0.110162 s\t0.0122 s\nhttp_request_duration_seconds\t14\t0.176667 s\t0.0126 s\nhttp_request_duration_seconds\t11\t0.146243 s\t0.0133 s\nhttp_request_duration_seconds\t14\t0.163837 s\t0.0117 s\nhttp_request_duration_seconds\t12\t0.136702 s\t0.0114 s\nhttp_request_duration_seconds\t13\t0.148394 s\t0.0114 s\nhttp_request_duration_seconds\t10\t0.021251 s\t0.0021 s\nhttp_request_duration_seconds\t2\t0.080205 s\t0.0401 s\nhttp_request_duration_seconds\t2\t0.062489 s\t0.0312 s\nhttp_request_duration_seconds\t2\t0.050103 s\t0.0251 s\nhttp_request_duration_seconds\t2\t0.067823 s\t0.0339 s\nhttp_request_duration_seconds\t10\t0.204303 s\t0.0204 s\nhttp_request_duration_seconds\t9\t0.09175 s\t0.0102 s\nhttp_request_duration_seconds\t2\t0.006363 s\t0.0032 s\nhttp_request_duration_seconds\t4\t0.321844 s\t0.0805 s\nhttp_request_duration_seconds\t1\t0.103686 s\t0.1037 s\nhttp_request_duration_seconds\t2\t1.22754 s\t0.6138 s\nhttp_request_duration_seconds\t2\t0.029011 s\t0.0145 s\nToken 消耗（按模型）\n暂无 Token 记录\n发生真实 LLM 调用后会按模型累计 Token\n成本估算：UNKNOWN（UNKNOWN 表示未配置单价，不虚构金额）\n价格来源：未记录 · 生效时间：未记录\nProvider 概览\n类型\tProvider\t状态\t延迟\t错误\t最近验证\nllm\tdeepseek\tCONFIGURED\t—\t—\t—\nembedding\tlocal_hash\tDEGRADED\n降级\n\t—\t—\t—\nrerank\tdashscope\tBLOCKED\t—\t—\t—\nocr\tdashscope\tBLOCKED\t—\t—\t—\njudge\tdashscope\tNOT VERIFIED\t—\t—\t—\n追踪记录\n刷新\n追踪 ID\t请求 ID\t步骤数\t耗时\t操作\n189ce08762ff3632…\treq_9d0fac2aefbdb9ac\t1\t7.409 ms\t\n详情\n\n378f8900bd5bf3f2…\treq_1684a193ba807494\t1\t—\t\n详情\n\n639e1d2525bfcb3d…\treq_aff941bbf09d067c\t1\t—\t\n详情\n\nefa22e556d0bc52f…\treq_5ba6ddd8a53c28e0\t1\t—\t\n详情\n\n3444535cccbbf558…\treq_269ec561222d1a8e\t1\t1.581 ms\t\n详情\n\n1058354a4b8c7294…\treq_8905dcd7b170ca28\t1\t8.434 ms\t\n详情\n\n70ae097cf668295c…\treq_1f10c8d77204c9e7\t1\t11.185 ms\t\n详情\n\n3151e761eddc33f8…\treq_0cc0fbd715b8f047\t1\t12.08 ms\t\n详情\n\n1653bef1b15ab6af…\treq_976180b6cd59ca97\t1\t8.662 ms\t\n详情\n\n10c748eb17f3cb23…\treq_b6279714d5eb16bc\t1\t6.577 ms\t\n详情\n\n7b1defdfa7c9badb…\treq_2ba86303c349b267\t1\t2.149 ms\t\n详情\n\nab6dd265332adc01…\treq_1c2c01b753226595\t1\t1.841 ms\t\n详情\n\nf41eada5ceed9785…\treq_403929d7e2251a05\t1\t10.472 ms\t\n详情\n\n1af3b46c4a6245f8…\treq_a25929b7cb66841d\t1\t10.63 ms\t\n详情\n\n7874df5bbc96dd9a…\treq_63a8ccf29826f57b\t1\t10.5 ms\t\n详情\n\n88f04ae792c3c4a4…\treq_16431867fe5e0f40\t1\t8.528 ms\t\n详情\n\nf40d6d5c39460963…\treq_334723482f1b4d4c\t1\t3.476 ms\t\n详情\n\n1c8fc6eba6b12acf…\treq_6e1140bb7d0d252a\t1\t1.97 ms\t\n详情\n\n2b5ef8767555ea75…\treq_ecfdbbf354c7aae5\t1\t14.441 ms\t\n详情\n\n7ec28f0e9f7015d2…\treq_3a8ed1344e263f1e\t1\t12.181 ms\t\n详情\n审计日志\n筛选\n时间\t动作\t资源\t结果\t追踪\n2026-12-01 14:48:15\tmodels.provider.rerank.circuit_reset\tprovider / rerank\tsuccess\t10c748eb17f3cb2347c00b298d82c818\n2026-12-01 14:48:12\tmodels.provider.probe.llm\tprovider / llm\tsuccess\tf4c2afe3f4903a11cef182b0e2c9bb14\n2026-12-01 14:47:51\tauth.login\tuser / 1\tsuccess\t3a32e78ed020a954163de4dbcda37d87\n2026-12-01 14:45:32\tauth.login\tuser / 16\tsuccess\t1d2739ef48b56effc00a4c8e1f0261d1\n2026-12-01 14:45:32\tauth.register\tuser / 16\tsuccess\t58d2bd3188e44f38aff8c8a241fa147c\n2026-12-01 14:45:27\tmodels.provider.rerank.circuit_reset\tprovider / rerank\tsuccess\t7dd54c1a91b14d96bd89e1cad38a166c\n2026-12-01 14:45:24\tmodels.provider.probe.llm\tprovider / llm\tsuccess\t492315af95654e6bb2d182ba2fa0ab35\n2026-12-01 14:45:03\tauth.login\tuser / 1\tsuccess\td8533d88dcfc83cd28ec989fddfc7d79\n2026-12-01 14:43:24\tauth.login\tuser / 1\tsuccess\t5b03b82ddbe1fd8a68be31a885e19ccb\n2026-12-01 14:20:54\tmodels.provider.rerank.circuit_reset\tprovider / rerank\tsuccess\tf49573fdfe031e85f303ac019fe22d82\n2026-12-01 14:20:51\tmodels.provider.probe.llm\tprovider / llm\tsuccess\t8fb05cd7ac641802a17e15f94168764e\n2026-12-01 14:20:48\tauth.login\tuser / 1\tsuccess\taa3324529fa59499c579377c2c107905\n2026-12-01 14:16:45\tmodels.provider.probe.llm\tprovider / llm\tsuccess\tfe54846ae8b076c7d75073c82eafaf84\n2026-12-01 14:16:42\tauth.login\tuser / 1\tsuccess\t1a9ba39976741fb1a6c456352a9f2806\n2026-12-01 14:15:32\tauth.login\tuser / 1\tsuccess\t569d426fcd17c0db41e45e9126d0e4e2\n2026-12-01 14:12:41\tauth.login\tuser /\tfailure\t1ab7c19c4642a312cd6fc00f114d36c4\n2026-12-01 05:46:00\tauth.login\tuser / 1\tsuccess\tf9ef04298fae06460e7b191e85e0c59c\n2026-12-01 05:15:31\tknowledge_base.delete\tknowledge_base / 4\tsuccess\t902cf70015a6f82d2811676333715515\n2026-12-01 05:15:30\tauth.login\t",
+    "has_probe_card": true,
+    "has_prompt_tokens": true,
+    "has_completion_tokens": true,
+    "cost_unknown": true,
+    "token_table_rows": [
+      "auth_logins_total\t{\"result\":\"success\"}\t4",
+      "auth_registrations_total\t{\"result\":\"success\"}\t1",
+      "http_requests_total\t{\"method\":\"GET\",\"route\":\"/api/audit/events\",\"status\":\"200\"}\t10",
+      "http_requests_total\t{\"method\":\"GET\",\"route\":\"/api/auth/me\",\"status\":\"200\"}\t8",
+      "http_requests_total\t{\"method\":\"GET\",\"route\":\"/api/auth/users\",\"status\":\"200\"}\t7",
+      "http_requests_total\t{\"method\":\"GET\",\"route\":\"/api/auth/users\",\"status\":\"403\"}\t1",
+      "http_requests_total\t{\"method\":\"GET\",\"route\":\"/api/backups\",\"status\":\"200\"}\t2",
+      "http_requests_total\t{\"method\":\"GET\",\"route\":\"/api/chunks\",\"status\":\"200\"}\t2",
+      "http_requests_total\t{\"method\":\"GET\",\"route\":\"/api/conversations\",\"status\":\"200\"}\t3",
+      "http_requests_total\t{\"method\":\"GET\",\"route\":\"/api/documents\",\"status\":\"200\"}\t2",
+      "http_requests_total\t{\"method\":\"GET\",\"route\":\"/api/evaluation/datasets\",\"status\":\"200\"}\t2",
+      "http_requests_total\t{\"method\":\"GET\",\"route\":\"/api/evaluation/metrics/catalog\",\"status\":\"200\"}\t2",
+      "http_requests_total\t{\"method\":\"GET\",\"route\":\"/api/evaluation/tasks\",\"status\":\"200\"}\t2",
+      "http_requests_total\t{\"method\":\"GET\",\"route\":\"/api/health\",\"status\":\"200\"}\t19",
+      "http_requests_total\t{\"method\":\"GET\",\"route\":\"/api/knowledge-bases\",\"status\":\"200\"}\t9",
+      "http_requests_total\t{\"method\":\"GET\",\"route\":\"/api/metrics\",\"status\":\"200\"}\t13",
+      "http_requests_total\t{\"method\":\"GET\",\"route\":\"/api/metrics\",\"status\":\"403\"}\t1",
+      "http_requests_total\t{\"method\":\"GET\",\"route\":\"/api/models/catalog\",\"status\":\"200\"}\t11",
+      "http_requests_total\t{\"method\":\"GET\",\"route\":\"/api/models/providers\",\"status\":\"200\"}\t14",
+      "http_requests_total\t{\"method\":\"GET\",\"route\":\"/api/models/providers/probes\",\"status\":\"200\"}\t12",
+      "http_requests_total\t{\"method\":\"GET\",\"route\":\"/api/models/providers/probes/latest\",\"status\":\"200\"}\t13",
+      "http_requests_total\t{\"method\":\"GET\",\"route\":\"/api/models/providers/rerank/circuit\",\"status\":\"200\"}\t10",
+      "http_requests_total\t{\"method\":\"GET\",\"route\":\"/api/settings\",\"status\":\"200\"}\t2",
+      "http_requests_total\t{\"method\":\"GET\",\"route\":\"/api/settings/security\",\"status\":\"200\"}\t2",
+      "http_requests_total\t{\"method\":\"GET\",\"route\":\"/api/settings/server\",\"status\":\"200\"}\t2",
+      "http_requests_total\t{\"method\":\"GET\",\"route\":\"/api/settings/user\",\"status\":\"200\"}\t2",
+      "http_requests_total\t{\"method\":\"GET\",\"route\":\"/api/stats\",\"status\":\"200\"}\t9",
+      "http_requests_total\t{\"method\":\"GET\",\"route\":\"/api/stats\",\"status\":\"403\"}\t1",
+      "http_requests_total\t{\"method\":\"GET\",\"route\":\"/api/traces\",\"status\":\"200\"}\t8",
+      "http_requests_total\t{\"method\":\"GET\",\"route\":\"/api/traces\",\"status\":\"403\"}\t1",
+      "http_requests_total\t{\"method\":\"GET\",\"route\":\"/api/traces/{trace_id}\",\"status\":\"200\"}\t2",
+      "http_requests_total\t{\"method\":\"POST\",\"route\":\"/api/auth/login\",\"status\":\"200\"}\t4",
+      "http_requests_total\t{\"method\":\"POST\",\"route\":\"/api/auth/register\",\"status\":\"201\"}\t1",
+      "http_requests_total\t{\"method\":\"POST\",\"route\":\"/api/models/providers/probe\",\"status\":\"200\"}\t2",
+      "http_requests_total\t{\"method\":\"POST\",\"route\":\"/api/models/providers/rerank/reset\",\"status\":\"200\"}\t2",
+      "provider_probe_total\t{\"provider_type\":\"llm\",\"state\":\"QUOTA_EXHAUSTED\"}\t2",
+      "http_request_duration_seconds\t10\t0.214485 s\t0.0214 s",
+      "http_request_duration_seconds\t8\t0.029074 s\t0.0036 s",
+      "http_request_duration_seconds\t8\t0.15294 s\t0.0191 s",
+      "http_request_duration_seconds\t2\t0.066544 s\t0.0333 s",
+      "http_request_duration_seconds\t2\t0.069462 s\t0.0347 s",
+      "http_request_duration_seconds\t3\t0.088592 s\t0.0295 s",
+      "http_request_duration_seconds\t2\t0.017946 s\t0.0090 s",
+      "http_request_duration_seconds\t2\t0.032865 s\t0.0164 s",
+      "http_request_duration_seconds\t2\t0.0068 s\t0.0034 s",
+      "http_request_duration_seconds\t2\t0.029567 s\t0.0148 s",
+      "http_request_duration_seconds\t19\t0.061689 s\t0.0032 s",
+      "http_request_duration_seconds\t9\t0.110162 s\t0.0122 s",
+      "http_request_duration_seconds\t14\t0.176667 s\t0.0126 s",
+      "http_request_duration_seconds\t11\t0.146243 s\t0.0133 s",
+      "http_request_duration_seconds\t14\t0.163837 s\t0.0117 s",
+      "http_request_duration_seconds\t12\t0.136702 s\t0.0114 s",
+      "http_request_duration_seconds\t13\t0.148394 s\t0.0114 s",
+      "http_request_duration_seconds\t10\t0.021251 s\t0.0021 s",
+      "http_request_duration_seconds\t2\t0.080205 s\t0.0401 s",
+      "http_request_duration_seconds\t2\t0.062489 s\t0.0312 s",
+      "http_request_duration_seconds\t2\t0.050103 s\t0.0251 s",
+      "http_request_duration_seconds\t2\t0.067823 s\t0.0339 s",
+      "http_request_duration_seconds\t10\t0.204303 s\t0.0204 s",
+      "http_request_duration_seconds\t9\t0.09175 s\t0.0102 s",
+      "http_request_duration_seconds\t2\t0.006363 s\t0.0032 s",
+      "http_request_duration_seconds\t4\t0.321844 s\t0.0805 s",
+      "http_request_duration_seconds\t1\t0.103686 s\t0.1037 s",
+      "http_request_duration_seconds\t2\t1.22754 s\t0.6138 s",
+      "http_request_duration_seconds\t2\t0.029011 s\t0.0145 s",
+      "llm\tdeepseek\tCONFIGURED\t—\t—\t—",
+      "embedding\tlocal_hash\tDEGRADED\n降级\n\t—\t—\t—",
+      "rerank\tdashscope\tBLOCKED\t—\t—\t—",
+      "ocr\tdashscope\tBLOCKED\t—\t—\t—",
+      "judge\tdashscope\tNOT VERIFIED\t—\t—\t—",
+      "189ce08762ff3632…\treq_9d0fac2aefbdb9ac\t1\t7.409 ms\t\n详情",
+      "378f8900bd5bf3f2…\treq_1684a193ba807494\t1\t—\t\n详情",
+      "639e1d2525bfcb3d…\treq_aff941bbf09d067c\t1\t—\t\n详情",
+      "efa22e556d0bc52f…\treq_5ba6ddd8a53c28e0\t1\t—\t\n详情",
+      "3444535cccbbf558…\treq_269ec561222d1a8e\t1\t1.581 ms\t\n详情",
+      "1058354a4b8c7294…\treq_8905dcd7b170ca28\t1\t8.434 ms\t\n详情",
+      "70ae097cf668295c…\treq_1f10c8d77204c9e7\t1\t11.185 ms\t\n详情",
+      "3151e761eddc33f8…\treq_0cc0fbd715b8f047\t1\t12.08 ms\t\n详情",
+      "1653bef1b15ab6af…\treq_976180b6cd59ca97\t1\t8.662 ms\t\n详情",
+      "10c748eb17f3cb23…\treq_b6279714d5eb16bc\t1\t6.577 ms\t\n详情",
+      "7b1defdfa7c9badb…\treq_2ba86303c349b267\t1\t2.149 ms\t\n详情",
+      "ab6dd265332adc01…\treq_1c2c01b753226595\t1\t1.841 ms\t\n详情",
+      "f41eada5ceed9785…\treq_403929d7e2251a05\t1\t10.472 ms\t\n详情",
+      "1af3b46c4a6245f8…\treq_a25929b7cb66841d\t1\t10.63 ms\t\n详情",
+      "7874df5bbc96dd9a…\treq_63a8ccf29826f57b\t1\t10.5 ms\t\n详情",
+      "88f04ae792c3c4a4…\treq_16431867fe5e0f40\t1\t8.528 ms\t\n详情",
+      "f40d6d5c39460963…\treq_334723482f1b4d4c\t1\t3.476 ms\t\n详情",
+      "1c8fc6eba6b12acf…\treq_6e1140bb7d0d252a\t1\t1.97 ms\t\n详情",
+      "2b5ef8767555ea75…\treq_ecfdbbf354c7aae5\t1\t14.441 ms\t\n详情",
+      "7ec28f0e9f7015d2…\treq_3a8ed1344e263f1e\t1\t12.181 ms\t\n详情",
+      "2026-12-01 14:48:15\tmodels.provider.rerank.circuit_reset\tprovider / rerank\tsuccess\t10c748eb17f3cb2347c00b298d82c818",
+      "2026-12-01 14:48:12\tmodels.provider.probe.llm\tprovider / llm\tsuccess\tf4c2afe3f4903a11cef182b0e2c9bb14",
+      "2026-12-01 14:47:51\tauth.login\tuser / 1\tsuccess\t3a32e78ed020a954163de4dbcda37d87",
+      "2026-12-01 14:45:32\tauth.login\tuser / 16\tsuccess\t1d2739ef48b56effc00a4c8e1f0261d1",
+      "2026-12-01 14:45:32\tauth.register\tuser / 16\tsuccess\t58d2bd3188e44f38aff8c8a241fa147c",
+      "2026-12-01 14:45:27\tmodels.provider.rerank.circuit_reset\tprovider / rerank\tsuccess\t7dd54c1a91b14d96bd89e1cad38a166c",
+      "2026-12-01 14:45:24\tmodels.provider.probe.llm\tprovider / llm\tsuccess\t492315af95654e6bb2d182ba2fa0ab35",
+      "2026-12-01 14:45:03\tauth.login\tuser / 1\tsuccess\td8533d88dcfc83cd28ec989fddfc7d79",
+      "2026-12-01 14:43:24\tauth.login\tuser / 1\tsuccess\t5b03b82ddbe1fd8a68be31a885e19ccb",
+      "2026-12-01 14:20:54\tmodels.provider.rerank.circuit_reset\tprovider / rerank\tsuccess\tf49573fdfe031e85f303ac019fe22d82",
+      "2026-12-01 14:20:51\tmodels.provider.probe.llm\tprovider / llm\tsuccess\t8fb05cd7ac641802a17e15f94168764e",
+      "2026-12-01 14:20:48\tauth.login\tuser / 1\tsuccess\taa3324529fa59499c579377c2c107905",
+      "2026-12-01 14:16:45\tmodels.provider.probe.llm\tprovider / llm\tsuccess\tfe54846ae8b076c7d75073c82eafaf84",
+      "2026-12-01 14:16:42\tauth.login\tuser / 1\tsuccess\t1a9ba39976741fb1a6c456352a9f2806",
+      "2026-12-01 14:15:32\tauth.login\tuser / 1\tsuccess\t569d426fcd17c0db41e45e9126d0e4e2",
+      "2026-12-01 14:12:41\tauth.login\tuser /\tfailure\t1ab7c19c4642a312cd6fc00f114d36c4",
+      "2026-12-01 05:46:00\tauth.login\tuser / 1\tsuccess\tf9ef04298fae06460e7b191e85e0c59c",
+      "2026-12-01 05:15:31\tknowledge_base.delete\tknowledge_base / 4\tsuccess\t902cf70015a6f82d2811676333715515",
+      "2026-12-01 05:15:30\tauth.login\tuser / 1\tsuccess\tc094960a19d01da6d1fc8d260e85a1dc",
+      "2026-12-01 05:15:12\tauth.login\tuser / 1\tsuccess\t8a56add52cb6d0ea885195a098f64c8b",
+      "2026-12-01 05:14:51\tknowledge_base.create\tknowledge_base / 4\tsuccess\t0820f017174bc6278dd591bd1c20aa54",
+      "2026-12-01 05:14:51\tauth.login\tuser / 1\tsuccess\t86969a732b75ab9b3d59bd8aaabf77f2",
+      "2026-12-01 05:14:27\tmodels.provider.probe.rerank\tprovider / rerank\tsuccess\t5790be16ccade3696e15eb892953f0c7",
+      "2026-12-01 05:14:27\tmodels.provider.probe.llm\tprovider / llm\tsuccess\t59d31b3e64debb00e82acdbd7d87393e",
+      "2026-12-01 05:14:26\tauth.login\tuser / 1\tsuccess\tce7de8fc4b6625a74346d056afdb4ea4",
+      "2026-12-01 05:09:04\tmodels.provider.probe.rerank\tprovider / rerank\tsuccess\tcbe0b4017f3bb5dd1c7d3cd0b5abfe38",
+      "2026-12-01 05:09:04\tmodels.provider.probe.llm\tprovider / llm\tsuccess\td9274ab52bd1b6c69d3a3892153d9cf2",
+      "2026-12-01 05:09:03\tauth.login\tuser / 1\tsuccess\te45bf044f35de51425af6eccadfaa27f",
+      "2026-12-01 05:08:18\tauth.login\tuser / 1\tsuccess\tbbb2e0a5a433b72cbd67d2f633554183",
+      "2026-12-01 05:07:46\tauth.login\tuser /\tfailure\t60cd5e4220dc15553142924978d13a10",
+      "2026-11-30 13:00:32\tsettings.group.reset.retrieval\tsettings / retrieval\tsuccess\t1b0141f114508fc31992ccebd16a42fa",
+      "2026-11-30 13:00:32\tsettings.group.update.retrieval\tsettings / retrieval\tsuccess\t2e6655eaf0a710e9a1e5cf1e1f97934d",
+      "2026-11-30 12:54:48\tdocument.upload\tdocument / 5\tsuccess\t4d67aba1f5e0ea00f3c52a04b2bd99cb",
+      "2026-11-30 12:54:47\tdocument.upload\tdocument / 4\tsuccess\t6f1cb68060d6ecb435d82c44c4f7bbde",
+      "2026-11-30 12:53:47\tauth.login\tuser / 15\tsuccess\t518a02baa372be727eb13e927cf9ad5f",
+      "2026-11-30 12:53:47\tauth.register\tuser / 15\tsuccess\t121052bc2309a00e45b2f2bce61ccc19",
+      "2026-11-30 12:52:55\tauth.login\tuser / 14\tsuccess\td836576e84523d28d35198f1fff7d130",
+      "2026-11-30 12:52:55\tauth.register\tuser / 14\tsuccess\t82f5940a4da3d84516b70026caf618fd",
+      "2026-11-30 12:51:59\tauth.login\tuser / 1\tsuccess\te682e65786587b1c1fcf3305f406e23a",
+      "2026-11-30 12:29:32\tbackup.restore_precheck\tbackup / 2\tsuccess\t9076eed001728e68c54071eb62f03d4d",
+      "2026-11-30 12:29:32\tbackup.verify\tbackup / 2\tsuccess\t0b5efc7cad7470e271544fb86d48ef13",
+      "2026-11-30 12:29:32\tbackup.create\tbackup / 2\tsuccess\t55fb3a65f9db712d040b31e22ac19128",
+      "2026-11-30 12:28:32\tsettings.group.reset.retrieval\tsettings / retrieval\tsuccess\tb916ce998952191398be4a99295762b0",
+      "2026-11-30 12:28:32\tsettings.group.update.retrieval\tsettings / retrieval\tsuccess\t9cff723e600fddb40a4d8ea61ae3bc7c",
+      "2026-11-30 12:28:10\tsettings.group.update.retrieval\tsettings / retrieval\tsuccess\t0484ed968e424eb575fe23e5301b24e3",
+      "2026-11-30 12:28:10\tmodels.provider.probe.judge\tprovider / judge\tsuccess\tec4a4ff51d0516f8ca1f7fbd7b53857c",
+      "2026-11-30 12:28:10\tmodels.provider.probe.ocr\tprovider / ocr\tsuccess\t41d767ed382f7562b9c06b3d266d87a3",
+      "2026-11-30 12:28:10\tmodels.provider.probe.rerank\tprovider / rerank\tsuccess\t4fc32b37cf3ad86fea26ea0f9765dfdb",
+      "2026-11-30 12:28:10\tmodels.provider.probe.embedding\tprovider / embedding\tsuccess\t0b44070992d7af228e229cab0620d023",
+      "2026-11-30 12:28:10\tmodels.provider.probe.llm\tprovider / llm\tsuccess\t45743f54829e44dd13fc1aae06d16682"
+    ],
+    "metrics_api": {
+      "status": 200,
+      "counters": [
+        {
+          "name": "http_requests_total",
+          "labels": {
+            "method": "GET",
+            "route": "/api/audit/events",
+            "status": "200"
+          },
+          "value": 11
+        },
+        {
+          "name": "http_requests_total",
+          "labels": {
+            "method": "GET",
+            "route": "/api/auth/me",
+            "status": "200"
+          },
+          "value": 8
+        },
+        {
+          "name": "http_requests_total",
+          "labels": {
+            "method": "GET",
+            "route": "/api/auth/users",
+            "status": "200"
+          },
+          "value": 7
+        },
+        {
+          "name": "http_requests_total",
+          "labels": {
+            "method": "GET",
+            "route": "/api/auth/users",
+            "status": "403"
+          },
+          "value": 1
+        },
+        {
+          "name": "http_requests_total",
+          "labels": {
+            "method": "GET",
+            "route": "/api/backups",
+            "status": "200"
+          },
+          "value": 2
+        },
+        {
+          "name": "http_requests_total",
+          "labels": {
+            "method": "GET",
+            "route": "/api/chunks",
+            "status": "200"
+          },
+          "value": 2
+        },
+        {
+          "name": "http_requests_total",
+          "labels": {
+            "method": "GET",
+            "route": "/api/conversations",
+            "status": "200"
+          },
+          "value": 3
+        },
+        {
+          "name": "http_requests_total",
+          "labels": {
+            "method": "GET",
+            "route": "/api/documents",
+            "status": "200"
+          },
+          "value": 2
+        },
+        {
+          "name": "http_requests_total",
+          "labels": {
+            "method": "GET",
+            "route": "/api/evaluation/datasets",
+            "status": "200"
+          },
+          "value": 2
+        },
+        {
+          "name": "http_requests_total",
+          "labels": {
+            "method": "GET",
+            "route": "/api/evaluation/metrics/catalog",
+            "status": "200"
+          },
+          "value": 2
+        },
+        {
+          "name": "http_requests_total",
+          "labels": {
+            "method": "GET",
+            "route": "/api/evaluation/tasks",
+            "status": "200"
+          },
+          "value": 2
+        },
+        {
+          "name": "http_requests_total",
+          "labels": {
+            "method": "GET",
+            "route": "/api/health",
+            "status": "200"
+          },
+          "value": 19
+        },
+        {
+          "name": "http_requests_total",
+          "labels": {
+            "method": "GET",
+            "route": "/api/knowledge-bases",
+            "status": "200"
+          },
+          "value": 9
+        },
+        {
+          "name": "http_requests_total",
+          "labels": {
+            "method": "GET",
+            "route": "/api/metrics",
+            "status": "200"
+          },
+          "value": 14
+        },
+        {
+          "name": "http_requests_total",
+          "labels": {
+            "method": "GET",
+            "route": "/api/metrics",
+            "status": "403"
+          },
+          "value": 1
+        },
+        {
+          "name": "http_requests_total",
+          "labels": {
+            "method": "GET",
+            "route": "/api/models/catalog",
+            "status": "200"
+          },
+          "value": 11
+        },
+        {
+          "name": "http_requests_total",
+          "labels": {
+            "method": "GET",
+            "route": "/api/models/providers",
+            "status": "200"
+          },
+          "value": 14
+        },
+        {
+          "name": "http_requests_total",
+          "labels": {
+            "method": "GET",
+            "route": "/api/models/providers/probes",
+            "status": "200"
+          },
+          "value": 12
+        },
+        {
+          "name": "http_requests_total",
+          "labels": {
+            "method": "GET",
+            "route": "/api/models/providers/probes/latest",
+            "status": "200"
+          },
+          "value": 13
+        },
+        {
+          "name": "http_requests_total",
+          "labels": {
+            "method": "GET",
+            "route": "/api/models/providers/rerank/circuit",
+            "status": "200"
+          },
+          "value": 10
+        },
+        {
+          "name": "http_requests_total",
+          "labels": {
+            "method": "GET",
+            "route": "/api/settings",
+            "status": "200"
+          },
+          "value": 2
+        },
+        {
+          "name": "http_requests_total",
+          "labels": {
+            "method": "GET",
+            "route": "/api/settings/security",
+            "status": "200"
+          },
+          "value": 2
+        },
+        {
+          "name": "http_requests_total",
+          "labels": {
+            "method": "GET",
+            "route": "/api/settings/server",
+            "status": "200"
+          },
+          "value": 2
+        },
+        {
+          "name": "http_requests_total",
+          "labels": {
+            "method": "GET",
+            "route": "/api/settings/user",
+            "status": "200"
+          },
+          "value": 2
+        },
+        {
+          "name": "http_requests_total",
+          "labels": {
+            "method": "GET",
+            "route": "/api/stats",
+            "status": "200"
+          },
+          "value": 9
+        },
+        {
+          "name": "http_requests_total",
+          "labels": {
+            "method": "GET",
+            "route": "/api/stats",
+            "status": "403"
+          },
+          "value": 1
+        },
+        {
+          "name": "http_requests_total",
+          "labels": {
+            "method": "GET",
+            "route": "/api/traces",
+            "status": "200"
+          },
+          "value": 8
+        },
+        {
+          "name": "http_requests_total",
+          "labels": {
+            "method": "GET",
+            "route": "/api/traces",
+            "status": "403"
+          },
+          "value": 1
+        },
+        {
+          "name": "http_requests_total",
+          "labels": {
+            "method": "GET",
+            "route": "/api/traces/{trace_id}",
+            "status": "200"
+          },
+          "value": 2
+        },
+        {
+          "name": "http_requests_total",
+          "labels": {
+            "method": "POST",
+            "route": "/api/auth/login",
+            "status": "200"
+          },
+          "value": 4
+        },
+        {
+          "name": "http_requests_total",
+          "labels": {
+            "method": "POST",
+            "route": "/api/auth/register",
+            "status": "201"
+          },
+          "value": 1
+        },
+        {
+          "name": "http_requests_total",
+          "labels": {
+            "method": "POST",
+            "route": "/api/models/providers/probe",
+            "status": "200"
+          },
+          "value": 2
+        },
+        {
+          "name": "http_requests_total",
+          "labels": {
+            "method": "POST",
+            "route": "/api/models/providers/rerank/reset",
+            "status": "200"
+          },
+          "value": 2
+        },
+        {
+          "name": "provider_probe_total",
+          "labels": {
+            "provider_type": "llm",
+            "state": "QUOTA_EXHAUSTED"
+          },
+          "value": 2
+        }
+      ]
+    }
+  },
+  "normal_user": {
+    "register_status": 201,
+    "username": "qa_perm_1796136499740",
+    "login_http_status": 200,
+    "after_login_url": "http://localhost:18080/chat",
+    "admin_http_status": 200,
+    "admin_final_url": "http://localhost:18080/chat",
+    "admin_redirected": true,
+    "backend_users_api": {
+      "status": 403,
+      "body": {
+        "detail": "仅管理员可访问该功能"
+      }
+    },
+    "after_logout_admin_url": "http://localhost:18080/login"
+  },
+  "unauthenticated": {
+    "admin_http_status": 200,
+    "final_url": "http://localhost:18080/login"
+  },
+  "console_errors": [
+    "Failed to load resource: the server responded with a status of 403 (Forbidden)"
+  ],
+  "page_errors": [],
+  "failed_requests": [],
+  "screenshots": [
+    "screenshots/final_defect/final_00_admin_after_login.png",
+    "screenshots/final_defect/final_01_dashboard.png",
+    "screenshots/final_defect/final_02_knowledge_bases.png",
+    "screenshots/final_defect/final_03_documents.png",
+    "screenshots/final_defect/final_04_chunks.png",
+    "screenshots/final_defect/final_05_retrieval.png",
+    "screenshots/final_defect/final_06_chat.png",
+    "screenshots/final_defect/final_07_agent_trace.png",
+    "screenshots/final_defect/final_08_evaluation.png",
+    "screenshots/final_defect/final_09_models.png",
+    "screenshots/final_defect/final_10_observability.png",
+    "screenshots/final_defect/final_11_settings.png",
+    "screenshots/final_defect/final_12_admin.png",
+    "screenshots/final_defect/final_12_models_after_probe.png",
+    "screenshots/final_defect/final_13_models_after_reload.png",
+    "screenshots/final_defect/final_14_observability.png",
+    "screenshots/final_defect/final_15_normal_user_chat.png",
+    "screenshots/final_defect/final_16_normal_user_admin_redirect.png",
+    "screenshots/final_defect/final_17_anonymous_admin_redirect.png"
+  ],
+  "finished_at": "2026-12-01T14:48:25.143Z"
+}

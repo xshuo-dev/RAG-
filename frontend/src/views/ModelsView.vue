@@ -9,6 +9,8 @@ import RsState from '@/components/RsState.vue'
 import StatusTag from '@/components/StatusTag.vue'
 import {
   getModelCatalog,
+  getLatestProbes,
+  getProbeHistory,
   getRerankCircuit,
   listProviders,
   probeProvider,
@@ -22,28 +24,61 @@ const catalog = ref([])
 const probing = ref('')
 const circuit = ref(null)
 const resettingCircuit = ref(false)
+const latestProbes = ref([])
+const probeHistory = ref([])
+const probeHistoryLoading = ref(false)
+const probeFilter = ref({ provider_type: '', provider: '', state: '' })
 
 const TYPE_LABEL = { llm: 'LLM', embedding: 'Embedding', rerank: 'Rerank', ocr: 'OCR', judge: 'Judge' }
+const PROBE_STATES = ['AVAILABLE', 'PASS', 'CONFIGURED', 'QUOTA_EXHAUSTED', 'AUTH_ERROR', 'DEGRADED', 'BLOCKED', 'DISABLED', 'NOT VERIFIED', 'FAIL']
 
 const activeProvider = ref('llm')
 
 const currentModel = computed(() => catalog.value.find((item) => item.current)?.model || '—')
+const probeByType = computed(() =>
+  Object.fromEntries(latestProbes.value.map((item) => [item.provider_type, item])),
+)
+
+function probeFor(type) {
+  return probeByType.value[type] || null
+}
 
 async function load() {
   loading.value = true
   error.value = ''
   try {
-    const [providerRes, catalogRes] = await Promise.all([
+    const [providerRes, catalogRes, probeRes, historyRes] = await Promise.all([
       listProviders(),
       getModelCatalog(activeProvider.value),
+      getLatestProbes(),
+      getProbeHistory({ limit: 30 }),
     ])
     providers.value = providerRes.items || []
     catalog.value = catalogRes.items || []
+    latestProbes.value = probeRes.items || []
+    probeHistory.value = historyRes.items || []
     circuit.value = await getRerankCircuit().catch(() => null)
   } catch (err) {
     error.value = err.response?.data?.detail?.message || err.message || '模型信息加载失败'
   } finally {
     loading.value = false
+  }
+}
+
+async function loadProbeHistory() {
+  probeHistoryLoading.value = true
+  try {
+    const res = await getProbeHistory({
+      limit: 50,
+      provider_type: probeFilter.value.provider_type || undefined,
+      provider: probeFilter.value.provider || undefined,
+      state: probeFilter.value.state || undefined,
+    })
+    probeHistory.value = res.items || []
+  } catch (err) {
+    ElMessage.error(err.response?.data?.detail?.message || err.message || 'Probe 历史加载失败')
+  } finally {
+    probeHistoryLoading.value = false
   }
 }
 
@@ -74,6 +109,7 @@ async function probe(providerType) {
       ElMessage.error(`${TYPE_LABEL[providerType]} 连接测试失败${code}：${res.detail}`)
     }
     await load()
+    await loadProbeHistory()
   } catch (err) {
     ElMessage.error(err.response?.data?.detail?.message || err.message || '连接测试失败')
   } finally {
@@ -114,11 +150,12 @@ onMounted(load)
                   <th>Provider</th>
                   <th>当前模型</th>
                   <th>已配置</th>
-                  <th>状态</th>
-                  <th>维度</th>
+                  <th>配置状态</th>
+                  <th>最近 Probe</th>
+                  <th>检查时间</th>
+                  <th>HTTP</th>
                   <th>延迟</th>
-                  <th>错误</th>
-                  <th>最近验证</th>
+                  <th>错误分类</th>
                   <th>说明</th>
                   <th>操作</th>
                 </tr>
@@ -146,11 +183,36 @@ onMounted(load)
                       降级
                     </el-tag>
                   </td>
-                  <td>{{ item.dimension ?? '—' }}</td>
-                  <td>{{ item.latency_ms == null ? '—' : `${item.latency_ms} ms` }}</td>
-                  <td class="rs-mono" style="max-width: 180px">{{ item.error_code || '—' }}</td>
-                  <td class="rs-mono" style="max-width: 200px">{{ item.last_verified || '—' }}</td>
-                  <td style="max-width: 260px" class="rs-text-muted">{{ item.detail }}</td>
+                  <td>
+                    <template v-if="probeFor(item.provider_type)">
+                      <StatusTag :status="probeFor(item.provider_type).state" />
+                      <el-tag
+                        v-if="probeFor(item.provider_type).stale"
+                        type="info"
+                        effect="plain"
+                        size="small"
+                        style="margin-left: 6px"
+                      >
+                        历史
+                      </el-tag>
+                    </template>
+                    <span v-else class="rs-text-muted">未检测</span>
+                  </td>
+                  <td class="rs-mono">{{ probeFor(item.provider_type)?.checked_at || '—' }}</td>
+                  <td class="rs-mono">{{ probeFor(item.provider_type)?.response_status ?? '—' }}</td>
+                  <td>
+                    {{
+                      probeFor(item.provider_type)?.latency_ms == null
+                        ? '—'
+                        : `${probeFor(item.provider_type).latency_ms} ms`
+                    }}
+                  </td>
+                  <td class="rs-mono" style="max-width: 180px">
+                    {{ probeFor(item.provider_type)?.error_category || item.error_category || '—' }}
+                  </td>
+                  <td style="max-width: 280px" class="rs-text-muted">
+                    {{ probeFor(item.provider_type)?.safe_message || item.detail }}
+                  </td>
                   <td>
                     <el-button
                       size="small"
@@ -195,6 +257,65 @@ onMounted(load)
 
       <div class="rs-card">
         <div class="rs-card__head">
+          <span class="rs-card__title">Probe 历史记录</span>
+          <div class="rs-row" style="gap: 8px; flex-wrap: wrap">
+            <el-select v-model="probeFilter.provider_type" placeholder="能力" clearable style="width: 120px">
+              <el-option v-for="(label, key) in TYPE_LABEL" :key="key" :label="label" :value="key" />
+            </el-select>
+            <el-input v-model="probeFilter.provider" placeholder="Provider" clearable style="width: 140px" />
+            <el-select v-model="probeFilter.state" placeholder="状态" clearable style="width: 150px">
+              <el-option v-for="state in PROBE_STATES" :key="state" :label="state" :value="state" />
+            </el-select>
+            <el-button :loading="probeHistoryLoading" @click="loadProbeHistory">筛选</el-button>
+          </div>
+        </div>
+        <div class="rs-card__body rs-card__body--flush">
+          <RsState
+            :empty="!probeHistory.length"
+            empty-title="暂无 Probe 记录"
+            empty-desc="执行连接测试后会保存脱敏的检查结果，刷新页面仍可查看"
+          >
+            <div class="rs-table-wrap">
+              <table class="rs-table">
+                <thead>
+                  <tr>
+                    <th>时间</th>
+                    <th>能力</th>
+                    <th>Provider</th>
+                    <th>模型</th>
+                    <th>状态</th>
+                    <th>HTTP</th>
+                    <th>延迟</th>
+                    <th>错误</th>
+                    <th>说明</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr v-for="record in probeHistory" :key="record.id">
+                    <td class="rs-mono">{{ record.checked_at }}</td>
+                    <td>{{ TYPE_LABEL[record.provider_type] || record.provider_type }}</td>
+                    <td class="rs-mono">{{ record.provider }}</td>
+                    <td class="rs-mono">{{ record.model || '—' }}</td>
+                    <td>
+                      <StatusTag :status="record.state" />
+                      <el-tag v-if="record.stale" type="info" effect="plain" size="small" style="margin-left: 6px">
+                        历史
+                      </el-tag>
+                    </td>
+                    <td class="rs-mono">{{ record.response_status ?? '—' }}</td>
+                    <td>{{ record.latency_ms == null ? '—' : `${record.latency_ms} ms` }}</td>
+                    <td class="rs-mono">{{ record.error_category || '—' }}</td>
+                    <td class="rs-text-muted" style="max-width: 300px">{{ record.safe_message || '—' }}</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </RsState>
+        </div>
+      </div>
+
+      <div class="rs-card">
+        <div class="rs-card__head">
           <span class="rs-card__title">模型目录</span>
           <div class="rs-row">
             <el-radio-group v-model="activeProvider" @change="switchType">
@@ -216,7 +337,11 @@ onMounted(load)
                   <tr>
                     <th>模型</th>
                     <th>Provider</th>
+                    <th>凭据</th>
                     <th>状态</th>
+                    <th>最近 Probe</th>
+                    <th>检查时间</th>
+                    <th>需重检</th>
                     <th>当前启用</th>
                     <th>能力</th>
                   </tr>
@@ -225,7 +350,30 @@ onMounted(load)
                   <tr v-for="model in catalog" :key="model.name">
                     <td class="rs-text-strong">{{ model.name }}</td>
                     <td class="rs-mono">{{ model.provider }}</td>
+                    <td>
+                      <el-tag
+                        :type="model.credential_configured ? 'success' : 'info'"
+                        effect="plain"
+                        size="small"
+                      >
+                        {{ model.credential_configured ? '已配置' : '未配置' }}
+                      </el-tag>
+                    </td>
                     <td><StatusTag :status="model.status" /></td>
+                    <td>
+                      <template v-if="model.last_probe_state">
+                        <StatusTag :status="model.last_probe_state" />
+                        <el-tag v-if="model.last_probe_stale" type="info" effect="plain" size="small" style="margin-left: 6px">
+                          历史
+                        </el-tag>
+                      </template>
+                      <span v-else class="rs-text-muted">未检测</span>
+                    </td>
+                    <td class="rs-mono">{{ model.last_probe_at || '—' }}</td>
+                    <td>
+                      <el-tag v-if="model.needs_probe" type="warning" effect="plain" size="small">需要</el-tag>
+                      <span v-else class="rs-text-muted">—</span>
+                    </td>
                     <td>
                       <el-tag v-if="model.current" type="success" size="small" effect="plain">当前</el-tag>
                       <span v-else class="rs-text-muted">—</span>

@@ -18,6 +18,11 @@ from dataclasses import dataclass
 import httpx
 
 from app.core.config import settings
+from app.observability.llm_usage import (
+    record_generation_blocked,
+    record_generation_failure,
+    record_usage,
+)
 from app.observability.metrics import metrics
 from app.services.provider_errors import (
     ProviderHTTPError,
@@ -96,6 +101,7 @@ def ocr_image_bytes(data: bytes, mime_type: str = "image/png") -> OCRResult:
         _ensure_credentials()
     except OCRBlocked as exc:
         metrics.increment("llm_requests_total", {"result": "blocked", "source": "ocr"})
+        record_generation_blocked("ocr")
         result.status = "BLOCKED"
         result.error_code = exc.code
         return result
@@ -149,8 +155,14 @@ def ocr_image_bytes(data: bytes, mime_type: str = "image/png") -> OCRResult:
             result.latency_ms = (time.perf_counter() - started) * 1000.0
             result.degraded_note = "" if attempt == 1 else f"attempts={attempt}"
             metrics.increment("llm_requests_total", {"result": "success", "source": "ocr"})
-            if result.total_tokens:
-                metrics.increment("llm_tokens_total", {"model": settings.ocr_model}, value=result.total_tokens)
+            record_usage(
+                source="ocr",
+                model=settings.ocr_model,
+                prompt_tokens=result.prompt_tokens,
+                completion_tokens=result.completion_tokens,
+                total_tokens=result.total_tokens,
+                usage_reported=bool(usage),
+            )
             return result
         except ProviderHTTPError as exc:
             result.error_code = exc.message
@@ -161,6 +173,7 @@ def ocr_image_bytes(data: bytes, mime_type: str = "image/png") -> OCRResult:
             result.status = "FAIL"
             result.latency_ms = (time.perf_counter() - started) * 1000.0
             metrics.increment("llm_requests_total", {"result": "failure", "code": exc.message, "source": "ocr"})
+            record_generation_failure("ocr", exc.message)
             return result
         except httpx.HTTPError as exc:
             result.error_code = "provider_timeout" if isinstance(exc, httpx.TimeoutException) else "provider_network"
@@ -170,6 +183,7 @@ def ocr_image_bytes(data: bytes, mime_type: str = "image/png") -> OCRResult:
             result.status = "FAIL"
             result.latency_ms = (time.perf_counter() - started) * 1000.0
             metrics.increment("llm_requests_total", {"result": "failure", "code": result.error_code, "source": "ocr"})
+            record_generation_failure("ocr", result.error_code)
             return result
     result.latency_ms = (time.perf_counter() - started) * 1000.0
     return result

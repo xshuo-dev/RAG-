@@ -23,6 +23,11 @@ import time
 from dataclasses import dataclass
 
 from app.core.config import settings
+from app.observability.llm_usage import (
+    record_generation_blocked,
+    record_generation_failure,
+    record_llm_stats,
+)
 from app.observability.metrics import metrics
 from app.services.embedding import ProviderBlocked
 from app.services.llm import LLMCallStats, complete_dashscope_chat
@@ -207,18 +212,21 @@ def judge_metric(
         )
     except ProviderHTTPError as exc:
         metrics.increment("llm_requests_total", {"result": "failure", "code": exc.message, "source": "judge"})
+        record_generation_failure("judge", exc.message)
         result.status = "FAIL"
         result.error_code = exc.message
         log.status = "FAIL"
         log.error_code = exc.message
     except ProviderStreamError as exc:
         metrics.increment("llm_requests_total", {"result": "failure", "code": exc.code, "source": "judge"})
+        record_generation_failure("judge", exc.code)
         result.status = "FAIL"
         result.error_code = exc.code
         log.status = "FAIL"
         log.error_code = exc.code
     except (ProviderBlocked, ValueError):
         metrics.increment("llm_requests_total", {"result": "blocked", "source": "judge"})
+        record_generation_blocked("judge")
         result.status = "BLOCKED"
         result.error_code = "provider_blocked"
         log.status = "BLOCKED"
@@ -236,13 +244,7 @@ def judge_metric(
         log.output_chars = len(raw)
         log.total_tokens = stats.total_tokens
         metrics.increment("llm_requests_total", {"result": "success", "source": "judge"})
-        if stats.total_tokens:
-            metrics.increment("llm_tokens_total", {"model": stats.model}, value=stats.total_tokens)
-        metrics.increment(
-            "llm_cost_total",
-            {"model": stats.model or "unknown", "status": stats.cost_status},
-            value=stats.estimated_cost or 0.0,
-        )
+        record_llm_stats(stats, "judge")
         if score is None:
             result.status = "FAIL"
             result.error_code = reason

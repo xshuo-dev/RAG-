@@ -61,6 +61,7 @@ class RerankOutcome:
     ranked: list[tuple[int, str]] = field(default_factory=list)
     provider: str = ""
     error_code: str = ""
+    response_status: int | None = None
     degraded: bool = False
     circuit_open: bool = False
 
@@ -69,6 +70,7 @@ class RerankOutcome:
             "status": self.status,
             "provider": self.provider,
             "error_code": self.error_code,
+            "response_status": self.response_status,
             "degraded": self.degraded,
             "circuit_open": self.circuit_open,
             "selected": len(self.ranked),
@@ -189,12 +191,14 @@ def _fallback_outcome(
     status: str,
     error_code: str,
     circuit_open: bool = False,
+    response_status: int | None = None,
 ) -> RerankOutcome:
     return RerankOutcome(
         status=status,
         ranked=lexical_rerank(query, documents)[:top_n],
         provider="lexical",
         error_code=error_code,
+        response_status=response_status,
         degraded=True,
         circuit_open=circuit_open,
     )
@@ -235,7 +239,14 @@ def rerank_with_status(
             ranked = _dashscope_rerank(query, documents, top_n)[:top_n]
         except ProviderHTTPError as exc:
             _record_failure(exc.message)
-            return _fallback_outcome(query, documents, top_n, status="fallback_lexical", error_code=exc.message)
+            return _fallback_outcome(
+                query,
+                documents,
+                top_n,
+                status="fallback_lexical",
+                error_code=exc.message,
+                response_status=exc.status_code,
+            )
         except httpx.TimeoutException:
             _record_failure("provider_timeout")
             return _fallback_outcome(

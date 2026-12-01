@@ -17,6 +17,11 @@ from app.agent.graph_tool import GraphExpansionTool, entity_seeds_from_texts
 from app.agent.planner import AgentPlan, HeuristicPlanner, PlannedAction
 from app.agent.tools import DocumentOutlineTool, KnowledgeSearchTool
 from app.core.config import settings
+from app.observability.llm_usage import (
+    record_generation_blocked,
+    record_generation_failure,
+    record_llm_stats,
+)
 from app.observability.metrics import metrics
 from app.observability.tracing import span
 from app.schemas.chat import SourceOut
@@ -347,16 +352,11 @@ def run_agent(
             )
             if llm_stats.latency_ms:
                 metrics.observe("llm_latency_seconds", llm_stats.latency_ms / 1000.0)
-            if llm_stats.total_tokens:
-                metrics.increment("llm_tokens_total", {"model": llm_stats.model}, value=llm_stats.total_tokens)
-            metrics.increment(
-                "llm_cost_total",
-                {"model": llm_stats.model or "unknown", "status": llm_stats.cost_status},
-                value=llm_stats.estimated_cost or 0.0,
-            )
+            record_llm_stats(llm_stats, "agent")
             status = "PASS" if evidence.sufficient and answer else "PARTIAL"
         except ProviderBlocked as exc:
             metrics.increment("llm_requests_total", {"result": "blocked", "source": "agent"})
+            record_generation_blocked("agent")
             status = "BLOCKED"
             stop_reason = "llm_blocked"
             answer = LLM_BLOCKED_ANSWER
@@ -369,6 +369,10 @@ def run_agent(
                     "code": getattr(exc, "code", None) or getattr(exc, "message", None) or type(exc).__name__,
                     "source": "agent",
                 },
+            )
+            record_generation_failure(
+                "agent",
+                getattr(exc, "code", None) or getattr(exc, "message", None) or type(exc).__name__,
             )
             status = "FAIL"
             stop_reason = "answer_provider_error"

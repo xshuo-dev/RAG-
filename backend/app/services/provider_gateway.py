@@ -16,6 +16,7 @@ from __future__ import annotations
 import time
 from dataclasses import dataclass, field
 from datetime import datetime
+from urllib.parse import urlsplit, urlunsplit
 
 from app.core.config import settings
 from app.services.embedding import ProviderBlocked, embed_texts
@@ -23,6 +24,7 @@ from app.services.llm import LLMCallStats, complete_chat
 from app.services.provider_errors import (
     ProviderHTTPError,
     ProviderStreamError,
+    redact_secrets,
     user_message,
 )
 from app.services.rerank import (
@@ -60,6 +62,7 @@ class ProviderStatus:
     latency_ms: float | None = None
     error_code: str = ""
     error_category: str = ""
+    response_status: int | None = None
     degraded: bool = False
     degradation_note: str = ""
     last_verified: str = ""
@@ -77,16 +80,23 @@ class ProviderStatus:
             "latency_ms": self.latency_ms,
             "error_code": self.error_code,
             "error_category": self.error_category,
+            "response_status": self.response_status,
             "degraded": self.degraded,
             "degradation_note": self.degradation_note,
             "last_verified": self.last_verified,
         }
 
-    def _set_error(self, code: str, latency_ms: float | None = None) -> None:
+    def _set_error(
+        self,
+        code: str,
+        latency_ms: float | None = None,
+        response_status: int | None = None,
+    ) -> None:
         self.error_code = code
         self.error_category = _category_of(code)
         self.state = _state_of_error(code)
         self.detail = user_message(code)
+        self.response_status = response_status
         if latency_ms is not None:
             self.latency_ms = round(latency_ms, 3)
 
@@ -134,6 +144,39 @@ def _active_llm_model() -> str:
     if provider == "deepseek":
         return settings.deepseek_model
     return settings.llm_model
+
+
+def _sanitize_endpoint(url: str) -> str:
+    """只保留 scheme/host/path，去掉 userinfo、query、fragment 等敏感参数。"""
+    text = (url or "").strip()
+    if not text:
+        return ""
+    try:
+        parts = urlsplit(text)
+    except ValueError:
+        return ""
+    host = parts.hostname or ""
+    if not host:
+        return ""
+    if parts.port:
+        host = f"{host}:{parts.port}"
+    return redact_secrets(urlunsplit((parts.scheme, host, parts.path.rstrip("/"), "", "")))[:255]
+
+
+def probe_endpoint(provider_type: str, provider: str | None = None) -> str:
+    """返回该能力实际调用的脱敏端点，用于 Probe 记录；绝不包含密钥。"""
+    selected = (provider or "").strip().lower()
+    if provider_type == "llm":
+        if not selected:
+            selected = settings.llm_provider.strip().lower()
+        if selected == "deepseek":
+            return _sanitize_endpoint(settings.deepseek_base_url or "https://api.deepseek.com")
+        return _sanitize_endpoint(settings.llm_base_url or settings.dashscope_llm_base_url)
+    if provider_type == "embedding":
+        return _sanitize_endpoint(settings.dashscope_base_url or settings.dashscope_llm_base_url)
+    if provider_type == "rerank":
+        return _sanitize_endpoint(settings.dashscope_base_url)
+    return _sanitize_endpoint(settings.dashscope_llm_base_url)
 
 
 def provider_is_local(provider: str) -> bool:
@@ -303,7 +346,11 @@ def _probe_llm() -> ProviderStatus:
             stats=stats,
         )
     except ProviderHTTPError as exc:
-        status._set_error(exc.message, (time.perf_counter() - started) * 1000.0)
+        status._set_error(
+            exc.message,
+            (time.perf_counter() - started) * 1000.0,
+            response_status=exc.status_code,
+        )
         return status
     except ProviderStreamError as exc:
         status._set_error(exc.code, (time.perf_counter() - started) * 1000.0)
@@ -345,7 +392,11 @@ def _probe_embedding() -> ProviderStatus:
         status.latency_ms = round((time.perf_counter() - started) * 1000.0, 3)
         return status
     except ProviderHTTPError as exc:
-        status._set_error(exc.message, (time.perf_counter() - started) * 1000.0)
+        status._set_error(
+            exc.message,
+            (time.perf_counter() - started) * 1000.0,
+            response_status=exc.status_code,
+        )
         return status
     if not vectors or len(vectors[0]) != settings.embedding_dimension:
         status.state = "FAIL"
@@ -376,6 +427,7 @@ def _probe_rerank() -> ProviderStatus:
     latency_ms = (time.perf_counter() - started) * 1000.0
     if outcome.status != "dashscope":
         status._set_error(outcome.error_code or "provider_unavailable", latency_ms)
+        status.response_status = outcome.response_status
         status.degraded = True
         status.degradation_note = f"真实重排不可用，已降级 {outcome.status}"
         return status

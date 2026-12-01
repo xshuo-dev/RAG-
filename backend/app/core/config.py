@@ -81,6 +81,12 @@ class Settings(BaseSettings):
     # 成本估算单价（每 1K token）。留空表示价格未知，界面显示 UNKNOWN，不做虚构估算。
     llm_price_input_per_1k: str = ""
     llm_price_output_per_1k: str = ""
+    # 价格来源与生效时间仅用于展示审计口径，不影响实际计费。
+    llm_price_source: str = ""
+    llm_price_effective_at: str = ""
+
+    # Provider Probe 记录超过该时长后标记为历史状态，需要重新检查。
+    provider_probe_stale_seconds: int = 900
 
     # 文档与知识加工
     max_upload_bytes: int = 20 * 1024 * 1024

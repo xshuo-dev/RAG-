@@ -105,6 +105,9 @@ def test_model_catalog_marks_current(mgmt_env):
     current = [item for item in items if item["current"]]
     assert len(current) == 1
     assert current[0]["model"] == settings.llm_model
+    by_name = {item["model"]: item for item in items}
+    assert by_name[settings.llm_model]["credential_provider"] == "dashscope"
+    assert by_name[settings.llm_model]["needs_probe"] is True
 
 
 @pytest.mark.contract
@@ -117,6 +120,90 @@ def test_probe_without_credentials_is_blocked_not_fake_pass(mgmt_env):
     assert body["configured"] is False
     assert body["state"] == "BLOCKED"
     assert "已配置" not in body["detail"]
+    assert body["probe"]["id"] > 0
+    assert body["probe"]["checked_at"]
+    assert body["probe"]["state"] == "BLOCKED"
+
+
+@pytest.mark.contract
+def test_probe_history_persists_and_is_filterable(mgmt_env):
+    client, set_user, admin, _ = mgmt_env
+    set_user(admin)
+
+    first = client.post("/api/models/providers/probe", json={"provider_type": "llm"}).json()
+    second = client.post("/api/models/providers/probe", json={"provider_type": "rerank"}).json()
+    assert first["probe"]["id"] != second["probe"]["id"]
+
+    history = client.get("/api/models/providers/probes", params={"limit": 20})
+    assert history.status_code == 200
+    body = history.json()
+    assert body["total"] >= 2
+    assert {"llm", "rerank"} <= {item["provider_type"] for item in body["items"]}
+    assert "sk-" not in json.dumps(body)
+
+    llm_only = client.get("/api/models/providers/probes", params={"provider_type": "llm"}).json()
+    assert llm_only["total"] >= 1
+    assert {item["provider_type"] for item in llm_only["items"]} == {"llm"}
+
+    latest = client.get("/api/models/providers/probes/latest").json()
+    latest_by_type = {item["provider_type"]: item for item in latest["items"]}
+    assert latest_by_type["llm"]["id"] == first["probe"]["id"]
+    assert latest_by_type["rerank"]["id"] == second["probe"]["id"]
+
+
+@pytest.mark.contract
+def test_probe_records_do_not_count_as_generation_tokens(mgmt_env):
+    from app.observability.metrics import metrics
+
+    client, set_user, admin, _ = mgmt_env
+    set_user(admin)
+    before = metrics.snapshot()
+    before_generation = sum(
+        item["value"] for item in before["counters"] if item["name"] == "llm_generation_requests_total"
+    )
+    before_tokens = sum(item["value"] for item in before["counters"] if item["name"] == "llm_tokens_total")
+
+    client.post("/api/models/providers/probe", json={"provider_type": "llm"})
+
+    after = metrics.snapshot()
+    after_generation = sum(
+        item["value"] for item in after["counters"] if item["name"] == "llm_generation_requests_total"
+    )
+    after_tokens = sum(item["value"] for item in after["counters"] if item["name"] == "llm_tokens_total")
+    probes = sum(item["value"] for item in after["counters"] if item["name"] == "provider_probe_total")
+
+    assert after_generation == before_generation
+    assert after_tokens == before_tokens
+    assert probes > 0
+
+
+@pytest.mark.contract
+def test_probe_success_is_persisted_without_fake_real_call(mgmt_env, monkeypatch):
+    """用受控 ProviderStatus 验证成功结果的持久化；不代表真实外部调用成功。"""
+    from app.api import models as models_api
+    from app.services.provider_gateway import ProviderStatus
+
+    client, set_user, admin, _ = mgmt_env
+    set_user(admin)
+    status = ProviderStatus(
+        provider_type="llm",
+        provider="deepseek",
+        configured=True,
+        model="deepseek-chat",
+        state="AVAILABLE",
+        detail="受控测试状态",
+        latency_ms=12.5,
+    )
+    status.last_verified = "2026-12-01 00:00:00"
+    monkeypatch.setattr(models_api.gw, "probe", lambda _type: status)
+
+    resp = client.post("/api/models/providers/probe", json={"provider_type": "llm"})
+    assert resp.status_code == 200
+    assert resp.json()["probe"]["state"] == "AVAILABLE"
+
+    latest = client.get("/api/models/providers/probes/latest").json()
+    assert latest["items"][0]["state"] == "AVAILABLE"
+    assert latest["items"][0]["stale"] is False
 
 
 @pytest.mark.contract

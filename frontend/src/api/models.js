@@ -16,6 +16,14 @@ export function probeProvider(providerType) {
   return request.post('/models/providers/probe', { provider_type: providerType })
 }
 
+export function getProbeHistory(params = {}) {
+  return request.get('/models/providers/probes', { params })
+}
+
+export function getLatestProbes() {
+  return request.get('/models/providers/probes/latest')
+}
+
 export function switchProvider(data) {
   return request.post('/models/providers/switch', data)
 }

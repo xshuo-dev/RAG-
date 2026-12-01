@@ -25,9 +25,17 @@ from app.schemas.management import (
     ProbeResponse,
     ProviderListResponse,
     ProviderOut,
+    ProviderProbeListResponse,
+    ProviderProbeOut,
     ProviderSwitchIn,
 )
 from app.services import provider_gateway as gw
+from app.services.provider_probe_store import (
+    is_stale,
+    latest_probe_map,
+    probe_history,
+    record_probe,
+)
 from app.services.rerank import rerank_circuit_status, rerank_reset
 
 router = APIRouter(prefix="/api/models", tags=["模型管理"])
@@ -49,12 +57,18 @@ MODEL_CATALOG: dict[str, dict[str, list[str]]] = {
     },
     "embedding": {
         "providers": ["dashscope", "local_hash"],
-        "models": ["text-embedding-v4", "text-embedding-v3", "text-embedding-v2", "text-embedding-v1"],
+        "models": [
+            "text-embedding-v4",
+            "text-embedding-v3",
+            "text-embedding-v2",
+            "text-embedding-v1",
+            "local_hash",
+        ],
         "capabilities": ["batch", "dimension_consistency"],
     },
     "rerank": {
         "providers": ["dashscope", "lexical"],
-        "models": ["gte-rerank-v2", "gte-rerank"],
+        "models": ["gte-rerank-v2", "gte-rerank", "lexical"],
         "capabilities": ["cross_encoder"],
     },
     "ocr": {
@@ -109,16 +123,46 @@ def _current_model(provider_type: str) -> str:
 def _model_provider(provider_type: str, model: str) -> str:
     if provider_type == "llm":
         return "deepseek" if model.startswith("deepseek") else "dashscope"
+    if provider_type == "embedding":
+        return "local_hash" if model == "local_hash" else "dashscope"
+    if provider_type == "rerank":
+        return "lexical" if model == "lexical" else "dashscope"
     return _current_provider(provider_type)
 
 
 def _provider_configured(provider_type: str, provider: str, fallback: bool) -> bool:
     """模型目录按模型所属 Provider 判定凭据，避免 DeepSeek Key 让 qwen 模型显示“已配置”。"""
-    if provider_type != "llm":
-        return fallback
+    if provider in ("local_hash", "lexical", "local"):
+        return False
     if provider == "deepseek":
         return bool(settings.deepseek_api_key.strip())
+    if provider == "dashscope":
+        return bool(settings.dashscope_api_key.strip())
+    if provider_type != "llm":
+        return fallback
     return bool(settings.dashscope_api_key.strip())
+
+
+def _probe_out(record) -> ProviderProbeOut:
+    checked = record.checked_at.strftime("%Y-%m-%d %H:%M:%S") if record.checked_at else ""
+    return ProviderProbeOut(
+        id=record.id,
+        provider_type=record.provider_type,
+        provider=record.provider,
+        model=record.model,
+        endpoint=record.endpoint,
+        state=record.state,
+        configured=record.configured,
+        degraded=record.degraded,
+        error_code=record.error_code,
+        error_category=record.error_category,
+        latency_ms=record.latency_ms,
+        response_status=record.response_status,
+        safe_message=record.safe_message,
+        request_id=record.request_id,
+        checked_at=checked,
+        stale=is_stale(record),
+    )
 
 
 def _audit(db, request: Request, user: User, action: str, resource_type: str, resource_id) -> None:
@@ -167,6 +211,45 @@ def list_providers(
     return ProviderListResponse(total=len(items), items=items)
 
 
+@router.get("/providers/probes", response_model=ProviderProbeListResponse)
+def list_provider_probes(
+    _: Annotated[User, Depends(get_current_user)],
+    db: Annotated[Session, Depends(get_db)],
+    provider_type: str = "",
+    provider: str = "",
+    state: str = "",
+    limit: int = 50,
+):
+    """Probe 历史记录：只读、脱敏，按时间倒序。"""
+    if provider_type and provider_type not in MODEL_CATALOG:
+        raise api_error(404, "provider_not_found", f"未知的 Provider 类型: {provider_type}")
+    safe_limit = max(1, min(limit, 200))
+    records = probe_history(
+        db,
+        provider_type=provider_type or None,
+        provider=provider or None,
+        state=state or None,
+        limit=safe_limit,
+    )
+    items = [_probe_out(record) for record in records]
+    return ProviderProbeListResponse(total=len(items), items=items)
+
+
+@router.get("/providers/probes/latest", response_model=ProviderProbeListResponse)
+def list_latest_provider_probes(
+    _: Annotated[User, Depends(get_current_user)],
+    db: Annotated[Session, Depends(get_db)],
+):
+    """每种能力最近一次 Probe；失败记录优先于更早的成功记录。"""
+    records = sorted(
+        latest_probe_map(db).values(),
+        key=lambda item: item.checked_at,
+        reverse=True,
+    )
+    items = [_probe_out(record) for record in records]
+    return ProviderProbeListResponse(total=len(items), items=items)
+
+
 @router.get("/providers/{provider_type}", response_model=ProviderOut)
 def provider_detail(provider_type: str, _: Annotated[User, Depends(get_current_user)]):
     return _provider_out(_status_for(provider_type))
@@ -174,7 +257,8 @@ def provider_detail(provider_type: str, _: Annotated[User, Depends(get_current_u
 
 @router.get("/catalog", response_model=ModelListResponse)
 def model_catalog(
-    _: Annotated[User, Depends(get_current_user)],
+    user: Annotated[User, Depends(get_current_user)],
+    db: Annotated[Session, Depends(get_db)],
     provider_type: str = "llm",
 ):
     """模型目录：列出各 Provider 可选模型、能力与当前启用情况（不含密钥）。"""
@@ -184,9 +268,22 @@ def model_catalog(
     status = _status_for(provider_type)
     current_provider = _current_provider(provider_type)
     current_model = _current_model(provider_type)
+    latest = latest_probe_map(db, provider_type=provider_type)
+    latest_record = latest.get(provider_type)
     items = []
     for model in entry["models"]:
         provider = _model_provider(provider_type, model)
+        credential_configured = _provider_configured(provider_type, provider, status.configured)
+        probe = latest_record if latest_record and latest_record.model == model else None
+        probe_stale = is_stale(probe) if probe is not None else False
+        if provider in ("local_hash", "lexical", "local"):
+            model_state = "DEGRADED"
+        elif not credential_configured:
+            model_state = "BLOCKED"
+        elif probe is not None and not probe_stale:
+            model_state = probe.state
+        else:
+            model_state = "CONFIGURED"
         items.append(
             ModelOut(
                 name=model,
@@ -194,10 +291,20 @@ def model_catalog(
                 model=model,
                 provider=provider,
                 current=model == current_model and provider == current_provider,
-                configured=_provider_configured(provider_type, provider, status.configured),
+                configured=credential_configured,
+                credential_provider=provider,
+                credential_configured=credential_configured,
                 capabilities=entry["capabilities"],
                 dimension=status.dimension,
-                status=status.state,
+                status=model_state,
+                degraded=bool(probe.degraded) if probe is not None else provider in ("local_hash", "lexical"),
+                needs_probe=probe is None or probe_stale,
+                last_probe_state=probe.state if probe is not None else "",
+                last_probe_at=probe.checked_at.strftime("%Y-%m-%d %H:%M:%S") if probe else "",
+                last_probe_latency_ms=probe.latency_ms if probe is not None else None,
+                last_probe_error_code=probe.error_code if probe is not None else "",
+                last_probe_response_status=probe.response_status if probe is not None else None,
+                last_probe_stale=probe_stale,
             )
         )
     return ModelListResponse(total=len(items), items=items)
@@ -232,6 +339,7 @@ def probe_provider(
     if payload.provider_type not in MODEL_CATALOG:
         raise api_error(404, "provider_not_found", f"未知的 Provider 类型: {payload.provider_type}")
     status = gw.probe(payload.provider_type)
+    record = record_probe(db, status)
     _audit(db, request, user, f"models.provider.probe.{payload.provider_type}", "provider", payload.provider_type)
     return ProbeResponse(
         status=status.state,
@@ -245,6 +353,7 @@ def probe_provider(
         degraded=status.degraded,
         degradation_note=status.degradation_note,
         last_verified=status.last_verified,
+        probe=_probe_out(record),
     )
 
 

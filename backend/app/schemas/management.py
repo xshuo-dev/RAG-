@@ -39,6 +39,30 @@ class ProbeRequest(BaseModel):
     provider_type: str = Field(min_length=1, max_length=16)
 
 
+class ProviderProbeOut(BaseModel):
+    id: int
+    provider_type: str
+    provider: str
+    model: str
+    endpoint: str
+    state: str
+    configured: bool
+    degraded: bool
+    error_code: str
+    error_category: str
+    latency_ms: float | None = None
+    response_status: int | None = None
+    safe_message: str
+    request_id: str
+    checked_at: str
+    stale: bool
+
+
+class ProviderProbeListResponse(BaseModel):
+    total: int
+    items: list[ProviderProbeOut]
+
+
 class ProbeResponse(BaseModel):
     status: str
     provider_type: str
@@ -51,6 +75,7 @@ class ProbeResponse(BaseModel):
     degraded: bool = False
     degradation_note: str = ""
     last_verified: str = ""
+    probe: ProviderProbeOut | None = None
 
 
 class ModelOut(BaseModel):
@@ -60,9 +85,19 @@ class ModelOut(BaseModel):
     provider: str
     current: bool
     configured: bool
+    credential_provider: str
+    credential_configured: bool
     capabilities: list[str]
     dimension: int | None = None
     status: str
+    degraded: bool = False
+    needs_probe: bool = True
+    last_probe_state: str = ""
+    last_probe_at: str = ""
+    last_probe_latency_ms: float | None = None
+    last_probe_error_code: str = ""
+    last_probe_response_status: int | None = None
+    last_probe_stale: bool = False
 
 
 class ModelListResponse(BaseModel):
