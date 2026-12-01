@@ -170,11 +170,11 @@ def _probe_llm() -> ProviderStatus:
         )
     except ProviderHTTPError as exc:
         status.state = "FAIL"
-        status.detail = f"HTTP {exc.status_code}，模型服务鉴权或限流失败"
+        status.detail = f"HTTP {exc.status_code}，错误码 {exc.message}"
         return status
     except ProviderStreamError as exc:
         status.state = "FAIL"
-        status.detail = f"流式调用失败：{exc}"
+        status.detail = f"流式调用失败，错误码 {exc.code}"
         return status
     except (ProviderBlocked, ValueError) as exc:
         status.state = "FAIL"
@@ -197,7 +197,7 @@ def _probe_embedding() -> ProviderStatus:
         return status
     except ProviderHTTPError as exc:
         status.state = "FAIL"
-        status.detail = f"HTTP {exc.status_code}，嵌入服务调用失败"
+        status.detail = f"HTTP {exc.status_code}，错误码 {exc.message}"
         return status
     if not vectors or len(vectors[0]) != settings.embedding_dimension:
         status.state = "FAIL"
@@ -220,7 +220,7 @@ def _probe_rerank() -> ProviderStatus:
         return status
     except ProviderHTTPError as exc:
         status.state = "FAIL"
-        status.detail = f"HTTP {exc.status_code}，重排服务调用失败"
+        status.detail = f"HTTP {exc.status_code}，错误码 {exc.message}"
         return status
     status.state = "PASS"
     status.detail = "真实调用成功"
