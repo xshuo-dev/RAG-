@@ -326,8 +326,20 @@ def run_agent(
     else:
         llm_attempted = True
         try:
-            with span("agent.llm.answer", provider=settings.llm_provider):
+            with span("agent.llm.answer", provider=settings.llm_provider) as llm_span:
                 answer = llm_answer(question, sources, stats=llm_stats)
+            if llm_span is not None:
+                llm_span.attributes.update(
+                    {
+                        "model": llm_stats.model,
+                        "attempts": llm_stats.attempts,
+                        "prompt_tokens": llm_stats.prompt_tokens,
+                        "completion_tokens": llm_stats.completion_tokens,
+                        "total_tokens": llm_stats.total_tokens,
+                        "degraded": llm_stats.degraded,
+                        "finished": llm_stats.finished,
+                    }
+                )
             status = "PASS" if evidence.sufficient and answer else "PARTIAL"
         except ProviderBlocked as exc:
             status = "BLOCKED"

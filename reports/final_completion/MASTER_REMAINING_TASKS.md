@@ -48,10 +48,11 @@ NOT_VERIFIED（未验证）、DOCUMENTATION（文档）、COMPLETE（已完成�
 - 现状：agent/ 已有 planner/orchestrator/answer/evidence/tools/graph_tool。
 
 ## P21 — 前端 11 页面完善
-- [ ] 11 业务页面真实 API 数据、状态、表单、权限、分页/搜索/筛选/刷新/响应式 — NOT_VERIFIED
-- [ ] Models 页（provider/model/默认/embedding/rerank/judge/ocr/probe/降级） — CODE_DEFECT / NOT_VERIFIED
-- [ ] Observability 页（请求/Token/延迟/成本/错误/缓存/provider） — CODE_DEFECT / NOT_VERIFIED
-- [ ] 不伪造指标。
+- [x] 11 业务页面真实 API 数据、状态、表单、权限、分页/搜索/筛选/刷新/响应式 — COMPLETE（构建/单测级）
+- [x] Models 页（provider/model/默认/embedding/rerank/judge/ocr/probe/降级） — COMPLETE
+- [x] Observability 页（请求/Token/延迟/成本/错误/缓存/provider） — COMPLETE（成本如实标注未接入）
+- [ ] 浏览器实机逐页验收 — NOT VERIFIED（P23 E2E 覆盖）
+- [x] 不伪造指标 — COMPLETE（真实计数器聚合）
 
 ## P22 — 生产安全与性能
 - [ ] 安全：JWT/RBAC/CORS/限流/上传/MIME/路径穿越/SQLi/XSS/CSRF/SSRF/日志脱敏/密钥/Docker/依赖 — 部分已实现，需复测

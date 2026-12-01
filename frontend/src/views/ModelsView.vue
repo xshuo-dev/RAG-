@@ -47,12 +47,14 @@ async function probe(providerType) {
   probing.value = providerType
   try {
     const res = await probeProvider(providerType)
+    const latency = res.latency_ms == null ? '' : `，延迟 ${res.latency_ms} ms`
     if (res.state === 'PASS') {
-      ElMessage.success(`${TYPE_LABEL[providerType]} 连接测试成功`)
+      ElMessage.success(`${TYPE_LABEL[providerType]} 连接测试成功${latency}`)
     } else if (res.state === 'BLOCKED') {
-      ElMessage.warning(`${TYPE_LABEL[providerType]} 未配置凭据，连接测试保持 BLOCKED`)
+      ElMessage.warning(`${TYPE_LABEL[providerType]} 未配置或凭据无效，连接测试保持 BLOCKED`)
     } else {
-      ElMessage.error(`${TYPE_LABEL[providerType]} 连接测试失败：${res.detail}`)
+      const code = res.error_code ? `（${res.error_code}）` : ''
+      ElMessage.error(`${TYPE_LABEL[providerType]} 连接测试失败${code}：${res.detail}`)
     }
     await load()
   } catch (err) {
@@ -84,6 +86,9 @@ onMounted(load)
                   <th>已配置</th>
                   <th>状态</th>
                   <th>维度</th>
+                  <th>延迟</th>
+                  <th>错误</th>
+                  <th>最近验证</th>
                   <th>说明</th>
                   <th>操作</th>
                 </tr>
@@ -98,8 +103,23 @@ onMounted(load)
                       {{ item.configured ? '已配置' : '未配置' }}
                     </el-tag>
                   </td>
-                  <td><StatusTag :status="item.state" /></td>
+                  <td>
+                    <StatusTag :status="item.state" />
+                    <el-tag
+                      v-if="item.degraded"
+                      type="warning"
+                      effect="plain"
+                      size="small"
+                      style="margin-left: 6px"
+                      :title="item.degradation_note"
+                    >
+                      降级
+                    </el-tag>
+                  </td>
                   <td>{{ item.dimension ?? '—' }}</td>
+                  <td>{{ item.latency_ms == null ? '—' : `${item.latency_ms} ms` }}</td>
+                  <td class="rs-mono" style="max-width: 180px">{{ item.error_code || '—' }}</td>
+                  <td class="rs-mono" style="max-width: 200px">{{ item.last_verified || '—' }}</td>
                   <td style="max-width: 260px" class="rs-text-muted">{{ item.detail }}</td>
                   <td>
                     <el-button

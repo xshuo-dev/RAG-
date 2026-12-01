@@ -167,6 +167,12 @@ def probe_provider(
         state=status.state,
         configured=status.configured,
         detail=status.detail,
+        latency_ms=status.latency_ms,
+        error_code=status.error_code,
+        error_category=status.error_category,
+        degraded=status.degraded,
+        degradation_note=status.degradation_note,
+        last_verified=status.last_verified,
     )
 
 
