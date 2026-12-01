@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import argparse
 import getpass
+import json
 import secrets
 import sys
 from pathlib import Path
@@ -10,6 +11,7 @@ from pathlib import Path
 from app.core.bootstrap import rotate_admin_password
 from app.core.config import settings
 from app.core.database import SessionLocal, init_db
+from app.services.embedding_migration import run_migration
 
 
 def _rotate(args: argparse.Namespace) -> int:
@@ -38,6 +40,31 @@ def _rotate(args: argparse.Namespace) -> int:
     return 0
 
 
+def _migrate(args: argparse.Namespace) -> int:
+    """执行 embedding 向量迁移（管理员操作，迁移前自动备份，失败自动回滚）。"""
+    init_db()
+    from sqlalchemy import select
+
+    from app.core.milvus import init_collections
+    from app.models.user import User
+
+    init_collections()
+    with SessionLocal() as db:
+        admin = db.scalar(select(User).where(User.role == "admin").order_by(User.id))
+        if admin is None:
+            print("未找到管理员账号，无法执行迁移", file=sys.stderr)
+            return 2
+        plan = run_migration(
+            db,
+            admin,
+            target_provider=args.target_provider,
+            target_model=args.target_model,
+            backup_name=args.backup_name,
+        )
+    print(json.dumps(plan.as_dict(), ensure_ascii=False, indent=2))
+    return 0 if plan.status == "PASS" else 1
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="python -m app.cli")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -47,6 +74,11 @@ def build_parser() -> argparse.ArgumentParser:
     rotate.add_argument("--generate", action="store_true", help="生成随机口令并写入文件")
     rotate.add_argument("--output", help="随机口令输出文件")
     rotate.set_defaults(func=_rotate)
+    mig = sub.add_parser("migrate-embedding", help="迁移 embedding 向量到目标 Provider（自动备份与回滚）")
+    mig.add_argument("--target-provider", required=True, help="目标 embedding Provider，如 dashscope")
+    mig.add_argument("--target-model", required=True, help="目标 embedding 模型，如 text-embedding-v4")
+    mig.add_argument("--backup-name", default="", help="可选的备份名称")
+    mig.set_defaults(func=_migrate)
     return parser
 
 

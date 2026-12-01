@@ -14,6 +14,7 @@ from app.api import (
     chunk_router,
     document_router,
     documents_router,
+    embedding_migration_router,
     evaluation_router,
     kb_router,
     models_router,
@@ -77,6 +78,7 @@ app.include_router(kb_router)
 app.include_router(models_router)
 app.include_router(settings_router)
 app.include_router(backup_router)
+app.include_router(embedding_migration_router)
 app.include_router(chunk_router)
 app.include_router(document_router)
 app.include_router(evaluation_router)

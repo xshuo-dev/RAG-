@@ -70,6 +70,27 @@ class ProviderSwitchIn(BaseModel):
     model: str = ""
 
 
+class MigrationRunIn(BaseModel):
+    target_provider: str = Field(min_length=1, max_length=64)
+    target_model: str = Field(min_length=1, max_length=64)
+    backup_name: str = ""
+
+
+class MigrationStepOut(BaseModel):
+    source_profile: str
+    target_profile: str
+    source_collection: str
+    target_collection: str
+    source_version_ids: list[int]
+    source_chunk_count: int
+    target_chunk_count: int
+    backup_id: int | None = None
+    backup_name: str
+    status: str
+    steps: list[str]
+    error: str
+
+
 # ---------- Settings ----------
 
 

@@ -5,6 +5,7 @@
 """
 from __future__ import annotations
 
+import re
 import time
 from functools import lru_cache
 
@@ -18,11 +19,41 @@ from pymilvus import (
 )
 
 from app.core.config import EMBED_DIM, settings
+from app.services.embedding import embedding_profile
 
 DOC_COLLECTION = "document_chunks"
 CACHE_COLLECTION = "semantic_cache"
 CACHE_V2_COLLECTION = "semantic_cache_v2"
 MAX_TEXT_LEN = 65535
+
+
+def _default_profile() -> str:
+    """与本地确定性嵌入对应的 profile，映射到既有集合名以保留历史数据。"""
+    return f"local_hash:v1:{settings.embedding_dimension}"
+
+
+def profile_collection_name(profile: str) -> str:
+    """把 embedding profile 映射为物理隔离的集合名。
+
+    默认本地 profile 复用既有集合名（保留历史向量）；其余 profile 生成独立集合，
+    确保不同 Provider/维度的向量不混入同一向量空间。
+    """
+    if profile == _default_profile():
+        return settings.index_collection
+    slug = re.sub(r"[^A-Za-z0-9]+", "_", profile).strip("_").lower()
+    return f"{settings.index_collection}__{slug}"
+
+
+def active_collection() -> str:
+    """当前生效 profile 对应的物理集合名。写入与检索必须使用同一集合，避免混用。"""
+    return profile_collection_name(embedding_profile())
+
+
+def _profile_cache_collection() -> str:
+    """语义缓存集合按 profile 隔离，避免不同向量空间的查询互相污染。"""
+    return profile_collection_name(embedding_profile()).replace(
+        settings.index_collection, CACHE_V2_COLLECTION
+    )
 
 
 @lru_cache
@@ -46,11 +77,22 @@ def init_collections() -> None:
         _create_v2_collection(client)
     if not client.has_collection(CACHE_V2_COLLECTION):
         _create_v2_cache_collection(client)
+    # 当前 embedding profile 对应的物理集合：不同 Provider/维度隔离，避免向量空间混用
+    active_collection = profile_collection_name(embedding_profile())
+    if active_collection != settings.index_collection and not client.has_collection(active_collection):
+        _create_v2_collection(client, collection_name=active_collection)
+    active_cache = _profile_cache_collection()
+    if active_cache != CACHE_V2_COLLECTION and not client.has_collection(active_cache):
+        _create_v2_cache_collection(client, collection_name=active_cache)
     # Milvus Lite 不持久化 load 状态，每个进程启动都需重新加载到内存后才能检索
     client.load_collection(DOC_COLLECTION)
     client.load_collection(CACHE_COLLECTION)
     client.load_collection(settings.index_collection)
     client.load_collection(CACHE_V2_COLLECTION)
+    if active_collection != settings.index_collection:
+        client.load_collection(active_collection)
+    if active_cache != CACHE_V2_COLLECTION:
+        client.load_collection(active_cache)
 
 
 def _create_doc_collection(client: MilvusClient) -> None:
@@ -98,8 +140,9 @@ def _create_cache_collection(client: MilvusClient) -> None:
     client.load_collection(CACHE_COLLECTION)
 
 
-def _create_v2_collection(client: MilvusClient) -> None:
+def _create_v2_collection(client: MilvusClient, collection_name: str | None = None) -> None:
     """Versioned chunk collection with scope filters and page/section lineage."""
+    collection = collection_name or settings.index_collection
     schema = MilvusClient.create_schema(auto_id=False)
     schema.add_field("chunk_id", DataType.VARCHAR, max_length=64, is_primary=True)
     schema.add_field("doc_id", DataType.INT64)
@@ -127,15 +170,16 @@ def _create_v2_collection(client: MilvusClient) -> None:
             output_field_names=["sparse"],
         )
     )
-    client.create_collection(settings.index_collection, schema=schema)
+    client.create_collection(collection, schema=schema)
     index = client.prepare_index_params()
     index.add_index(field_name="dense", index_type="FLAT", metric_type="COSINE")
     index.add_index(field_name="sparse", index_type="SPARSE_INVERTED_INDEX", metric_type="BM25")
-    client.create_index(settings.index_collection, index)
-    client.load_collection(settings.index_collection)
+    client.create_index(collection, index)
+    client.load_collection(collection)
 
 
-def _create_v2_cache_collection(client: MilvusClient) -> None:
+def _create_v2_cache_collection(client: MilvusClient, collection_name: str | None = None) -> None:
+    collection = collection_name or CACHE_V2_COLLECTION
     schema = MilvusClient.create_schema(auto_id=True)
     schema.add_field("id", DataType.INT64, is_primary=True)
     schema.add_field("scope_hash", DataType.VARCHAR, max_length=64)
@@ -144,11 +188,11 @@ def _create_v2_cache_collection(client: MilvusClient) -> None:
     schema.add_field("sources_json", DataType.VARCHAR, max_length=MAX_TEXT_LEN)
     schema.add_field("dense", DataType.FLOAT_VECTOR, dim=settings.embedding_dimension)
     schema.add_field("expires_at", DataType.INT64)
-    client.create_collection(CACHE_V2_COLLECTION, schema=schema)
+    client.create_collection(collection, schema=schema)
     index = client.prepare_index_params()
     index.add_index(field_name="dense", index_type="FLAT", metric_type="COSINE")
-    client.create_index(CACHE_V2_COLLECTION, index)
-    client.load_collection(CACHE_V2_COLLECTION)
+    client.create_index(collection, index)
+    client.load_collection(collection)
 
 
 # ---------------- 文档块写入 / 删除 ----------------
@@ -175,12 +219,17 @@ def delete_doc(doc_id: int) -> None:
 # ---------------- V2 版本化索引 ----------------
 
 
-def insert_index_chunks(chunks: list[dict], vectors: list[list[float]]) -> None:
+def insert_index_chunks(
+    chunks: list[dict],
+    vectors: list[list[float]],
+    collection: str | None = None,
+) -> None:
     """Insert versioned chunks after all embeddings have been generated."""
     if not chunks:
         return
     if len(chunks) != len(vectors):
         raise ValueError("chunk 与 vector 数量不一致")
+    target = collection or active_collection()
     client = get_milvus_client()
     rows = []
     for chunk, vector in zip(chunks, vectors, strict=True):
@@ -199,17 +248,82 @@ def insert_index_chunks(chunks: list[dict], vectors: list[list[float]]) -> None:
                 "content_hash": str(chunk.get("content_hash") or "")[:64],
             }
         )
-    client.insert(settings.index_collection, rows)
+    client.insert(target, rows)
 
 
-def delete_index_version(version_id: int) -> None:
+def delete_index_version(version_id: int, collection: str | None = None) -> None:
     client = get_milvus_client()
-    client.delete(settings.index_collection, filter=f"version_id == {int(version_id)}")
+    target = collection or active_collection()
+    client.delete(target, filter=f"version_id == {int(version_id)}")
 
 
-def delete_index_document(doc_id: int) -> None:
+def delete_index_document(doc_id: int, collection: str | None = None) -> None:
     client = get_milvus_client()
-    client.delete(settings.index_collection, filter=f"doc_id == {int(doc_id)}")
+    target = collection or active_collection()
+    client.delete(target, filter=f"doc_id == {int(doc_id)}")
+
+
+def list_index_version_ids(collection: str | None = None) -> list[int]:
+    """返回集合中出现过的所有 version_id（迁移与校验使用，不依赖向量检索）。"""
+    client = get_milvus_client()
+    target = collection or active_collection()
+    if not client.has_collection(target):
+        return []
+    result = client.query(target, filter="", output_fields=["version_id"])
+    ids: set[int] = set()
+    for row in result:
+        try:
+            ids.add(int(row.get("version_id")))
+        except (TypeError, ValueError):
+            continue
+    return sorted(ids)
+
+
+def query_index_chunks(
+    version_ids: list[int],
+    collection: str | None = None,
+) -> list[dict]:
+    """按版本集合读取全部索引行（迁移数据源），返回规范化 dict。"""
+    if not version_ids:
+        return []
+    client = get_milvus_client()
+    target = collection or active_collection()
+    if not client.has_collection(target):
+        return []
+    version_expr = ", ".join(str(int(item)) for item in version_ids)
+    result = client.query(
+        target,
+        filter=f"version_id in [{version_expr}]",
+        output_fields=[
+            "chunk_id",
+            "doc_id",
+            "version_id",
+            "kb_id",
+            "workspace_id",
+            "text",
+            "page",
+            "section",
+            "kind",
+            "content_hash",
+        ],
+    )
+    rows: list[dict] = []
+    for row in result:
+        rows.append(
+            {
+                "chunk_id": row.get("chunk_id"),
+                "doc_id": int(row.get("doc_id")),
+                "version_id": int(row.get("version_id")),
+                "kb_id": int(row.get("kb_id")),
+                "workspace_id": int(row.get("workspace_id") or 0),
+                "text": row.get("text") or "",
+                "page": int(row.get("page") or 0),
+                "section": row.get("section") or "",
+                "kind": row.get("kind") or "paragraph",
+                "content_hash": row.get("content_hash") or "",
+            }
+        )
+    return rows
 
 
 def _scope_filter(
@@ -249,11 +363,13 @@ def search_dense_index(
     kb_ids: list[int],
     top_k: int,
     doc_ids: list[int] | None = None,
+    collection: str | None = None,
 ) -> list[dict]:
     if not version_ids or not kb_ids:
         return []
+    target = collection or active_collection()
     result = get_milvus_client().search(
-        settings.index_collection,
+        target,
         data=[query_embedding],
         anns_field="dense",
         search_params={"metric_type": "COSINE"},
@@ -281,11 +397,13 @@ def search_sparse_index(
     kb_ids: list[int],
     top_k: int,
     doc_ids: list[int] | None = None,
+    collection: str | None = None,
 ) -> list[dict]:
     if not version_ids or not kb_ids:
         return []
+    target = collection or active_collection()
     result = get_milvus_client().search(
-        settings.index_collection,
+        target,
         data=[query_text],
         anns_field="sparse",
         search_params={"metric_type": "BM25"},
@@ -314,10 +432,12 @@ def search_index(
     kb_ids: list[int],
     top_k: int = 12,
     doc_ids: list[int] | None = None,
+    collection: str | None = None,
 ) -> list[dict]:
     """Hybrid search limited to explicitly published versions and allowed knowledge bases."""
     if not version_ids or not kb_ids:
         return []
+    target = collection or active_collection()
     client = get_milvus_client()
     version_expr = ", ".join(str(int(item)) for item in version_ids)
     kb_expr = ", ".join(str(int(item)) for item in kb_ids)
@@ -341,7 +461,7 @@ def search_index(
         expr=filter_expr,
     )
     result = client.hybrid_search(
-        settings.index_collection,
+        target,
         reqs=[dense_req, sparse_req],
         ranker=RRFRanker(settings.rrf_k),
         limit=top_k,
@@ -451,8 +571,9 @@ def cache_lookup_scoped(
 ) -> dict | None:
     """Return a semantically similar cached answer only within the same scope/version."""
     client = get_milvus_client()
+    target = _profile_cache_collection()
     result = client.search(
-        CACHE_V2_COLLECTION,
+        target,
         data=[query_embedding],
         anns_field="dense",
         limit=1,
@@ -481,8 +602,9 @@ def cache_insert_scoped(
     sources_json: str,
 ) -> None:
     client = get_milvus_client()
+    target = _profile_cache_collection()
     client.insert(
-        CACHE_V2_COLLECTION,
+        target,
         [
             {
                 "scope_hash": scope_hash,
@@ -503,8 +625,9 @@ def recommend_questions_scoped(
     threshold: float = 0.65,
 ) -> list[str]:
     client = get_milvus_client()
+    target = _profile_cache_collection()
     result = client.search(
-        CACHE_V2_COLLECTION,
+        target,
         data=[query_embedding],
         anns_field="dense",
         limit=top_k + 3,
