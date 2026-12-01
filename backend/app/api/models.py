@@ -92,6 +92,12 @@ def _provider_out(status: gw.ProviderStatus) -> ProviderOut:
         capabilities=status.capabilities,
         dimension=status.dimension,
         detail=status.detail,
+        latency_ms=status.latency_ms,
+        error_code=status.error_code,
+        error_category=status.error_category,
+        degraded=status.degraded,
+        degradation_note=status.degradation_note,
+        last_verified=status.last_verified,
     )
 
 
@@ -156,7 +162,7 @@ def probe_provider(
     status = gw.probe(payload.provider_type)
     _audit(db, request, user, f"models.provider.probe.{payload.provider_type}", "provider", payload.provider_type)
     return ProbeResponse(
-        status="PASS",
+        status=status.state,
         provider_type=status.provider_type,
         state=status.state,
         configured=status.configured,

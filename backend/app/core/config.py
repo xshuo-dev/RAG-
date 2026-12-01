@@ -60,6 +60,9 @@ class Settings(BaseSettings):
     embedding_timeout_seconds: float = 120.0
     llm_timeout_seconds: float = 120.0
     rerank_timeout_seconds: float = 60.0
+    # LLM 瞬时故障（超时/网络/限流/5xx）重试次数与退避基数（秒）。
+    llm_max_attempts: int = 2
+    llm_retry_backoff_seconds: float = 0.5
 
     # 文档与知识加工
     max_upload_bytes: int = 20 * 1024 * 1024

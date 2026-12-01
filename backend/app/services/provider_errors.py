@@ -133,7 +133,10 @@ def _map_body_code(code: str) -> str:
 
 def user_message(code: str) -> str:
     """返回错误码对应的用户可见文案（不含敏感堆栈）。"""
-    return _ERROR_CATALOG.get(code, _ERROR_CATALOG["llm_error"][0])
+    entry = _ERROR_CATALOG.get(code)
+    if entry is not None:
+        return entry[0]
+    return _ERROR_CATALOG["llm_error"][0]
 
 
 def error_body(response) -> dict | None:

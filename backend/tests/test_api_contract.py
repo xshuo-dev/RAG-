@@ -151,7 +151,7 @@ def test_sse_sources_trace_citations_done(api_env, monkeypatch):
     monkeypatch.setattr(chat_module, "embed_query", lambda _: [0.1, 0.2])
     monkeypatch.setattr(chat_module, "cache_lookup_scoped", lambda *_: None)
     monkeypatch.setattr(chat_module, "run_scoped_retrieval", lambda *_, **__: _retrieval(source))
-    monkeypatch.setattr(chat_module, "stream_chat", lambda _: iter(["支持", "七天无理由退货 [1]"]))
+    monkeypatch.setattr(chat_module, "stream_chat", lambda _messages, **_: iter(["支持", "七天无理由退货 [1]"]))
     monkeypatch.setattr(chat_module, "recommend_questions_scoped", lambda *_: [])
     monkeypatch.setattr(chat_module, "cache_insert_scoped", lambda *_, **__: None)
 
@@ -204,7 +204,7 @@ def test_sse_no_evidence_skips_llm(api_env, monkeypatch):
     )
     called = {"llm": False}
 
-    def _stream(_messages):
+    def _stream(_messages, **_):
         called["llm"] = True
         return iter(["不应调用"])
 
@@ -291,7 +291,7 @@ def test_sse_error_payload_is_structured_object(api_env, monkeypatch):
     app.dependency_overrides[get_current_user] = lambda: test_user
     _patch_retrieval_ok(monkeypatch, ids, test_user, chat_module)
 
-    def fail_llm(_messages):
+    def fail_llm(_messages, **_):
         raise ProviderHTTPError(401, "provider_auth")
 
     monkeypatch.setattr(chat_module, "stream_chat", fail_llm)
@@ -312,7 +312,7 @@ def test_sse_error_rate_limited_classified(api_env, monkeypatch):
     app.dependency_overrides[get_current_user] = lambda: test_user
     _patch_retrieval_ok(monkeypatch, ids, test_user, chat_module)
 
-    def fail_llm(_messages):
+    def fail_llm(_messages, **_):
         raise ProviderHTTPError(429, "provider_rate_limited")
 
     monkeypatch.setattr(chat_module, "stream_chat", fail_llm)
@@ -327,7 +327,7 @@ def test_sse_error_stream_interrupted_classified(api_env, monkeypatch):
     app.dependency_overrides[get_current_user] = lambda: test_user
     _patch_retrieval_ok(monkeypatch, ids, test_user, chat_module)
 
-    def fail_llm(_messages):
+    def fail_llm(_messages, **_):
         raise ProviderStreamError("模型服务连接中断")
 
     monkeypatch.setattr(chat_module, "stream_chat", fail_llm)

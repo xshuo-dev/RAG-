@@ -22,6 +22,12 @@ class ProviderOut(BaseModel):
     capabilities: list[str]
     dimension: int | None = None
     detail: str
+    latency_ms: float | None = None
+    error_code: str = ""
+    error_category: str = ""
+    degraded: bool = False
+    degradation_note: str = ""
+    last_verified: str = ""
 
 
 class ProviderListResponse(BaseModel):

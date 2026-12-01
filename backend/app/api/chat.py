@@ -26,7 +26,7 @@ from app.schemas.chat import AskRequest, ConversationOut, MessageOut, SourceOut
 from app.schemas.user import MessageResponse
 from app.services.citations import validate_citations
 from app.services.embedding import ProviderBlocked, embed_query
-from app.services.llm import build_messages, stream_chat
+from app.services.llm import LLMCallStats, build_messages, stream_chat
 from app.services.provider_errors import (
     ProviderHTTPError,
     ProviderStreamError,
@@ -348,13 +348,14 @@ def chat(
             build_prompt(result.context, question),
         )
         parts: list[str] = []
+        llm_stats = LLMCallStats()
         try:
             with span(
                 "llm.stream",
                 provider=settings.llm_provider,
                 model=settings.llm_model,
             ):
-                for delta in stream_chat(messages):
+                for delta in stream_chat(messages, stats=llm_stats):
                     parts.append(delta)
                     yield _sse("delta", delta)
         except ProviderBlocked as exc:
@@ -364,17 +365,23 @@ def chat(
         except ProviderHTTPError as exc:
             # 明确区分 401（鉴权失败）/429（限流）/5xx（不可用），不伪装成普通回答。
             metrics.increment("llm_requests_total", {"result": "failure", "code": exc.message})
+            metrics.observe("llm_latency_seconds", llm_stats.latency_ms / 1000.0 if llm_stats.latency_ms else 0.0)
             yield _sse_error(exc.message, result_status="BLOCKED")
             return
         except ProviderStreamError as exc:
-            metrics.increment("llm_requests_total", {"result": "failure", "code": "stream_interrupted"})
+            metrics.increment("llm_requests_total", {"result": "failure", "code": exc.code})
+            metrics.observe("llm_latency_seconds", llm_stats.latency_ms / 1000.0 if llm_stats.latency_ms else 0.0)
             yield _sse_error("stream_interrupted", exc.message, "FAIL")
             return
         except Exception:  # noqa: BLE001 供应商错误不进入回答
             metrics.increment("llm_requests_total", {"result": "failure"})
             yield _sse_error("llm_error", "生成回答失败，请稍后重试", "FAIL")
             return
-        metrics.increment("llm_requests_total", {"result": "success"})
+        metrics.increment("llm_requests_total", {"result": "success", "degraded": str(llm_stats.degraded).lower()})
+        if llm_stats.latency_ms:
+            metrics.observe("llm_latency_seconds", llm_stats.latency_ms / 1000.0)
+        if llm_stats.total_tokens:
+            metrics.increment("llm_tokens_total", {"model": llm_stats.model}, value=llm_stats.total_tokens)
         answer = "".join(parts)
         validation = validate_citations(answer, len(result.sources))
         yield _sse("citations", validation.as_dict())
@@ -428,6 +435,7 @@ def chat(
                 "degraded": result.degraded,
                 "evidence": True,
                 "citation_valid": validation.valid,
+                "llm": llm_stats.as_dict(),
             },
         )
 
