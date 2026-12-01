@@ -1,0 +1,115 @@
+{
+  "schema_version": "1.0",
+  "dataset_id": "retrieval-benchmark",
+  "version": "1.0.0",
+  "created_at": "2026-12-01",
+  "description": "RAG Studio 检索基准集：覆盖简单/多条件/跨文档/长查询/同义/歧义/无答案/多跳，语料为本地样本知识库。用于对比不同检索策略，不作为生产质量声明。",
+  "source": "backend/data/samples/（餐厨-保温杯、家纺-床上四件套、售后与物流政策、数码配件-蓝牙耳机）",
+  "cases": [
+    {
+      "id": "simple-return",
+      "question": "支持七天无理由退货吗？",
+      "category": "simple",
+      "evidence_groups": [["7 天", "7天"], ["无理由"]],
+      "reference_answer": "支持 7 天无理由退货，需商品及包装完好不影响二次销售。",
+      "tags": ["policy"]
+    },
+    {
+      "id": "simple-price",
+      "question": "恒温保温杯多少钱？",
+      "category": "simple",
+      "evidence_groups": [["恒温保温杯"], ["129"]],
+      "reference_answer": "恒温保温杯 500ml 价格 129 元。",
+      "tags": ["product"]
+    },
+    {
+      "id": "multi-condition-earbuds",
+      "question": "星辉降噪蓝牙耳机的续航和防水等级是多少？",
+      "category": "multi_condition",
+      "evidence_groups": [["40 小时", "续航"], ["IPX5", "防水"]],
+      "reference_answer": "单次续航 40 小时，防水等级 IPX5。",
+      "tags": ["product"]
+    },
+    {
+      "id": "multi-condition-bedding",
+      "question": "云柔全棉四件套的面料和价格是什么？",
+      "category": "multi_condition",
+      "evidence_groups": [["新疆长绒棉", "面料"], ["399"]],
+      "reference_answer": "面料为 100% 新疆长绒棉，价格 399 元。",
+      "tags": ["product"]
+    },
+    {
+      "id": "cross-doc-warranty",
+      "question": "保温杯和耳机分别保修多久？",
+      "category": "cross_doc",
+      "evidence_groups": [["一年质保", "保温杯"], ["两年质保", "耳机"]],
+      "reference_answer": "保温杯类一年质保，数码耳机类两年质保。",
+      "tags": ["policy", "cross"]
+    },
+    {
+      "id": "cross-doc-return-exchange",
+      "question": "退货和换货分别要在几天内完成？",
+      "category": "cross_doc",
+      "evidence_groups": [["7 天", "退货"], ["15 天", "换货"]],
+      "reference_answer": "7 天无理由退货，质量问题 15 天内可换货或退货。",
+      "tags": ["policy", "cross"]
+    },
+    {
+      "id": "long-query-earbuds",
+      "question": "我想了解星辉降噪蓝牙耳机 X1 的主动降噪深度、快充速度以及防水等级，请把这三点都告诉我",
+      "category": "long",
+      "evidence_groups": [["降噪", "-45dB"], ["快充", "10 分钟"], ["防水", "IPX5"]],
+      "reference_answer": "主动降噪 -45dB，快充 10 分钟可用 5 小时，防水 IPX5。",
+      "tags": ["product"]
+    },
+    {
+      "id": "synonym-return",
+      "question": "七天之内能无条件退货吗？",
+      "category": "synonym",
+      "evidence_groups": [["7 天", "七天"], ["无理由", "无条件"]],
+      "reference_answer": "支持 7 天无理由退货。",
+      "tags": ["policy"]
+    },
+    {
+      "id": "synonym-shipping",
+      "question": "买东西够不够金额就不用付运费？",
+      "category": "synonym",
+      "evidence_groups": [["包邮", "不用付运费"], ["99", "金额"]],
+      "reference_answer": "满 99 元包邮，未满收取 8 元运费。",
+      "tags": ["policy"]
+    },
+    {
+      "id": "ambiguous-earbuds-warranty",
+      "question": "耳机保修几年？",
+      "category": "ambiguous",
+      "evidence_groups": [["两年质保", "保修"]],
+      "reference_answer": "数码耳机类商品两年质保，保修期内只换不修。",
+      "tags": ["policy", "ambiguous"]
+    },
+    {
+      "id": "no-answer-quantum",
+      "question": "商品的量子纠缠退换政策是什么？",
+      "category": "no_answer",
+      "should_refuse": true,
+      "evidence_groups": [],
+      "reference_answer": "",
+      "tags": ["refuse"]
+    },
+    {
+      "id": "multi-hop-camping",
+      "question": "哪款保温杯适合露营，它的容量是多少？",
+      "category": "multi_hop",
+      "evidence_groups": [["露营", "适合户外"], ["1.2L", "容量"]],
+      "reference_answer": "露营大容量保温壶 1.2L，适合户外露营。",
+      "tags": ["product", "multi_hop"]
+    },
+    {
+      "id": "multi-hop-sports-gaming",
+      "question": "运动耳机的总续航和游戏耳机的延迟分别是多少？",
+      "category": "multi_hop",
+      "evidence_groups": [["30 小时", "运动耳机"], ["15ms", "延迟"]],
+      "reference_answer": "运动耳机总续航 30 小时，游戏耳机延迟低至 15ms。",
+      "tags": ["product", "multi_hop"]
+    }
+  ]
+}

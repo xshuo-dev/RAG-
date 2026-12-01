@@ -33,7 +33,6 @@ def isolated_env(tmp_path, monkeypatch):
     monkeypatch.setattr(settings, "backup_dir", str(tmp_path / "backups"))
     from app.core import milvus as milvus_mod
 
-    milvus_mod._milvus_client_for.cache_clear()
     milvus_mod.init_collections()
 
     engine = create_engine(
@@ -44,7 +43,6 @@ def isolated_env(tmp_path, monkeypatch):
     yield session, milvus_mod
     session.close()
     engine.dispose()
-    milvus_mod._milvus_client_for.cache_clear()
 
 
 def test_profile_collection_isolation():

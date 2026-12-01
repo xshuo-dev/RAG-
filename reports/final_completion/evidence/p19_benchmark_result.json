@@ -1,0 +1,235 @@
+{
+  "dataset": {
+    "dataset_id": "retrieval-benchmark",
+    "version": "1.0.0",
+    "case_count": 13
+  },
+  "index": {
+    "collection": "p19_bench_chunks",
+    "chunk_count": 17,
+    "doc_count": 4,
+    "version_ids": [
+      1,
+      2,
+      3,
+      4
+    ]
+  },
+  "embedding_profile": "local_hash:v1:1024",
+  "top_k": 10,
+  "strategies": [
+    "dense",
+    "sparse",
+    "hybrid",
+    "weighted",
+    "hybrid_rerank"
+  ],
+  "metrics": {
+    "dense": {
+      "hit_rate_at_10": 0.9167,
+      "mrr_at_10": 0.875,
+      "ndcg_at_10": 0.8826,
+      "context_precision_at_10": 0.1083,
+      "context_recall": 1.0
+    },
+    "sparse": {
+      "hit_rate_at_10": 0.9167,
+      "mrr_at_10": 0.8611,
+      "ndcg_at_10": 0.875,
+      "context_precision_at_10": 0.3176,
+      "context_recall": 1.0
+    },
+    "hybrid": {
+      "hit_rate_at_10": 0.9167,
+      "mrr_at_10": 0.9167,
+      "ndcg_at_10": 0.9064,
+      "context_precision_at_10": 0.1083,
+      "context_recall": 1.0
+    },
+    "weighted": {
+      "hit_rate_at_10": 0.9167,
+      "mrr_at_10": 0.9167,
+      "ndcg_at_10": 0.9064,
+      "context_precision_at_10": 0.1083,
+      "context_recall": 1.0
+    },
+    "hybrid_rerank": {
+      "hit_rate_at_10": 0.9167,
+      "mrr_at_10": 0.9167,
+      "ndcg_at_10": 0.91,
+      "context_precision_at_10": 0.1083,
+      "context_recall": 1.0
+    }
+  },
+  "per_case": [
+    {
+      "id": "simple-return",
+      "question": "支持七天无理由退货吗？",
+      "category": "simple",
+      "should_refuse": false,
+      "strategies": {
+        "dense": 10,
+        "sparse": 5,
+        "hybrid": 10,
+        "weighted": 10,
+        "hybrid_rerank": 10
+      }
+    },
+    {
+      "id": "simple-price",
+      "question": "恒温保温杯多少钱？",
+      "category": "simple",
+      "should_refuse": false,
+      "strategies": {
+        "dense": 10,
+        "sparse": 5,
+        "hybrid": 10,
+        "weighted": 10,
+        "hybrid_rerank": 10
+      }
+    },
+    {
+      "id": "multi-condition-earbuds",
+      "question": "星辉降噪蓝牙耳机的续航和防水等级是多少？",
+      "category": "multi_condition",
+      "should_refuse": false,
+      "strategies": {
+        "dense": 10,
+        "sparse": 5,
+        "hybrid": 10,
+        "weighted": 10,
+        "hybrid_rerank": 10
+      }
+    },
+    {
+      "id": "multi-condition-bedding",
+      "question": "云柔全棉四件套的面料和价格是什么？",
+      "category": "multi_condition",
+      "should_refuse": false,
+      "strategies": {
+        "dense": 10,
+        "sparse": 9,
+        "hybrid": 10,
+        "weighted": 10,
+        "hybrid_rerank": 10
+      }
+    },
+    {
+      "id": "cross-doc-warranty",
+      "question": "保温杯和耳机分别保修多久？",
+      "category": "cross_doc",
+      "should_refuse": false,
+      "strategies": {
+        "dense": 10,
+        "sparse": 8,
+        "hybrid": 10,
+        "weighted": 10,
+        "hybrid_rerank": 10
+      }
+    },
+    {
+      "id": "cross-doc-return-exchange",
+      "question": "退货和换货分别要在几天内完成？",
+      "category": "cross_doc",
+      "should_refuse": false,
+      "strategies": {
+        "dense": 10,
+        "sparse": 4,
+        "hybrid": 10,
+        "weighted": 10,
+        "hybrid_rerank": 10
+      }
+    },
+    {
+      "id": "long-query-earbuds",
+      "question": "我想了解星辉降噪蓝牙耳机 X1 的主动降噪深度、快充速度以及防水等级，请把这三点都告诉我",
+      "category": "long",
+      "should_refuse": false,
+      "strategies": {
+        "dense": 10,
+        "sparse": 10,
+        "hybrid": 10,
+        "weighted": 10,
+        "hybrid_rerank": 10
+      }
+    },
+    {
+      "id": "synonym-return",
+      "question": "七天之内能无条件退货吗？",
+      "category": "synonym",
+      "should_refuse": false,
+      "strategies": {
+        "dense": 10,
+        "sparse": 1,
+        "hybrid": 10,
+        "weighted": 10,
+        "hybrid_rerank": 10
+      }
+    },
+    {
+      "id": "synonym-shipping",
+      "question": "买东西够不够金额就不用付运费？",
+      "category": "synonym",
+      "should_refuse": false,
+      "strategies": {
+        "dense": 10,
+        "sparse": 1,
+        "hybrid": 10,
+        "weighted": 10,
+        "hybrid_rerank": 10
+      }
+    },
+    {
+      "id": "ambiguous-earbuds-warranty",
+      "question": "耳机保修几年？",
+      "category": "ambiguous",
+      "should_refuse": false,
+      "strategies": {
+        "dense": 10,
+        "sparse": 5,
+        "hybrid": 10,
+        "weighted": 10,
+        "hybrid_rerank": 10
+      }
+    },
+    {
+      "id": "no-answer-quantum",
+      "question": "商品的量子纠缠退换政策是什么？",
+      "category": "no_answer",
+      "should_refuse": true,
+      "strategies": {
+        "dense": 10,
+        "sparse": 10,
+        "hybrid": 10,
+        "weighted": 10,
+        "hybrid_rerank": 10
+      }
+    },
+    {
+      "id": "multi-hop-camping",
+      "question": "哪款保温杯适合露营，它的容量是多少？",
+      "category": "multi_hop",
+      "should_refuse": false,
+      "strategies": {
+        "dense": 10,
+        "sparse": 10,
+        "hybrid": 10,
+        "weighted": 10,
+        "hybrid_rerank": 10
+      }
+    },
+    {
+      "id": "multi-hop-sports-gaming",
+      "question": "运动耳机的总续航和游戏耳机的延迟分别是多少？",
+      "category": "multi_hop",
+      "should_refuse": false,
+      "strategies": {
+        "dense": 10,
+        "sparse": 4,
+        "hybrid": 10,
+        "weighted": 10,
+        "hybrid_rerank": 10
+      }
+    }
+  ]
+}

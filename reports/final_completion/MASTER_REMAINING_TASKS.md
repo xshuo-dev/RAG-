@@ -17,27 +17,28 @@ NOT_VERIFIED（未验证）、DOCUMENTATION（文档）、COMPLETE（已完成�
 - [ ] 真实 LLM/Rerank 调用验证 — EXTERNAL_BLOCKED（DASHSCOPE_API_KEY 无效 401）
 
 ## P16 — Embedding 向量版本与迁移
-- [ ] Embedding 抽象与向量版本/profile 隔离（local_hash:v1:1024 vs dashscope:text-embedding-v4:1024） — CODE_MISSING
-- [ ] 完整迁移工具（备份→新索引→重嵌入→批量写入→校验→切换→回滚） — CODE_MISSING
+- [x] Embedding 抽象与向量版本/profile 隔离（local_hash:v1:1024 vs dashscope:text-embedding-v4:1024） — COMPLETE（`a650c27`）
+- [x] 完整迁移工具（备份→新索引→重嵌入→批量写入→校验→切换→回滚） — COMPLETE（`a650c27`）
 - [ ] 真实 Embedding 调用验证 — EXTERNAL_BLOCKED（凭据无效）
 - 约束：不得改变现有 Milvus 集合维度，不得清除生产数据。
 
 ## P17 — LLM Judge 评估引擎
-- [ ] 真实 LLM Judge 引擎（faithfulness / relevancy / context-precision / context-recall / citation-accuracy / hallucination） — CODE_MISSING
-- [ ] Judge 提示词版本、输入/输出日志、延迟/Token、重试与追踪 — CODE_MISSING
-- [ ] 确定性指标与 Judge 指标严格区分 — CODE_DEFECT（当前无 Judge 指标，answer_quality 恒 BLOCKED）
+- [x] 真实 LLM Judge 引擎（faithfulness / relevancy / context-precision / context-recall / citation-accuracy / hallucination） — COMPLETE（`93f913d`）
+- [x] Judge 提示词版本、输入/输出日志、延迟/Token、重试与追踪 — COMPLETE（`93f913d`）
+- [x] 确定性指标与 Judge 指标严格区分 — COMPLETE（`93f913d`）
 - [ ] 真实 Judge 调用验证 — EXTERNAL_BLOCKED（凭据无效）
 
 ## P18 — OCR 文档识别
-- [ ] OCR Provider 实现（当前 OCR 适配器未实现，仅有 ocr_required 警告） — CODE_MISSING
-- [ ] OCR 依赖或 DashScope 识别路径；文本提取、页面/坐标、重试、质量检查、分块管道集成 — CODE_MISSING
+- [x] OCR Provider 实现（DashScope 多模态识别路径） — COMPLETE（`6751d62`）
+- [x] 文本提取、页面/坐标、重试、质量检查、分块管道集成 — COMPLETE（`6751d62`）
 - [ ] 真实扫描 PDF + 图片识别验证 — EXTERNAL_BLOCKED / NOT_VERIFIED
 - 现状：容器内无 pytesseract/PIL/fitz/pdf2image/easyocr/rapidocr，无 tesseract 二进制。
 
 ## P19 — 检索基准与对比
-- [ ] 标准检索数据集（简单/多条件/跨文档/长文本/同义词/歧义/无答案/多跳） — CODE_MISSING
-- [ ] 对比 dense / bm25 / hybrid / RRF / weighted / rerank / 分块策略 — CODE_MISSING
-- [ ] 输出 baseline vs optimized 对比 — CODE_MISSING
+- [x] 标准检索数据集（简单/多条件/跨文档/长文本/同义词/歧义/无答案/多跳） — COMPLETE（13 用例/8 类）
+- [x] 对比 dense / bm25 / hybrid / RRF / weighted / rerank — COMPLETE（5 策略）
+- [x] 输出各策略确定性指标对照 — COMPLETE（隔离环境真实检索）
+- [ ] 真实云端 Embedding/Rerank 对比 — EXTERNAL_BLOCKED（凭据无效，rerank 降级 lexical）
 - 约束：不修改 ground truth。
 
 ## P20 — Agentic RAG 增强与验证

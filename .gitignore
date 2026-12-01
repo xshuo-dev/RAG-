@@ -31,6 +31,7 @@ frontend/dist/
 .pytest_cache/
 .pytest_runtime/
 .pytest_tmp/
+.runtime/
 .ruff_cache/
 .coverage
 htmlcov/
