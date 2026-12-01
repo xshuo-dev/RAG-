@@ -57,10 +57,18 @@ def _profile_cache_collection() -> str:
 
 
 @lru_cache
-def get_milvus_client() -> MilvusClient:
-    """返回进程内复用的 Milvus Lite 客户端（本地 .db 文件）。"""
-    return MilvusClient(settings.milvus_db_abs)
+def _milvus_client_for(path: str) -> MilvusClient:
+    """按数据库路径缓存 Milvus Lite 客户端。
 
+    以路径为键，使同一进程内不同 Milvus 库各自持有稳定客户端，
+    避免客户端被回收导致 Milvus Lite 服务释放、与后续连接产生竞态。
+    """
+    return MilvusClient(path)
+
+
+def get_milvus_client() -> MilvusClient:
+    """返回当前配置 Milvus 库对应的进程内复用客户端（本地 .db 文件）。"""
+    return _milvus_client_for(settings.milvus_db_abs)
 
 def _truncate(text: str) -> str:
     return text[: MAX_TEXT_LEN - 1]

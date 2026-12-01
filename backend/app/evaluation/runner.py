@@ -15,6 +15,7 @@ from sqlalchemy.orm import Session
 from app.core.config import settings
 from app.core.database import SessionLocal, init_db
 from app.core.milvus import init_collections
+from app.evaluation.judge import judge_case
 from app.evaluation.metrics import (
     aggregate,
     context_precision,
@@ -86,6 +87,7 @@ def evaluate_dataset(
     *,
     top_k: int = 10,
     rerank_top_n: int = 6,
+    with_judge: bool = True,
 ) -> dict:
     scope = resolve_retrieval_scope(db, user)
     per_case: list[dict] = []
@@ -94,6 +96,8 @@ def evaluate_dataset(
     latencies: list[float] = []
     rerank_statuses: set[str] = set()
     degraded_any = False
+    judge_scores: dict[str, list[float]] = {}
+    judge_statuses: set[str] = set()
 
     for case in dataset.cases:
         started = time.perf_counter()
@@ -126,20 +130,32 @@ def evaluate_dataset(
         relevance.append(ranks)
         recall = context_recall(texts, case.evidence_groups)
         recalls.append(recall)
-        per_case.append(
-            {
-                "id": case.id,
-                "question": case.question,
-                "category": case.category,
-                "returned": len(texts),
-                "first_relevant_rank": next(
-                    (index + 1 for index, value in enumerate(ranks) if value),
-                    None,
-                ),
-                "context_recall": round(recall, 4),
-                "latency_ms": latency_ms,
-            }
-        )
+        case_entry = {
+            "id": case.id,
+            "question": case.question,
+            "category": case.category,
+            "returned": len(texts),
+            "first_relevant_rank": next(
+                (index + 1 for index, value in enumerate(ranks) if value),
+                None,
+            ),
+            "context_recall": round(recall, 4),
+            "latency_ms": latency_ms,
+        }
+        if with_judge:
+            context = "\n\n".join(texts)
+            judge_out = judge_case(
+                question=case.question,
+                answer=result.context,
+                context=context,
+                reference_answer=case.reference_answer,
+            )
+            case_entry["judge"] = judge_out
+            judge_statuses.add(judge_out["judge_status"])
+            for metric, mres in judge_out["judge_metrics"].items():
+                if mres["score"] is not None:
+                    judge_scores.setdefault(metric, []).append(mres["score"])
+        per_case.append(case_entry)
 
     metrics = {
         f"hit_rate_at_{top_k}": round(hit_rate_at_k(relevance, top_k), 4),
@@ -148,6 +164,11 @@ def evaluate_dataset(
         f"context_precision_at_{top_k}": round(context_precision(relevance, top_k), 4),
         "context_recall": aggregate(recalls),
         "case_latency_ms_median": round(sorted(latencies)[len(latencies) // 2], 2) if latencies else 0.0,
+    }
+    # Judge 指标单独聚合，与确定性检索指标严格区分
+    judge_metrics = {
+        metric: round(sum(values) / len(values), 4)
+        for metric, values in judge_scores.items()
     }
     return {
         "run_id": datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ"),
@@ -162,16 +183,24 @@ def evaluate_dataset(
             "resolved_doc_ids": scope.resolved_doc_ids,
         },
         "metrics": metrics,
+        "judge_metrics": judge_metrics,
         "per_case": per_case,
         "degraded": degraded_any,
         "rerank_statuses": sorted(rerank_statuses),
         "evidence_level": "EV-S (local_hash embedding)" if settings.embedding_provider == "local_hash" else "EV-I",
-        "answer_quality_status": (
-            "BLOCKED"
-            if settings.llm_provider != "dashscope" or not settings.dashscope_api_key
-            else "NOT VERIFIED"
-        ),
+        "answer_quality_status": _judge_overall_status(judge_statuses, judge_metrics),
     }
+
+
+def _judge_overall_status(judge_statuses: set[str], judge_metrics: dict[str, float]) -> str:
+    """根据真实 Judge 调用结果给出整体状态，绝不在无调用时伪装 PASS。"""
+    if not judge_metrics:
+        return "BLOCKED" if not settings.dashscope_api_key else "NOT VERIFIED"
+    if judge_statuses == {"PASS"}:
+        return "PASS"
+    if judge_statuses == {"BLOCKED"}:
+        return "BLOCKED"
+    return "PARTIAL"
 
 
 def run_gate(report: dict, baseline: dict) -> dict:
