@@ -1,0 +1,114 @@
+{
+  "started_at": "2026-12-01T14:20:46.257Z",
+  "base_url": "http://localhost:18080",
+  "console_errors": [],
+  "page_errors": [],
+  "failed_requests": [],
+  "api_responses": [],
+  "toasts": [
+    "LLM 账户额度不足，真实调用不可用（QUOTA_EXHAUSTED）",
+    "LLM 账户额度不足，真实调用不可用（QUOTA_EXHAUSTED）",
+    "Rerank 熔断已重置，下次检索将重新真实探测"
+  ],
+  "pages": {
+    "login": {
+      "url": "http://localhost:18080/login",
+      "title": "frontend",
+      "health": "后端已连接 · rag-studio v2.0.0"
+    },
+    "after_login": {
+      "url": "http://localhost:18080/admin",
+      "body_text": "404\n页面不存在\n\n你访问的页面未找到，可能是路径错误或该页面尚未开放。\n\n返回首页\n\n欢迎回来，admin"
+    },
+    "models_before": {
+      "url": "http://localhost:18080/models",
+      "rows": [
+        "LLM\tdeepseek\tdeepseek-chat\t\n已配置\n\tCONFIGURED\t—\t—\t—\t—\t凭据已配置，需通过连接测试验证\t\n连接测试",
+        "Embedding\tlocal_hash\tlocal_hash\t\n未配置\n\tDEGRADED\n降级\n\t1024\t—\t—\t—\t本地确定性哈希嵌入（模拟能力，非语义模型）\t\n连接测试",
+        "Rerank\tdashscope\tgte-rerank-v2\t\n未配置\n\tBLOCKED\t—\t—\t—\t—\tDASHSCOPE_API_KEY 未配置\t\n连接测试\n重置熔断",
+        "OCR\tdashscope\tqwen-vl-plus\t\n未配置\n\tBLOCKED\t—\t—\t—\t—\tDASHSCOPE_API_KEY 未配置\t\n连接测试",
+        "Judge\tdashscope\tqwen-plus\t\n未配置\n\tNOT VERIFIED\t—\t—\t—\t—\tDASHSCOPE_API_KEY 未配置，Judge 指标 NOT VERIFIED\t\n连接测试",
+        "qwen-plus\tdashscope\tCONFIGURED\t—\tstreamingmulti_turnfunction_callingjson_mode",
+        "qwen-turbo\tdashscope\tCONFIGURED\t—\tstreamingmulti_turnfunction_callingjson_mode",
+        "qwen-max\tdashscope\tCONFIGURED\t—\tstreamingmulti_turnfunction_callingjson_mode",
+        "qwen-long\tdashscope\tCONFIGURED\t—\tstreamingmulti_turnfunction_callingjson_mode",
+        "qwen3-max\tdashscope\tCONFIGURED\t—\tstreamingmulti_turnfunction_callingjson_mode",
+        "deepseek-chat\tdeepseek\tCONFIGURED\t\n当前\n\tstreamingmulti_turnfunction_callingjson_mode",
+        "deepseek-reasoner\tdeepseek\tCONFIGURED\t—\tstreamingmulti_turnfunction_callingjson_mode"
+      ],
+      "cards": "RS\nRAG Studio\n工作台\n知识管理\n检索与问答\n评估与运维\n仪表盘\n知识库\n文档\nChunk 浏览器\n检索实验室\n对话\nAgent 追踪\n评估\n模型管理\n可观测性\n设置\n模型管理\nProvider 与模型配置状态\n管理员\nA\nadmin\nProvider 状态\n密钥仅显示配置状态，不展示明文\n类型\tProvider\t当前模型\t已配置\t状态\t维度\t延迟\t错误\t最近验证\t说明\t操作\nLLM\tdeepseek\tdeepseek-chat\t\n已配置\n\tCONFIGURED\t—\t—\t—\t—\t凭据已配置，需通过连接测试验证\t\n连接测试\n\nEmbedding\tlocal_hash\tlocal_hash\t\n未配置\n\tDEGRADED\n降级\n\t1024\t—\t—\t—\t本地确定性哈希嵌入（模拟能力，非语义模型）\t\n连接测试\n\nRerank\tdashscope\tgte-rerank-v2\t\n未配置\n\tBLOCKED\t—\t—\t—\t—\tDASHSCOPE_API_KEY 未配置\t\n连接测试\n重置熔断\n\nOCR\tdashscope\tqwen-vl-plus\t\n未配置\n\tBLOCKED\t—\t—\t—\t—\tDASHSCOPE_API_KEY 未配置\t\n连接测试\n\nJudge\tdashscope\tqwen-plus\t\n未配置\n\tNOT VERIFIED\t—\t—\t—\t—\tDASHSCOPE_API_KEY 未配置，Judge 指标 NOT VERIFIED\t\n连接测试\nRerank 熔断状态\n冷却期内检索直接 lexical 降级，不重复请求外部服务\n状态：closed\n失败次数：0 / 3\n模型目录\nLLM\nEmbedding\nRerank\nOCR\nJudge\n模型\tProvider\t状态\t当前启用\t能力\nqwen-plus\tdashscope\tCONFIGURED\t—\tstreamingmulti_turnfunction_callingjson_mode\nqwen-turbo\tdashscope\tCONFIGURED\t—\tstreamingmulti_turnfunction_callingjson_mode\nqwen-max\tdashscope\tCONFIGURED\t—\tstreamingmulti_turnfunction_callingjson_mode\nqwen-long\tdashscope\tCONFIGURED\t—\tstreamingmulti_turnfunction_callingjson_mode\nqwen3-max\tdashscope\tCONFIGURED\t—\tstreamingmulti_turnfunction_callingjson_mode\ndeepseek-chat\tdeepseek\tCONFIGURED\t\n当前\n\tstreamingmulti_turnfunction_callingjson_mode\ndeepseek-reasoner\tdeepseek\tCONFIGURED\t—\tstreamingmulti_turnfunction_callingjson_mode\n当前启用模型：deepseek-chat\n凭据安全说明\n\n模型接口仅返回是否已配置与脱敏状态，API Key 等敏感信息不通过前端读取，也不写入日志与版本库。"
+    },
+    "models_after_probe": {
+      "rows": [
+        "LLM\tdeepseek\tdeepseek-chat\t\n已配置\n\tCONFIGURED\t—\t—\t—\t—\t凭据已配置，需通过连接测试验证\t\n连接测试",
+        "Embedding\tlocal_hash\tlocal_hash\t\n未配置\n\tDEGRADED\n降级\n\t1024\t—\t—\t—\t本地确定性哈希嵌入（模拟能力，非语义模型）\t\n连接测试",
+        "Rerank\tdashscope\tgte-rerank-v2\t\n未配置\n\tBLOCKED\t—\t—\t—\t—\tDASHSCOPE_API_KEY 未配置\t\n连接测试\n重置熔断",
+        "OCR\tdashscope\tqwen-vl-plus\t\n未配置\n\tBLOCKED\t—\t—\t—\t—\tDASHSCOPE_API_KEY 未配置\t\n连接测试",
+        "Judge\tdashscope\tqwen-plus\t\n未配置\n\tNOT VERIFIED\t—\t—\t—\t—\tDASHSCOPE_API_KEY 未配置，Judge 指标 NOT VERIFIED\t\n连接测试",
+        "qwen-plus\tdashscope\tCONFIGURED\t—\tstreamingmulti_turnfunction_callingjson_mode",
+        "qwen-turbo\tdashscope\tCONFIGURED\t—\tstreamingmulti_turnfunction_callingjson_mode",
+        "qwen-max\tdashscope\tCONFIGURED\t—\tstreamingmulti_turnfunction_callingjson_mode",
+        "qwen-long\tdashscope\tCONFIGURED\t—\tstreamingmulti_turnfunction_callingjson_mode",
+        "qwen3-max\tdashscope\tCONFIGURED\t—\tstreamingmulti_turnfunction_callingjson_mode",
+        "deepseek-chat\tdeepseek\tCONFIGURED\t\n当前\n\tstreamingmulti_turnfunction_callingjson_mode",
+        "deepseek-reasoner\tdeepseek\tCONFIGURED\t—\tstreamingmulti_turnfunction_callingjson_mode"
+      ]
+    },
+    "models_circuit": {
+      "body_text": "RS\nRAG Studio\n工作台\n知识管理\n检索与问答\n评估与运维\n仪表盘\n知识库\n文档\nChunk 浏览器\n检索实验室\n对话\nAgent 追踪\n评估\n模型管理\n可观测性\n设置\n模型管理\nProvider 与模型配置状态\n管理员\nA\nadmin\nProvider 状态\n密钥仅显示配置状态，不展示明文\n类型\tProvider\t当前模型\t已配置\t状态\t维度\t延迟\t错误\t最近验证\t说明\t操作\nLLM\tdeepseek\tdeepseek-chat\t\n已配置\n\tCONFIGURED\t—\t—\t—\t—\t凭据已配置，需通过连接测试验证\t\n连接测试\n\nEmbedding\tlocal_hash\tlocal_hash\t\n未配置\n\tDEGRADED\n降级\n\t1024\t—\t—\t—\t本地确定性哈希嵌入（模拟能力，非语义模型）\t\n连接测试\n\nRerank\tdashscope\tgte-rerank-v2\t\n未配置\n\tBLOCKED\t—\t—\t—\t—\tDASHSCOPE_API_KEY 未配置\t\n连接测试\n重置熔断\n\nOCR\tdashscope\tqwen-vl-plus\t\n未配置\n\tBLOCKED\t—\t—\t—\t—\tDASHSCOPE_API_KEY 未配置\t\n连接测试\n\nJudge\tdashscope\tqwen-plus\t\n未配置\n\tNOT VERIFIED\t—\t—\t—\t—\tDASHSCOPE_API_KEY 未配置，Judge 指标 NOT VERIFIED\t\n连接测试\nRerank 熔断状态\n冷却期内检索直接 lexical 降级，不重复请求外部服务\n状态：closed\n失败次数：0 / 3\n模型目录\nLLM\nEmbedding\nRerank\nOCR\nJudge\n模型\tProvider\t状态\t当前启用\t能力\nqwen-plus\tdashscope\tCONFIGURED\t—\tstreamingmulti_turnfunction_callingjson_mode\nqwen-turbo\tdashscope\tCONFIGURED\t—\tstreamingmulti_turnfunction_callingjson_mode\nqwen-max\tdashscope\tCONFIGURED\t—\tstreamingmulti_turnfunction_callingjson_mode\nqwen-long\tdashscope\tCONFIGURED\t—\tstreamingmulti_turnfunction_callingjson_mode\nqwen3-max\tdashscope\tCONFIGURED\t—\tstreamingmulti_turnfunction_callingjson_mode\ndeepseek-chat\tdeepseek\tCONFIGURED\t\n当前\n\tstreamingmulti_turnfunction_callingjson_mode\ndeepseek-reasoner\tdeepseek\tCONFIGURED\t—\tstreamingmulti_turnfunction_callingjson_mode\n当前启用模型：deepseek-chat\n凭据安全说明\n\n模型接口仅返回是否已配置与脱敏状态，API Key 等敏感信息不通过前端读取，也不写入日志与版本库。\n\nLLM 账户额度不足，真实调用不可用（QUOTA_EXHAUSTED）\n\nRerank 熔断已重置，下次检索将重新真实探测"
+    },
+    "observability": {
+      "url": "http://localhost:18080/observability",
+      "stats": [
+        "LLM 请求数\n0",
+        "LLM Token 总数\n0",
+        "LLM 错误数\n0",
+        "错误率\n0.0%",
+        "缓存命中率\n无数据",
+        "成本估算\nUNKNOWN",
+        "检索请求数\n0",
+        "检索平均延迟\n无数据",
+        "Agent 请求数\n0",
+        "Agent 平均延迟\n无数据",
+        "文档上传数\n0",
+        "追踪记录数\n20",
+        "审计事件数\n145"
+      ],
+      "body_text": "RS\nRAG Studio\n工作台\n知识管理\n检索与问答\n评估与运维\n仪表盘\n知识库\n文档\nChunk 浏览器\n检索实验室\n对话\nAgent 追踪\n评估\n模型管理\n可观测性\n设置\n可观测性\n指标、追踪与审计日志\n管理员\nA\nadmin\nLLM 请求数\n0\nLLM Token 总数\n0\nLLM 错误数\n0\n错误率\n0.0%\n缓存命中率\n无数据\n成本估算\nUNKNOWN\n检索请求数\n0\n检索平均延迟\n无数据\nAgent 请求数\n0\nAgent 平均延迟\n无数据\n文档上传数\n0\n追踪记录数\n20\n审计事件数\n145\n计数器指标\n指标\t标签\t数值\nauth_logins_total\t{\"result\":\"success\"}\t3\nhttp_requests_total\t{\"method\":\"GET\",\"route\":\"/api/health\",\"status\":\"200\"}\t17\nhttp_requests_total\t{\"method\":\"GET\",\"route\":\"/api/models/catalog\",\"status\":\"200\"}\t5\nhttp_requests_total\t{\"method\":\"GET\",\"route\":\"/api/models/providers\",\"status\":\"200\"}\t5\nhttp_requests_total\t{\"method\":\"GET\",\"route\":\"/api/models/providers/rerank/circuit\",\"status\":\"200\"}\t3\nhttp_requests_total\t{\"method\":\"POST\",\"route\":\"/api/auth/login\",\"status\":\"200\"}\t3\nhttp_requests_total\t{\"method\":\"POST\",\"route\":\"/api/models/providers/probe\",\"status\":\"200\"}\t2\nhttp_requests_total\t{\"method\":\"POST\",\"route\":\"/api/models/providers/rerank/reset\",\"status\":\"200\"}\t1\n直方图指标\n指标\t样本数\t总耗时\t平均\nhttp_request_duration_seconds\t17\t0.133108 s\t0.0078 s\nhttp_request_duration_seconds\t5\t0.090578 s\t0.0181 s\nhttp_request_duration_seconds\t5\t0.104898 s\t0.0210 s\nhttp_request_duration_seconds\t3\t0.016995 s\t0.0057 s\nhttp_request_duration_seconds\t3\t0.45177 s\t0.1506 s\nhttp_request_duration_seconds\t2\t1.149009 s\t0.5745 s\nhttp_request_duration_seconds\t1\t0.00679 s\t0.0068 s\nToken 消耗（按模型）\n暂无 Token 记录\n发生真实 LLM 调用后会按模型累计 Token\n成本估算：UNKNOWN（UNKNOWN 表示未配置单价，不虚构金额）\nProvider 概览\n类型\tProvider\t状态\t延迟\t错误\t最近验证\nllm\tdeepseek\tCONFIGURED\t—\t—\t—\nembedding\tlocal_hash\tDEGRADED\n降级\n\t—\t—\t—\nrerank\tdashscope\tBLOCKED\t—\t—\t—\nocr\tdashscope\tBLOCKED\t—\t—\t—\njudge\tdashscope\tNOT VERIFIED\t—\t—\t—\n追踪记录\n刷新\n追踪 ID\t请求 ID\t步骤数\t耗时\t操作\nf85ffd3bba949333…\treq_5cb806535eb2c031\t1\t—\t\n详情\n\necb13959a32b9308…\treq_bcae33d3b22ddf2f\t1\t—\t\n详情\n\n31f70117d371d4eb…\treq_a2d638cb74254f41\t1\t—\t\n详情\n\nabba3371ef23303a…\treq_d402d6fe5a9225ac\t1\t20.257 ms\t\n详情\n\n4b5c580c67b92c47…\treq_300e69c5c692d4ee\t1\t2.086 ms\t\n详情\n\n6c5cde4096e93b2a…\treq_5a36503557142995\t1\t4.764 ms\t\n详情\n\n18fe23f6561b5545…\treq_bf038e9d646ccc9c\t1\t4.385 ms\t\n详情\n\nf49573fdfe031e85…\treq_ea5cb407750f45f1\t1\t6.868 ms\t\n详情\n\nd55aae3bab11b592…\treq_f91424e2c666ca23\t1\t2.642 ms\t\n详情\n\n03034d78c0134be5…\treq_1c60f15ce393928f\t1\t30.634 ms\t\n详情\n\n848087f18790400a…\treq_acca86c1f68b6a1b\t1\t31.516 ms\t\n详情\n\n8fb05cd7ac641802…\treq_c4b7b3b845ccfa56\t1\t601.46 ms\t\n详情\n\n1ec1010a71a29c2d…\treq_0e8c674a4cc03c89\t1\t13.554 ms\t\n详情\n\n83f847113ea6f376…\treq_434d183e07907c37\t1\t42.353 ms\t\n详情\n\na19a72fa520714f8…\treq_d2360a1707b36334\t1\t45.591 ms\t\n详情\n\naa3324529fa59499…\treq_d7316544bf71d0c5\t1\t316.729 ms\t\n详情\n\n6a4db27fa5fdf6d1…\treq_c153f38328304fde\t1\t0.849 ms\t\n详情\n\ncee18ad92cc0d350…\treq_0c570876057cd023\t1\t2.218 ms\t\n详情\n\nb9448f0133bb09f4…\treq_bb246d9467fc31f2\t1\t2.574 ms\t\n详情\n\n37ebe7a1654ce518…\treq_1c2d59adb16c6a2c\t1\t0.818 ms\t\n详情\n审计日志\n筛选\n时间\t动作\t资源\t结果\t追踪\n2026-12-01 14:20:54\tmodels.provider.rerank.circuit_reset\tprovider / rerank\tsuccess\tf49573fdfe031e85f303ac019fe22d82\n2026-12-01 14:20:51\tmodels.provider.probe.llm\tprovider / llm\tsuccess\t8fb05cd7ac641802a17e15f94168764e\n2026-12-01 14:20:48\tauth.login\tuser / 1\tsuccess\taa3324529fa59499c579377c2c107905\n2026-12-01 14:16:45\tmodels.provider.probe.llm\tprovider / llm\tsuccess\tfe54846ae8b076c7d75073c82eafaf84\n2026-12-01 14:16:42\tauth.login\tuser / 1\tsuccess\t1a9ba39976741fb1a6c456352a9f2806\n2026-12-01 14:15:32\tauth.login\tuser / 1\tsuccess\t569d426fcd17c0db41e45e9126d0e4e2\n2026-12-01 14:12:41\tauth.login\tuser /\tfailure\t1ab7c19c4642a312cd6fc00f114d36c4\n2026-12-01 05:46:00\tauth.login\tuser / 1\tsuccess\tf9ef04298fae06460e7b191e85e0c59c\n2026-12-01 05:15:31\tknowledge_base.delete\tknowledge_base / 4\tsuccess\t902cf70015a6f82d2811676333715515\n2026-12-01 05:15:30\tauth.login\tuser / 1\tsuccess\tc094960a19d01da6d1fc8d260e85a1dc\n2026-12-01 05:15:12\tauth.login\tuser / 1\tsuccess\t8a56add52cb6d0ea885195a098f64c8b\n2026-12-01 05:14:51\tknowledge_base.create\tknowledge_base / 4\tsuccess\t0820f017174bc6278dd591bd1c20aa54\n2026-12-01 05:14:51\tauth.login\tuser / 1\tsuccess\t86969a732b75ab9b3d59bd8aaabf77f2\n2026-12-01 05:14:27\tmodels.provider.probe.rerank\tprovider / rerank\tsuccess\t5790be16ccade3696e15eb892953f0c7\n2026-12-01 05:14:27\tmodels.provider.probe.llm\tprovider / llm\tsuccess\t59d31b3e64debb00e82acdbd7d87393e\n2026-12-01 05:14:26\tauth.login\tuser / 1\tsuccess\tce7de8fc4b6625a74346d056afdb4ea4\n2026-12-01 05:09:04\tmodels.provider.probe.rerank\tprovider / rerank\tsuccess\tcbe0b4017f3bb5dd1c7d3cd0b5abfe38\n2026-12-01 05:09:04\tmodels.provider.probe.llm\tprovider / llm\tsuccess\td9274ab52bd1b6c69d3a3892153d9cf2\n2026-12-01 05:09:03\tauth.login\tuser / 1\tsuccess\te45bf044f35de51425af6eccadfaa27f\n2026-12-01 05:08:18\tauth.login\tuser / 1\tsuccess\tbbb2e0a5a433b72cbd67d2f633554183\n2026-12-01 05:07:46\tauth.login\tuser /\tfailure\t60cd5e4220dc15553142924978d13a10\n2026-11-30 13:00:32\tsettings.group.reset.retrieval\tsettings / retrieval\tsuccess\t1b0141f114508fc31992ccebd16a42fa\n2026-11-30 13:00:32\tsettings.group.update.retrieval\tsettings / retrieval\tsuccess\t2e6655eaf0a710e9a1e5cf1e1f97934d\n2026-11-30 12:54:48\tdocument.upload\tdocument / 5\tsuccess\t4d67aba1f5e0ea00f3c52a04b2bd99cb\n2026-11-30 12:54:47\tdocument.upload\tdocument / 4\tsuccess\t6f1cb68060d6ecb435d82c44c4f7bbde\n2026-11-30 12:53:47\tauth.login\tuser / 15\tsuccess\t518a02baa372be727eb13e927cf9ad5f\n2026-11-30 12:53:47\tauth.register\tuser / 15\tsuccess\t121052bc2309a00e45b2f2bce61ccc19\n2026-11-30 12:52:55\tauth.login\tuser / 14\tsuccess\td836576e84523d28d35198f1fff7d130\n2026-11-30 12:52:55\tauth.register\tuser / 14\tsuccess\t82f5940a4da3d84516b70026caf618fd\n2026-11-30 12:51:59\tauth.login\tuser / 1\tsuccess\te682e65786587b1c1fcf3305f406e23a\n2026-11-30 12:29:32\tbackup.restore_precheck\tbackup / 2\tsuccess\t9076eed001728e68c54071eb62f03d4d\n2026-11-30 12:29:32\tbackup.verify\tbackup / 2\tsuccess\t0b5efc7cad7470e271544fb86d48ef13\n2026-11-30 12:29:32\tbackup.create\tbackup / 2\tsuccess\t55fb3a65f9db712d040b31e22ac19128\n2026-11-30 12:28:32\tsettings.group.reset.retrieval\tsettings / retrieval\tsuccess\tb916ce998952191398be4a99295762b0\n2026-11-30 12:28:32\tsettings.group.update.retrieval\tsettings / retrieval\tsuccess\t9cff723e600fddb40a4d8ea61ae3bc7c\n2026-11-30 12:28:10\tset"
+    }
+  },
+  "screenshots": [
+    "screenshots/online_01_login.png",
+    "screenshots/online_02_after_login.png",
+    "screenshots/online_03_models_before.png",
+    "screenshots/online_04_models_after_probe.png",
+    "screenshots/online_05_models_circuit.png",
+    "screenshots/online_06_observability.png"
+  ],
+  "probe_http_status": 200,
+  "probe_response": {
+    "status": "QUOTA_EXHAUSTED",
+    "provider_type": "llm",
+    "state": "QUOTA_EXHAUSTED",
+    "configured": true,
+    "detail": "账户额度或余额不足，请检查账户额度与计费。",
+    "latency_ms": 587.404,
+    "error_code": "provider_quota",
+    "error_category": "quota",
+    "degraded": false,
+    "degradation_note": "",
+    "last_verified": ""
+  },
+  "reset_http_status": 200,
+  "reset_response": {
+    "state": "closed",
+    "failures": 0,
+    "failure_threshold": 3,
+    "cooldown_seconds": 60,
+    "remaining_seconds": 0,
+    "opened_at_text": "",
+    "error_code": "",
+    "degraded": false
+  },
+  "finished_at": "2026-12-01T14:20:56.758Z"
+}

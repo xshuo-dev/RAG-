@@ -1,0 +1,37 @@
+RAG Studio online deployment snapshot
+captured_at=2026-12-01 22:21:39
+branch=fix/v2-provider-no-credit-mode
+head=22b5755de331212c6f818acc88ff817b78b088b8
+--- backend container ---
+image=sha256:48482b54be4557a7d7c0f52e86a3ba88c1fd1189311d43275c42389eb6feb533 created=2026-12-01T14:14:31.467014884Z started=2026-12-01T14:14:35.606597587Z health=healthy
+--- frontend container ---
+image=sha256:8dd3d081fb9dbbec9b460bf2fd58d5b44632a6c2ab330fcc0a23d0525145f4f3 created=2026-12-01T14:20:30.109163854Z started=2026-12-01T14:20:30.909233079Z health=healthy
+--- env var names (no values) ---
+DASHSCOPE_API_KEY
+DASHSCOPE_BASE_URL
+DEEPSEEK_API_KEY
+DEEPSEEK_BASE_URL
+DEEPSEEK_MODEL
+EMBEDDING_PROVIDER
+LLM_MODEL
+LLM_PROVIDER
+RERANK_PROVIDER
+--- health ---
+{"status":"ok","app":"rag-studio","version":"2.0.0","environment":"production","providers":{"embedding":{"provider":"local_hash","real_external_configured":false},"llm":{"provider":"deepseek","model":"deepseek-chat","real_external_configured":true},"rerank":{"provider":"dashscope","real_external_configured":false}}}
+--- data (volume) ---
+alembic_version 0006_settings_backup
+users 15
+knowledge_bases 3
+documents 5
+chunks 11
+conversations 8
+messages 9
+evaluation_datasets 2
+--- code hash match (host vs container) ---
+app/services/rerank.py match=True
+app/services/llm.py match=True
+app/services/provider_gateway.py match=True
+app/api/models.py match=True
+--- frontend index asset ---
+served=assets/index-tfIwi7f1.js
+host_dist=assets/index-tfIwi7f1.js

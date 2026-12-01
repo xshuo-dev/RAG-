@@ -107,7 +107,7 @@ python -m pytest tests/test_deepseek_provider.py tests/test_rerank_circuit.py -q
 | 是否修改索引维度 | 否（保持 1024） |
 | 是否发起付费调用 | 否 |
 
-## 5. BLOCKED 项
+## 5. 阻塞与未验证项
 
 | 项目 | 状态 | 原因 |
 | --- | --- | --- |
@@ -117,7 +117,7 @@ python -m pytest tests/test_deepseek_provider.py tests/test_rerank_circuit.py -q
 | DashScope OCR | **BLOCKED** | 同上 |
 | DashScope Judge | **NOT VERIFIED** | 同上 |
 | 真实 Token / 成本数值 | **NOT VERIFIED** | 无真实调用 |
-| 新代码的在线 UI 验收 | **NOT VERIFIED** | 运行中的 backend / frontend 容器仍为旧镜像，本阶段未重建、未部署 |
+| 新代码的在线 UI 验收 | **PASS** | 已重建 backend/frontend 并完成在线验收，见 `ONLINE_DEPLOYMENT_VERIFICATION.md` |
 
 ## 6. 当前配置的重要提醒
 
