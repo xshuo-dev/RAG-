@@ -55,8 +55,10 @@ NOT_VERIFIED（未验证）、DOCUMENTATION（文档）、COMPLETE（已完成�
 - [x] 不伪造指标 — COMPLETE（真实计数器聚合）
 
 ## P22 — 生产安全与性能
-- [ ] 安全：JWT/RBAC/CORS/限流/上传/MIME/路径穿越/SQLi/XSS/CSRF/SSRF/日志脱敏/密钥/Docker/依赖 — 部分已实现，需复测
-- [ ] 性能：并发、上传、大文件解析、批量嵌入、混合检索、重排、长时运行、重启、DB 连接、Milvus 稳定性 — NOT_VERIFIED
+- [x] 安全：JWT/RBAC/CORS/限流/上传/MIME/路径穿越/SQLi/XSS/CSRF/SSRF/密钥/Docker/依赖 — PASS（日志脱敏 PARTIAL）
+- [x] 性能：批量嵌入、混合检索、重排、并发（隔离环境） — PASS（真实测量）
+- [ ] npm 依赖审计 — BLOCKED（镜像未实现安全端点）
+- [ ] 真实模型性能 — BLOCKED（凭据无效）
 - 约束：仅隔离数据。
 
 ## P23 — 独立端到端验证

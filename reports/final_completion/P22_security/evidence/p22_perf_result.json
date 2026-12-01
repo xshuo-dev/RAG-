@@ -1,0 +1,65 @@
+{
+  "environment": {
+    "embedding_profile": "local_hash:v1:1024",
+    "vector_dim": 1024,
+    "sample_docs": 4
+  },
+  "parse_chunk": {
+    "docs": 4,
+    "chunks": 17,
+    "chars": 1379,
+    "elapsed_s": 0.0264,
+    "chunks_per_s": 643.7,
+    "chars_per_s": 52215.11
+  },
+  "embedding": {
+    "texts": 17,
+    "elapsed_s": 0.0079,
+    "texts_per_s": 2153.51
+  },
+  "retrieval": {
+    "dense": {
+      "count": 13,
+      "mean_ms": 3.825,
+      "p50_ms": 3.522,
+      "p95_ms": 3.966,
+      "max_ms": 6.896
+    },
+    "sparse": {
+      "count": 13,
+      "mean_ms": 2.266,
+      "p50_ms": 2.112,
+      "p95_ms": 2.658,
+      "max_ms": 3.163
+    },
+    "hybrid": {
+      "count": 13,
+      "mean_ms": 6.079,
+      "p50_ms": 6.207,
+      "p95_ms": 6.528,
+      "max_ms": 7.031
+    },
+    "weighted": {
+      "count": 13,
+      "mean_ms": 6.479,
+      "p50_ms": 6.253,
+      "p95_ms": 7.117,
+      "max_ms": 8.106
+    },
+    "hybrid_rerank": {
+      "count": 13,
+      "mean_ms": 153.272,
+      "p50_ms": 146.502,
+      "p95_ms": 171.376,
+      "max_ms": 207.501
+    }
+  },
+  "retrieval_errors": 0,
+  "concurrency": {
+    "workers": 4,
+    "iterations": 20,
+    "texts_per_iter": 17,
+    "elapsed_s": 0.1121,
+    "effective_texts_per_s": 3032.09
+  }
+}
