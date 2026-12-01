@@ -1,0 +1,5 @@
+backup status after failed restore: verified restored_at=
+rollback backups created: 1
+  - 2: rollback-20261130T123721Z status=created
+current KBs (via API): ISO-KB-EXTRA, ISO-KB, Default Knowledge Base
+disk SQLite KBs: disk kb= 2 ['Default Knowledge Base', 'ISO-KB']

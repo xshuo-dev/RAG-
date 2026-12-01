@@ -1,0 +1,9 @@
+# Settings 持久化证据
+
+- 更新 retrieve_top_k=17 → PUT /api/settings/retrieval → 200
+- 直接读生产 SQLite（只读）：app_settings 表 1 行
+  ('retrieval', 'retrieve_top_k', '17')
+- API 重载：retrieve_top_k = 17（一致）
+- POST /api/settings/retrieval/reset {confirm:true} → 行被删除，回落默认值
+
+结论：分组设置真实持久化到数据库，重载一致，恢复默认可清理。敏感环境变量不可经接口修改（sensitive_env_writable=False）。

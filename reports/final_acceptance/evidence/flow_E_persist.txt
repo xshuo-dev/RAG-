@@ -1,0 +1,4 @@
+E-persist key=retrieve_top_k default=12 current=12
+E-update: 200
+E-reload: retrieve_top_k value=13 (expect 13) persisted=True
+E-reset: retrieve_top_k value=12 restored=True

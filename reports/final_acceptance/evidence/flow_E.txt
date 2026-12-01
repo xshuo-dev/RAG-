@@ -1,0 +1,17 @@
+E-provider: llm provider=dashscope configured=True state=NOT VERIFIED model=qwen-plus dim=
+E-provider: embedding provider=local_hash configured=True state=PASS model=text-embedding-v4 dim=1024
+E-provider: rerank provider=dashscope configured=True state=NOT VERIFIED model=gte-rerank-v2 dim=
+E-provider: ocr provider=dashscope configured=True state=NOT VERIFIED model=qwen-plus dim=
+E-provider: judge provider=dashscope configured=True state=NOT VERIFIED model=qwen-plus dim=
+E-catalog(llm): total=5 first=qwen-plus
+E-probe llm: state=FAIL configured=True detail=HTTP 401，模型服务鉴权或限流失败
+E-probe embedding: state=PASS configured=True detail=本地确定性哈希嵌入（模拟能力，非语义模型）
+E-probe rerank: state=FAIL configured=True detail=HTTP 401，重排服务调用失败
+E-probe ocr: state=NOT VERIFIED configured=True detail=凭据已配置，需通过文档解析验证
+E-probe judge: state=NOT VERIFIED configured=True detail=凭据已配置，需通过评估任务验证
+E-settings group=retrieval count=8
+E-settings group=chunk count=4
+E-settings group=model count=9
+E-settings group=graph count=3
+E-security: jwt_cfg=True ds_cfg=True sensitive_writable=False
+E-settings-update: 200

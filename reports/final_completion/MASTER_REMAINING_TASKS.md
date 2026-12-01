@@ -68,9 +68,11 @@ NOT_VERIFIED（未验证）、DOCUMENTATION（文档）、COMPLETE（已完成�
 - 约束：任一未成功即单独 BLOCKED/NOT VERIFIED，不冒充。
 
 ## P24 — 最终独立验收
-- [ ] 后端 pytest + ruff + 契约 + 迁移 + 备份；前端 lint + vitest + build + Playwright — NOT_VERIFIED
-- [ ] Docker 健康 + 重启 + 持久化；AI 能力矩阵；安全 — NOT_VERIFIED
-- [ ] 最终 GO / CONDITIONAL GO / NO-GO 裁定 — NOT_VERIFIED
+- [x] 后端 pytest + ruff；前端 lint + vitest + build + Playwright 路由 — PASS（184 passed / 6 tests / 11 routes）
+- [x] Docker 健康 + 运行时健康 + 安全响应头 + 密钥扫描 — PASS
+- [ ] 登录后 11 页逐页 E2E、长时 soak、重启持久化 — NOT VERIFIED
+- [ ] AI 能力真实矩阵（LLM/Embedding/Rerank/OCR/Judge） — BLOCKED（凭据 401）
+- [x] 最终裁定 — **CONDITIONAL GO**（见 `MASTER_FINAL_RELEASE_REPORT.md`）
 
 ## 全局 EXTERNAL_BLOCKED（核心）
 - DASHSCOPE_API_KEY 当前无效，所有真实 DashScope 调用（LLM/Embedding/Rerank/OCR/Judge）

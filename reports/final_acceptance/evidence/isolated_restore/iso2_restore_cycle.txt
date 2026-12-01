@@ -1,0 +1,10 @@
+P1 KB id=2
+P1 doc id=1 status=failed
+P1 baseline backup id=1
+P1 baseline counts: kb 2 docs 1 chunks 1
+P2 extra KB id=3
+P3 verify: PASS
+P3 precheck: status=FAIL blocked=True
+P3 restore: status=PASS replaced=sqlite/app.db-shm,sqlite/app.db,sqlite/app.db-wal,milvus/,uploads/ rollback=2
+P3 after-restore disk: integrity ok kb 2 ['Default Knowledge Base', 'ISO2-KB']
+P3 after-restore via API: ISO2-EXTRA, ISO2-KB, Default Knowledge Base

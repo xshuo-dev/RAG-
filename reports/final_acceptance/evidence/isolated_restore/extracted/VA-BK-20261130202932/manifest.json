@@ -1,0 +1,56 @@
+{
+  "schema_version": "1.0",
+  "app_version": "2.0.0",
+  "created_at": "2026-11-30T12:29:32.423706+00:00",
+  "created_by": "admin",
+  "excluded": [
+    ".env / API Key / JWT Secret"
+  ],
+  "excluded_patterns": [
+    ".env",
+    ".env.*",
+    "*.key",
+    "*.pem",
+    "secret*",
+    "credentials*"
+  ],
+  "components": {
+    "sqlite": [
+      {
+        "file": "app.db",
+        "bytes": 360448,
+        "sha256": "c7c316f4f5c73d7ac2f839bce00d28724f5024456587e4dd67e92b0b3fb23350"
+      },
+      {
+        "file": "app.db-wal",
+        "bytes": 988832,
+        "sha256": "f58290a08bea892a433c893a28d9406d0e43a390a5c9bb418029cffcd4018019"
+      },
+      {
+        "file": "app.db-shm",
+        "bytes": 32768,
+        "sha256": "405233928e7397f1b385371f0871d2e35d706cfd6ec65b06b6e542de2b58960c"
+      }
+    ],
+    "milvus": {
+      "bytes": 63116
+    },
+    "uploads": {
+      "bytes": 1042
+    },
+    "config_template": {
+      "bytes": 0,
+      "note": "仅含非敏感模板，真实 .env 与密钥不在备份范围内"
+    }
+  },
+  "files": [
+    "sqlite/app.db",
+    "sqlite/app.db-wal",
+    "sqlite/app.db-shm",
+    "milvus/",
+    "uploads/",
+    "manifest.json"
+  ],
+  "total_bytes": 1446206,
+  "checksum_sha256": "cff4a18d70d56f843a3fce4ea8d1058852e6115bfb3f0e5ef89716911591b38c"
+}

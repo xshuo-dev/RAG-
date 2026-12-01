@@ -1,0 +1,100 @@
+{
+  "trace_id": "c0b6064933eb6af0a58e551e6c049c1f",
+  "request_id": "req_dfe7077a677704ce",
+  "started_at": 1796042933.5350187,
+  "ended_at": 1796042933.9073713,
+  "duration_ms": 372.353,
+  "attributes": {},
+  "span_count": 6,
+  "spans": [
+    {
+      "span_id": "fbeb3b3934065278",
+      "parent_span_id": "",
+      "name": "http.request",
+      "started_at": 1796042933.5350187,
+      "ended_at": 1796042933.9073713,
+      "duration_ms": 372.353,
+      "status": "OK",
+      "attributes": {
+        "method": "POST",
+        "path": "/api/agent/answer",
+        "client_ip": "172.24.0.1",
+        "status_code": 200,
+        "route": "/api/agent/answer"
+      },
+      "error": ""
+    },
+    {
+      "span_id": "f6dd2590cc3b7443",
+      "parent_span_id": "fbeb3b3934065278",
+      "name": "agent.scope.resolve",
+      "started_at": 1796042933.537232,
+      "ended_at": 1796042933.5397036,
+      "duration_ms": 2.472,
+      "status": "OK",
+      "attributes": {
+        "kb_ids": [
+          1
+        ],
+        "doc_ids": null
+      },
+      "error": ""
+    },
+    {
+      "span_id": "704436a284800ba7",
+      "parent_span_id": "3e6086cffe4de3da",
+      "name": "agent.tool.retrieve",
+      "started_at": 1796042933.5399535,
+      "ended_at": 1796042933.7500198,
+      "duration_ms": 210.066,
+      "status": "OK",
+      "attributes": {
+        "tool": "knowledge_search",
+        "query": "七天无理由退货",
+        "reason": "primary_question"
+      },
+      "error": ""
+    },
+    {
+      "span_id": "81452ac7c31f3043",
+      "parent_span_id": "3e6086cffe4de3da",
+      "name": "agent.tool.graph_expand",
+      "started_at": 1796042933.7503116,
+      "ended_at": 1796042933.7573962,
+      "duration_ms": 7.085,
+      "status": "OK",
+      "attributes": {
+        "tool": "graph_expand",
+        "seeds": 15,
+        "query": "七天无理由退货"
+      },
+      "error": ""
+    },
+    {
+      "span_id": "78b0481f3d2e36f2",
+      "parent_span_id": "3e6086cffe4de3da",
+      "name": "agent.llm.answer",
+      "started_at": 1796042933.7575574,
+      "ended_at": 1796042933.9066427,
+      "duration_ms": 149.085,
+      "status": "ERROR",
+      "attributes": {
+        "provider": "dashscope"
+      },
+      "error": "ProviderHTTPError: provider_auth"
+    },
+    {
+      "span_id": "3e6086cffe4de3da",
+      "parent_span_id": "fbeb3b3934065278",
+      "name": "agent.run",
+      "started_at": 1796042933.5397167,
+      "ended_at": 1796042933.9067621,
+      "duration_ms": 367.045,
+      "status": "OK",
+      "attributes": {
+        "scope_hash": "087d443148f53afd440bc14dd7371a52"
+      },
+      "error": ""
+    }
+  ]
+}

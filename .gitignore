@@ -37,6 +37,11 @@ frontend/dist/
 htmlcov/
 *.log
 
+# 验收证据中的临时数据库与一次性引导口令（不得入库）
+reports/**/*bootstrap*.txt
+reports/**/backend_env/
+reports/**/.app.db.pre-restore-*
+
 # Milvus Lite 数据库目录
 backend/data/milvus.db/
 

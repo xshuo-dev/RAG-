@@ -1,0 +1,123 @@
+........................................................................ [ 39%]
+........................................................................ [ 78%]
+........................................                                 [100%]
+=============================== warnings summary ===============================
+tests/test_p22_security.py::test_conversation_isolation_blocks_cross_user_read
+tests/test_p22_security.py::test_conversation_isolation_blocks_cross_user_delete
+tests/test_p22_security.py::test_conversation_list_is_scoped_to_user
+tests/test_p22_security.py::test_upload_rejects_disallowed_extension
+tests/test_p8_security.py::test_security_headers_present
+tests/test_p8_security.py::test_agent_endpoint_rate_limited
+  /usr/local/lib/python3.12/site-packages/alembic/config.py:604: DeprecationWarning: No path_separator found in configuration; falling back to legacy splitting on spaces, commas, and colons for prepend_sys_path.  Consider adding path_separator=os to Alembic config.
+    util.warn_deprecated(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+184 passed, 6 warnings in 119.39s (0:01:59)
+--- Logging error ---
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.12/logging/__init__.py", line 1163, in emit
+    stream.write(msg + self.terminator)
+ValueError: I/O operation on closed file.
+Call stack:
+  File "/usr/local/lib/python3.12/site-packages/milvus_lite/server_manager.py", line 108, in release_all
+    self.release_server(path)
+  File "/usr/local/lib/python3.12/site-packages/milvus_lite/server_manager.py", line 101, in release_server
+    logger.info("MilvusLite server stopped for %s (port %d)", abs_path, port)
+Message: 'MilvusLite server stopped for %s (port %d)'
+Arguments: ('/repo/backend/data/milvus.db', 42055)
+--- Logging error ---
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.12/logging/__init__.py", line 1163, in emit
+    stream.write(msg + self.terminator)
+ValueError: I/O operation on closed file.
+Call stack:
+  File "/usr/local/lib/python3.12/site-packages/milvus_lite/server_manager.py", line 108, in release_all
+    self.release_server(path)
+  File "/usr/local/lib/python3.12/site-packages/milvus_lite/server_manager.py", line 101, in release_server
+    logger.info("MilvusLite server stopped for %s (port %d)", abs_path, port)
+Message: 'MilvusLite server stopped for %s (port %d)'
+Arguments: ('/repo/backend/.pytest_runtime/test_run_migration_blocked_wit0/milvus.db', 41617)
+--- Logging error ---
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.12/logging/__init__.py", line 1163, in emit
+    stream.write(msg + self.terminator)
+ValueError: I/O operation on closed file.
+Call stack:
+  File "/usr/local/lib/python3.12/site-packages/milvus_lite/server_manager.py", line 108, in release_all
+    self.release_server(path)
+  File "/usr/local/lib/python3.12/site-packages/milvus_lite/server_manager.py", line 101, in release_server
+    logger.info("MilvusLite server stopped for %s (port %d)", abs_path, port)
+Message: 'MilvusLite server stopped for %s (port %d)'
+Arguments: ('/repo/backend/.pytest_runtime/test_conversation_isolation_bl0/p22_milvus.db', 45219)
+--- Logging error ---
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.12/logging/__init__.py", line 1163, in emit
+    stream.write(msg + self.terminator)
+ValueError: I/O operation on closed file.
+Call stack:
+  File "/usr/local/lib/python3.12/site-packages/milvus_lite/server_manager.py", line 108, in release_all
+    self.release_server(path)
+  File "/usr/local/lib/python3.12/site-packages/milvus_lite/server_manager.py", line 101, in release_server
+    logger.info("MilvusLite server stopped for %s (port %d)", abs_path, port)
+Message: 'MilvusLite server stopped for %s (port %d)'
+Arguments: ('/repo/backend/.pytest_runtime/test_conversation_isolation_bl1/p22_milvus.db', 39599)
+--- Logging error ---
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.12/logging/__init__.py", line 1163, in emit
+    stream.write(msg + self.terminator)
+ValueError: I/O operation on closed file.
+Call stack:
+  File "/usr/local/lib/python3.12/site-packages/milvus_lite/server_manager.py", line 108, in release_all
+    self.release_server(path)
+  File "/usr/local/lib/python3.12/site-packages/milvus_lite/server_manager.py", line 101, in release_server
+    logger.info("MilvusLite server stopped for %s (port %d)", abs_path, port)
+Message: 'MilvusLite server stopped for %s (port %d)'
+Arguments: ('/repo/backend/.pytest_runtime/test_conversation_list_is_scop0/p22_milvus.db', 32781)
+--- Logging error ---
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.12/logging/__init__.py", line 1163, in emit
+    stream.write(msg + self.terminator)
+ValueError: I/O operation on closed file.
+Call stack:
+  File "/usr/local/lib/python3.12/site-packages/milvus_lite/server_manager.py", line 108, in release_all
+    self.release_server(path)
+  File "/usr/local/lib/python3.12/site-packages/milvus_lite/server_manager.py", line 101, in release_server
+    logger.info("MilvusLite server stopped for %s (port %d)", abs_path, port)
+Message: 'MilvusLite server stopped for %s (port %d)'
+Arguments: ('/repo/backend/.pytest_runtime/test_upload_rejects_disallowed0/p22_milvus.db', 37433)
+--- Logging error ---
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.12/logging/__init__.py", line 1163, in emit
+    stream.write(msg + self.terminator)
+ValueError: I/O operation on closed file.
+Call stack:
+  File "/usr/local/lib/python3.12/site-packages/milvus_lite/server_manager.py", line 108, in release_all
+    self.release_server(path)
+  File "/usr/local/lib/python3.12/site-packages/milvus_lite/server_manager.py", line 101, in release_server
+    logger.info("MilvusLite server stopped for %s (port %d)", abs_path, port)
+Message: 'MilvusLite server stopped for %s (port %d)'
+Arguments: ('/repo/backend/.pytest_runtime/test_p23_full_chain0/e2e_milvus.db', 43305)
+--- Logging error ---
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.12/logging/__init__.py", line 1163, in emit
+    stream.write(msg + self.terminator)
+ValueError: I/O operation on closed file.
+Call stack:
+  File "/usr/local/lib/python3.12/site-packages/milvus_lite/server_manager.py", line 108, in release_all
+    self.release_server(path)
+  File "/usr/local/lib/python3.12/site-packages/milvus_lite/server_manager.py", line 101, in release_server
+    logger.info("MilvusLite server stopped for %s (port %d)", abs_path, port)
+Message: 'MilvusLite server stopped for %s (port %d)'
+Arguments: ('/repo/backend/.pytest_runtime/test_benchmark_runs_all_strate0/bench.db', 45661)
+--- Logging error ---
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.12/logging/__init__.py", line 1163, in emit
+    stream.write(msg + self.terminator)
+ValueError: I/O operation on closed file.
+Call stack:
+  File "/usr/local/lib/python3.12/site-packages/milvus_lite/server_manager.py", line 108, in release_all
+    self.release_server(path)
+  File "/usr/local/lib/python3.12/site-packages/milvus_lite/server_manager.py", line 101, in release_server
+    logger.info("MilvusLite server stopped for %s (port %d)", abs_path, port)
+Message: 'MilvusLite server stopped for %s (port %d)'
+Arguments: ('/repo/backend/.pytest_runtime/test_benchmark_covers_categori0/bench.db', 45451)

@@ -1,0 +1,8 @@
+=== ESLINT ===
+eslint exit=0
+=== VITEST ===
+ Test Files  2 passed (2)
+      Tests  6 passed (6)
+=== VITE BUILD ===
+✓ 1682 modules transformed.
+✓ built in 696ms

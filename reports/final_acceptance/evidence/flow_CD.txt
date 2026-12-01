@@ -1,0 +1,17 @@
+C-sources: 3 degraded=True
+C-src score=0.0656 doc= text='七天无理由退货政策说明
+消费者在收到商品之日起七天内，若商品保持完好，可申请无理由退货。
+特殊商品如定制类、生鲜类不适用七天无理由退货。'
+C-src score=0.0645 doc= text='V1验收测试文档
+七天无理由退货。
+电子发票申请说明。
+配送时效三到五个工作日。'
+C-src score=0.0476 doc= text='订单系统与库存系统联动。配送依赖物流系统。客服负责售后与退换货，退换货触发库存调整。支付系统对接订单系统。'
+C-trace: dense=12 sparse=5 fused=6 rerank=fallback_lexical emb=local_hash:v1:1024
+D-dataset: id=2
+D-samples: total=2
+D-task: id=2 status=PENDING
+D-status: COMPLETED progress=2
+D-metrics: hit@5=1 mrr@5=1 ndcg@5=1 ctxprec@5=0.6667 ctxrecall=1
+D-judge: NOT VERIFIED / NOT VERIFIED rerank_statuses=fallback_lexical evidence=EV-S (local_hash embedding)
+D-percase: c1 rank=1 recall=1

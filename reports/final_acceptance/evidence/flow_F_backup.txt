@@ -1,0 +1,11 @@
+F-create: id=2 name=VA-BK-20261130202932 status=created present=True size=1446206
+F-components: 
+F-excluded: .env / API Key / JWT Secret
+F-verify: status=PASS files=6 components=sqlite,milvus,uploads,config_template
+F-precheck: status=PASS blocked=False warning=恢复将覆盖当前 SQLite / Milvus / 上传文件，请先确认已保留回滚备份。
+F-checks:
+   - backup_exists:  ()
+   - backup_verified:  (2026-11-30 12:29)
+   - sqlite_target_writable:  ()
+   - milvus_target_writable:  ()
+   - rollback_available:  ()

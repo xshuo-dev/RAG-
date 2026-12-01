@@ -1,0 +1,8 @@
+P2-create extra KB id=3
+P2-before-restore-counts: kb 2 docs 1 chunks 1 users 1
+P3-verify-baseline: status=PASS files=6
+P3-precheck: status=FAIL blocked=True
+P3-restore: status= replaced= rollback_id=
+P3-after-restore-counts: kb 2 docs 1 chunks 1 users 1
+P3-integrity-after-restore: integrity ok
+P3-kb-names-after: ISO-KB-EXTRA, ISO-KB, Default Knowledge Base

@@ -1,0 +1,14 @@
+A-create: 201 id=3
+A-list: total=3 contains=True
+A-detail: VA-KB-20261130202412 ws=1
+A-update: 200
+A-stats: docs=0 chunks=0
+B-upload: 201 id=3 status=ready chunks=1
+B-processing: status=ready parser=parsed index=published
+B-chunks: total=1
+B-chunk0: ord=0 text='V1验收测试文档
+七天无理由退货。
+电子发票申请说明。
+配送时效三到五个工作日。' doc=3
+B-chunk-meta: parser=plain_text
+B-index-status(kb=1): indexed=3 status=ready

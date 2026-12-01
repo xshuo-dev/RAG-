@@ -1,0 +1,146 @@
+{
+  "login": {
+    "name": "login",
+    "url": "/login",
+    "consoleErrors": [],
+    "pageErrors": [],
+    "networkErrors": [],
+    "apiErrors": [],
+    "screenshot": "ui-login.png",
+    "bodyText": "RAG 知识库问答系统 电商商品知识库 · LangChain + Milvus 登录 注册 用户名 密码 登 录 后端已连接 · rag-studio v2.0.0"
+  },
+  "login_action": {
+    "url": "http://localhost:18080/admin",
+    "token": true
+  },
+  "chat": {
+    "name": "chat",
+    "url": "/chat",
+    "consoleErrors": [],
+    "pageErrors": [],
+    "networkErrors": [],
+    "apiErrors": [],
+    "screenshot": "ui-chat.png",
+    "bodyText": "RAG 知识库问答 知识库管理 admin admin 新建对话 测试问题：配送和支付如何联动？ 你好 退换货流程是怎样的 请只回复：DashScope LLM 验证成功 退换货流程是怎样的 订单系统和库存系统如何联动 测试问题：配送和支付如何联动？ 出错了：[object Object] 引用来源： [1] p9_sample.txt(0.03278689) 发送"
+  },
+  "admin": {
+    "name": "admin",
+    "url": "/admin",
+    "consoleErrors": [],
+    "pageErrors": [],
+    "networkErrors": [],
+    "apiErrors": [],
+    "screenshot": "ui-admin.png",
+    "bodyText": "知识库管理 返回问答 检索测试 admin 使用统计 知识库文档 注册用户（12） 监控指标（51） 请求追踪（20） 审计日志（50） 时间 操作 资源 结果 来源 IP 2026-11-30T05:37:57.013791 auth.login user success 172.24.0.2 2026-11-30T05:34:19.867628 auth.login user success 172.24.0.1 2026-11-30T05:26:25.876683 document.delete docume"
+  },
+  "adminTabs": {
+    "tabs": [
+      "使用统计",
+      "知识库文档",
+      "注册用户（12）",
+      "监控指标（51）",
+      "请求追踪（20）",
+      "审计日志（50）"
+    ]
+  },
+  "tools": {
+    "name": "tools",
+    "url": "/tools",
+    "consoleErrors": [],
+    "pageErrors": [],
+    "networkErrors": [],
+    "apiErrors": [],
+    "screenshot": "ui-tools.png",
+    "bodyText": "检索 / Agent 测试台 知识库管理 返回问答 admin 混合检索 Agent 问答 执行"
+  },
+  "route_dashboard": {
+    "name": "route_dashboard",
+    "url": "/dashboard",
+    "consoleErrors": [],
+    "pageErrors": [],
+    "networkErrors": [],
+    "apiErrors": [],
+    "screenshot": "ui-route_dashboard.png",
+    "bodyText": ""
+  },
+  "route_knowledge_bases": {
+    "name": "route_knowledge_bases",
+    "url": "/knowledge-bases",
+    "consoleErrors": [],
+    "pageErrors": [],
+    "networkErrors": [],
+    "apiErrors": [],
+    "screenshot": "ui-route_knowledge_bases.png",
+    "bodyText": ""
+  },
+  "route_documents": {
+    "name": "route_documents",
+    "url": "/documents",
+    "consoleErrors": [],
+    "pageErrors": [],
+    "networkErrors": [],
+    "apiErrors": [],
+    "screenshot": "ui-route_documents.png",
+    "bodyText": ""
+  },
+  "route_chunk_explorer": {
+    "name": "route_chunk_explorer",
+    "url": "/chunk-explorer",
+    "consoleErrors": [],
+    "pageErrors": [],
+    "networkErrors": [],
+    "apiErrors": [],
+    "screenshot": "ui-route_chunk_explorer.png",
+    "bodyText": ""
+  },
+  "route_retrieval_lab": {
+    "name": "route_retrieval_lab",
+    "url": "/retrieval-lab",
+    "consoleErrors": [],
+    "pageErrors": [],
+    "networkErrors": [],
+    "apiErrors": [],
+    "screenshot": "ui-route_retrieval_lab.png",
+    "bodyText": ""
+  },
+  "route_evaluation": {
+    "name": "route_evaluation",
+    "url": "/evaluation",
+    "consoleErrors": [],
+    "pageErrors": [],
+    "networkErrors": [],
+    "apiErrors": [],
+    "screenshot": "ui-route_evaluation.png",
+    "bodyText": ""
+  },
+  "route_models": {
+    "name": "route_models",
+    "url": "/models",
+    "consoleErrors": [],
+    "pageErrors": [],
+    "networkErrors": [],
+    "apiErrors": [],
+    "screenshot": "ui-route_models.png",
+    "bodyText": ""
+  },
+  "route_observability": {
+    "name": "route_observability",
+    "url": "/observability",
+    "consoleErrors": [],
+    "pageErrors": [],
+    "networkErrors": [],
+    "apiErrors": [],
+    "screenshot": "ui-route_observability.png",
+    "bodyText": ""
+  },
+  "route_settings": {
+    "name": "route_settings",
+    "url": "/settings",
+    "consoleErrors": [],
+    "pageErrors": [],
+    "networkErrors": [],
+    "apiErrors": [],
+    "screenshot": "ui-route_settings.png",
+    "bodyText": ""
+  }
+}

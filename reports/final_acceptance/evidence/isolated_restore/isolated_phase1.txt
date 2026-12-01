@@ -1,0 +1,4 @@
+P1-create KB id=2
+P1-upload doc id=1 status=failed chunks=0
+P1-baseline-backup id=1 status=created
+P1-baseline-counts: kb 2 docs 1 chunks 1 users 1

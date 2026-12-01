@@ -1,0 +1,31 @@
+# 安全与稳定性证据
+
+## 认证与隔离
+- 无 token 访问 /api/knowledge-bases → 401
+- 普通用户访问 admin 知识库（id=3）→ 403
+- 普通用户访问 /api/backups → 403
+- 新注册用户仅能看到被授权的默认知识库（Default Knowledge Base，read 权限），其余按成员隔离
+- 非 admin accessible_kb_ids 仅返回成员授权的 kb_id
+
+## 上传校验与路径遍历
+- 不支持的扩展名（.exe）上传 → 400
+- 恶意路径文件名（../../../etc/passwd.txt）→ 保存为 passwd.txt（basename 防穿越）
+- 嵌套路径（a/b/../../c/ok.txt）→ 保存为 ok.txt
+
+## Rate Limit
+- upload_limiter / retrieval_limiter / question_limiter 在对应接口生效
+
+## 安全头
+- 后端 uvicorn：X-Content-Type-Options=nosniff, X-Frame-Options=DENY, Referrer-Policy=no-referrer, X-XSS-Protection=1; mode=block
+- 前端 nginx：X-Content-Type-Options=nosniff, X-Frame-Options=DENY, Referrer-Policy=no-referrer
+
+## 日志脱敏
+- 容器日志扫描 API Key（sk-...）命中 0
+- 容器日志扫描 JWT/引导口令命中 0
+
+## 数据库完整性
+- 生产 SQLite integrity_check = ok
+- 备份 SQLite integrity_check = ok
+
+## Docker 健康
+- rag-studio-backend: healthy；rag-studio-frontend: healthy

@@ -1,0 +1,60 @@
+{
+  "results": [
+    {
+      "route": "/dashboard",
+      "finalUrl": "http://localhost:18080/login",
+      "redirectedToLogin": true
+    },
+    {
+      "route": "/knowledge-bases",
+      "finalUrl": "http://localhost:18080/login",
+      "redirectedToLogin": true
+    },
+    {
+      "route": "/documents",
+      "finalUrl": "http://localhost:18080/login",
+      "redirectedToLogin": true
+    },
+    {
+      "route": "/chunks",
+      "finalUrl": "http://localhost:18080/login",
+      "redirectedToLogin": true
+    },
+    {
+      "route": "/retrieval",
+      "finalUrl": "http://localhost:18080/login",
+      "redirectedToLogin": true
+    },
+    {
+      "route": "/chat",
+      "finalUrl": "http://localhost:18080/login",
+      "redirectedToLogin": true
+    },
+    {
+      "route": "/agent-trace",
+      "finalUrl": "http://localhost:18080/login",
+      "redirectedToLogin": true
+    },
+    {
+      "route": "/evaluation",
+      "finalUrl": "http://localhost:18080/login",
+      "redirectedToLogin": true
+    },
+    {
+      "route": "/models",
+      "finalUrl": "http://localhost:18080/login",
+      "redirectedToLogin": true
+    },
+    {
+      "route": "/observability",
+      "finalUrl": "http://localhost:18080/login",
+      "redirectedToLogin": true
+    },
+    {
+      "route": "/settings",
+      "finalUrl": "http://localhost:18080/login",
+      "redirectedToLogin": true
+    }
+  ],
+  "consoleErrors": []
+}
