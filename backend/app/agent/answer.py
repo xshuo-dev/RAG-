@@ -6,7 +6,7 @@ import re
 from app.agent.evidence import overlap_score
 from app.core.config import settings
 from app.schemas.chat import SourceOut
-from app.services.llm import build_messages, complete_chat
+from app.services.llm import LLMCallStats, build_messages, complete_chat
 from app.services.rag_service import SYSTEM_PROMPT, build_prompt
 
 NO_EVIDENCE_ANSWER = "知识库中暂无相关信息。"
@@ -61,12 +61,18 @@ def extractive_answer(
     return "\n".join(f"[{index}] {sentence}" for index, sentence in chosen)
 
 
-def llm_answer(question: str, sources: list[SourceOut]) -> str:
+def llm_answer(
+    question: str,
+    sources: list[SourceOut],
+    *,
+    stats: LLMCallStats | None = None,
+) -> str:
     context = "\n\n".join(
         f"[{index}] {source.filename}\n{source.text}"
         for index, source in enumerate(sources, start=1)
     )
     return complete_chat(
-        build_messages(SYSTEM_PROMPT, [], build_prompt(context, question))
+        build_messages(SYSTEM_PROMPT, [], build_prompt(context, question)),
+        stats=stats,
     ).strip()
 

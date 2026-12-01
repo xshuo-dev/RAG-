@@ -91,6 +91,7 @@ class Settings(BaseSettings):
     agent_answer_provider: str = "auto"
     agent_max_steps: int = 4
     agent_max_tool_calls: int = 8
+    agent_max_refinements: int = 1
     agent_min_evidence: int = 1
     agent_min_coverage: float = 0.5
     agent_min_overlap: float = 0.15

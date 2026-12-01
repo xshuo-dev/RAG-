@@ -42,9 +42,9 @@ NOT_VERIFIED（未验证）、DOCUMENTATION（文档）、COMPLETE（已完成�
 - 约束：不修改 ground truth。
 
 ## P20 — Agentic RAG 增强与验证
-- [ ] 多轮检索、证据驱动下一步、证据不足拒绝、引用校验器、工具注册表、循环护栏、超时/工具失败处理 — 部分存在，需增强与验证 — CODE_DEFECT / NOT_VERIFIED
-- [ ] 真实 Token 统计接入 Agent Trace — CODE_MISSING
-- [ ] 无虚构 span/token/延迟 — 验证项
+- [x] 多轮检索、证据驱动下一步、证据不足拒绝、引用校验器、工具注册表、循环护栏、超时/工具失败处理 — COMPLETE（`evidence_gap_refine`）
+- [x] 真实 Token 统计接入 Agent Trace — COMPLETE（`trace["llm"]`）
+- [x] 无虚构 span/token/延迟 — 单测验证（真实调用仍 BLOCKED）
 - 现状：agent/ 已有 planner/orchestrator/answer/evidence/tools/graph_tool。
 
 ## P21 — 前端 11 页面完善

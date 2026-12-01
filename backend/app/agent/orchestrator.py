@@ -21,6 +21,7 @@ from app.observability.tracing import span
 from app.schemas.chat import SourceOut
 from app.services.citations import validate_citations
 from app.services.embedding import ProviderBlocked
+from app.services.llm import LLMCallStats
 from app.services.query_understanding import QueryAnalysis, analyze_query
 from app.services.retrieval import RetrievalScope
 
@@ -107,6 +108,42 @@ def _next_action(
     return None
 
 
+def _refine_actions(
+    analysis: QueryAnalysis,
+    evidence: EvidenceAssessment,
+    attempted_queries: set[str],
+    limit: int,
+) -> list[PlannedAction]:
+    """证据驱动下一步：针对未覆盖子查询生成补充检索动作。
+
+    仅在静态计划耗尽、证据不足时调用。为每个未覆盖子查询生成一个尚未尝试的
+    查询：优先原句，其次原句+同义词扩展；两者都已尝试则跳过，避免重复检索。
+    """
+    additions: list[PlannedAction] = []
+    expansions = " ".join(analysis.expansions)
+    for subquery in evidence.uncovered_subqueries:
+        candidates: list[str] = []
+        if subquery not in attempted_queries:
+            candidates.append(subquery)
+        if expansions:
+            combined = f"{subquery} {expansions}".strip()
+            if combined not in attempted_queries:
+                candidates.append(combined)
+        for candidate in candidates:
+            additions.append(
+                PlannedAction(
+                    action="retrieve",
+                    tool="knowledge_search",
+                    query=candidate,
+                    reason="evidence_gap_refine",
+                )
+            )
+            break
+        if len(additions) >= limit:
+            break
+    return additions
+
+
 def _assess(
     analysis: QueryAnalysis,
     sources: list[SourceOut],
@@ -142,9 +179,11 @@ def run_agent(
     outline_done = False
     graph_done = False
     tool_calls = 0
+    refinements = 0
     degraded = False
     warnings: list[str] = []
     stop_reason = ""
+    evidence = _assess(analysis, sources)
     started = time.monotonic()
 
     for step_index in range(1, max_steps + 1):
@@ -153,8 +192,27 @@ def run_agent(
             break
         action = _next_action(plan, attempted, outline_done)
         if action is None:
-            stop_reason = "plan_exhausted"
-            break
+            # 静态计划耗尽：若证据不足且仍有预算，按证据缺口补充检索（多轮）。
+            if (
+                not evidence.sufficient
+                and evidence.uncovered_subqueries
+                and refinements < settings.agent_max_refinements
+                and tool_calls < max_tool_calls
+                and time.monotonic() - started <= timeout
+            ):
+                extra = _refine_actions(
+                    analysis,
+                    evidence,
+                    attempted,
+                    settings.agent_max_refinements - refinements,
+                )
+                if extra:
+                    plan.steps.extend(extra)
+                    refinements += len(extra)
+                    action = _next_action(plan, attempted, outline_done)
+            if action is None:
+                stop_reason = "plan_exhausted"
+                break
         if tool_calls >= max_tool_calls:
             stop_reason = "max_tool_calls"
             break
@@ -255,6 +313,8 @@ def run_agent(
     mode = resolve_answer_mode()
     status = "PARTIAL"
     answer = ""
+    llm_stats = LLMCallStats(provider=settings.llm_provider, model=settings.llm_model)
+    llm_attempted = False
     if not sources or evidence.coverage == 0:
         answer = NO_EVIDENCE_ANSWER
         status = "PASS" if stop_reason == "insufficient_evidence" else "PARTIAL"
@@ -264,9 +324,10 @@ def run_agent(
         answer = extractive_answer(question, analysis.subqueries, sources)
         status = "PASS" if evidence.sufficient and answer != NO_EVIDENCE_ANSWER else "PARTIAL"
     else:
+        llm_attempted = True
         try:
             with span("agent.llm.answer", provider=settings.llm_provider):
-                answer = llm_answer(question, sources)
+                answer = llm_answer(question, sources, stats=llm_stats)
             status = "PASS" if evidence.sufficient and answer else "PARTIAL"
         except ProviderBlocked as exc:
             status = "BLOCKED"
@@ -295,8 +356,10 @@ def run_agent(
         "stop_reason": stop_reason,
         "steps": len(steps),
         "tool_calls": tool_calls,
+        "refinements": refinements,
         "elapsed_ms": elapsed_ms,
         "evidence": evidence.as_dict(),
+        "llm": {**llm_stats.as_dict(), "attempted": llm_attempted},
         "scope": {
             "kb_ids": scope.kb_ids,
             "version_ids": scope.version_ids,

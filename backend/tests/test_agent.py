@@ -250,6 +250,76 @@ def test_forced_llm_without_credentials_returns_blocked(agent_env, monkeypatch):
     assert result.answer_mode == "llm"
 
 
+def test_agent_records_llm_token_stats_in_trace(agent_env, monkeypatch):
+    """LLM 分支必须把真实 LLMCallStats 写入 trace，而不是估算或留空。"""
+    _patch_retrieval(monkeypatch, [_source(1, "商品支持七天无理由退货。")])
+    monkeypatch.setattr(orchestrator.settings, "agent_answer_provider", "llm", raising=False)
+    monkeypatch.setattr(orchestrator.settings, "dashscope_api_key", "test-key", raising=False)
+
+    def fake_llm(question, sources, *, stats=None):
+        if stats is not None:
+            stats.prompt_tokens = 42
+            stats.completion_tokens = 8
+            stats.total_tokens = 50
+            stats.latency_ms = 123.4
+            stats.attempts = 1
+            stats.finished = True
+        return "[1] 商品支持七天无理由退货。"
+
+    monkeypatch.setattr(orchestrator, "llm_answer", fake_llm)
+    engine = create_engine(
+        f"sqlite:///{agent_env / 'agent-llm-stats.db'}",
+        connect_args={"check_same_thread": False},
+    )
+    Base.metadata.create_all(engine)
+    factory = sessionmaker(bind=engine, autoflush=False, expire_on_commit=False)
+    with factory() as db:
+        result = orchestrator.run_agent(db, _scope(agent_env), "商品如何退货？")
+    assert result.trace["llm"]["attempted"] is True
+    assert result.trace["llm"]["total_tokens"] == 50
+    assert result.trace["llm"]["prompt_tokens"] == 42
+    assert result.trace["llm"]["completion_tokens"] == 8
+    assert result.trace["llm"]["model"] == orchestrator.settings.llm_model
+
+
+def test_extractive_agent_does_not_mark_llm_attempted(agent_env, monkeypatch):
+    _patch_retrieval(monkeypatch, [_source(1, "商品支持七天无理由退货，退款将在三日内完成。")])
+    engine = create_engine(
+        f"sqlite:///{agent_env / 'agent-extractive-trace.db'}",
+        connect_args={"check_same_thread": False},
+    )
+    Base.metadata.create_all(engine)
+    factory = sessionmaker(bind=engine, autoflush=False, expire_on_commit=False)
+    with factory() as db:
+        result = orchestrator.run_agent(db, _scope(agent_env), "商品如何退货？")
+    assert result.answer_mode == "extractive"
+    assert result.trace["llm"]["attempted"] is False
+    assert result.trace["llm"]["total_tokens"] == 0
+
+
+def test_agent_refines_retrieval_on_evidence_gap(agent_env, monkeypatch):
+    """静态计划耗尽且证据不足时，应按未覆盖子查询补充检索（多轮）。"""
+    _patch_retrieval(
+        monkeypatch,
+        [_source(1, "商品支持七天无理由退货，退款将在三日内完成。")],
+    )
+    engine = create_engine(
+        f"sqlite:///{agent_env / 'agent-refine.db'}",
+        connect_args={"check_same_thread": False},
+    )
+    Base.metadata.create_all(engine)
+    factory = sessionmaker(bind=engine, autoflush=False, expire_on_commit=False)
+    with factory() as db:
+        result = orchestrator.run_agent(
+            db,
+            _scope(agent_env),
+            "退货政策；物流时效",
+            max_steps=6,
+        )
+    assert result.trace["refinements"] >= 1
+    assert any(step.get("reason") == "evidence_gap_refine" for step in result.steps)
+
+
 @pytest.fixture()
 def agent_api_env(tmp_path, monkeypatch):
     engine = create_engine(
