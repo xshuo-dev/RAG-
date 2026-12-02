@@ -1,144 +1,283 @@
 # RAG Studio
 
-**面向知识密集型场景的 RAG / Agentic RAG 平台**，以可验证的检索质量、可追溯的回答证据和可观测的运行过程为核心，逐步构建从文档接入、知识加工、混合检索到智能问答与 Agent 工作流的完整能力。
+<p align="center">
+  <strong>面向知识密集型场景的 RAG / Agentic RAG 知识平台</strong>
+</p>
 
-> 本仓库已完成 V2 工程治理与能力升级（P0–P10）。真实模型（LLM / Embedding / Rerank / OCR）需配置有效服务凭据后方可端到端验证，未配置时相关能力明确标记为 **BLOCKED**，不使用 Mock 冒充。
+<p align="center">
+  从文档接入、知识加工、混合检索，到证据约束问答、Agent 工作流、评估与运行观测。
+</p>
+
+<p align="center">
+  <a href="https://github.com/xshuo-dev/RAG-Studio/tree/fix/v2-provider-no-credit-mode">当前交付分支</a>
+  ·
+  <a href="reports/rc_final/RC_FINAL_MASTER_REPORT.md">RC Final 验收报告</a>
+  ·
+  <a href="docs/architecture/RAG_STUDIO_ARCHITECTURE.md">架构文档</a>
+</p>
+
+## 产品预览
+
+以下截图来自仓库中的 RC Final 浏览器验收记录，展示当前版本的主要业务页面。
+
+| Dashboard | Knowledge Bases |
+| --- | --- |
+| ![RAG Studio Dashboard](reports/rc_final/screenshots/01_dashboard.png) | ![Knowledge Bases](reports/rc_final/screenshots/02_knowledge_bases.png) |
+
+| Retrieval Lab | Chat |
+| --- | --- |
+| ![Retrieval Lab](reports/rc_final/screenshots/05_retrieval.png) | ![Chat](reports/rc_final/screenshots/06_chat.png) |
+
+| Agent Trace | Evaluation |
+| --- | --- |
+| ![Agent Trace](reports/rc_final/screenshots/07_agent_trace.png) | ![Evaluation](reports/rc_final/screenshots/08_evaluation.png) |
+
+| Models | Observability |
+| --- | --- |
+| ![Models](reports/rc_final/screenshots/09_models.png) | ![Observability](reports/rc_final/screenshots/10_observability.png) |
+
+更多页面截图： [完整截图目录](reports/rc_final/screenshots/)。
+
+---
 
 ## 项目简介
 
-RAG Studio 起源于一个基于电商知识库的问答系统。项目希望解决的不只是“从文档中找到一段文字并生成回答”，而是建立一套可扩展、可评估、可观测、可部署的知识增强应用基础设施。
+RAG Studio 是一个可本地部署、模块化、可评估、可观测的 RAG / Agentic RAG 平台。它不只是将文档切块后交给模型回答，而是围绕知识数据生命周期和回答证据构建完整工作流：
 
-核心设计原则：
+1. 接入并解析多种文档。
+2. 对文档进行 Chunking、Embedding 和索引管理。
+3. 使用 Dense、BM25、Hybrid、RRF 等策略检索知识。
+4. 通过 Rerank、上下文组装和多轮补检提高证据质量。
+5. 由 Chat / Agent 基于检索证据组织回答，并保留引用与执行 Trace。
+6. 使用离线评估、运行指标和 Provider 状态持续检查系统质量。
 
-- **证据优先**：回答尽可能绑定检索证据、来源文档和页码；证据不足时明确表达不确定性。
-- **模块可替换**：解析器、Embedding、Reranker、LLM、向量存储和检索策略通过适配层解耦。
-- **质量可量化**：使用固定评估集和检索 / 生成指标衡量变更效果，避免仅凭主观体验判断。
-- **过程可观测**：记录请求链路、检索阶段、模型调用、Token、延迟、成本和错误信息，并对敏感数据脱敏。
-- **渐进式演进**：优先稳定基础 RAG，再逐步引入 Agentic RAG 与 Graph RAG，避免无必要的整体重写。
+**核心原则：证据优先、能力可替换、结果可评估、过程可追溯、故障可降级。**
 
-## 当前技术基线
+## 核心功能
 
-| 层次 | 当前实现 |
+| 模块 | 能力 |
 | --- | --- |
-| 后端 | Python、FastAPI（含 Agent、Graph、评估、观测、部署模块） |
-| 前端 | Vue 3 / Vite（问答、知识库管理、检索/Agent 测试台、可观测面板） |
-| 关系数据 | SQLite（含版本化知识、图实体/关系、审计） |
-| 向量检索 | Milvus Lite（嵌入式，随应用部署） |
-| 检索能力 | 受 scope 约束的混合检索、可选 Graph 多跳扩展、降级回退 |
-| API 能力 | 认证、文档/版本、检索、Agent、评估、观测、统计等管理接口 |
-| 部署 | Docker Compose（backend + frontend + nginx 反代） |
+| Dashboard | 知识库、文档、检索与运行状态概览 |
+| Knowledge Bases | 知识库创建、管理与用户范围隔离 |
+| Documents | 文档上传、解析、状态跟踪与生命周期管理 |
+| Chunk Explorer | 查看切分结果、元数据和索引内容 |
+| Retrieval Lab | Dense、BM25、Hybrid、RRF 与检索策略对比 |
+| Chat | 面向知识库的问答、来源引用和会话管理 |
+| Agent Trace | 查看规划、检索、补检、工具和回答过程 |
+| Evaluation | 检索指标、确定性评估、Judge 接入与任务进度 |
+| Models | Provider、模型、能力配置、Probe 和降级状态 |
+| Observability | 请求、Token、延迟、成本、错误与持久化指标 |
+| Settings / Admin | 系统配置、用户权限和管理功能 |
 
-当前后端测试基线 `219 passed`，前端 lint / Vitest / production build 通过。真实 Embedding / Rerank / LLM / OCR 端到端验证依赖有效凭据，配置前为 **BLOCKED**。
+### RAG 与 Agent 能力
 
-## 目标能力路线图
+- 文档解析、Chunking、元数据与知识库范围控制。
+- Dense / BM25 / Hybrid Retrieval、RRF 融合。
+- Rerank 接口与 lexical 降级路径。
+- Agent Planner、多轮检索、证据判断和受控工具调用。
+- 引用溯源、Trace 与可解释的停止原因。
+- 可选 Graph RAG，多跳知识扩展不应破坏基础 RAG。
+- Embedding Profile 隔离与受保护的索引切换；空索引允许旁路切换，有活跃 Chunk 时阻止不安全切换。
 
-| 阶段 | 目标 | 主要内容 |
+### Evaluation 与 Observability
+
+- 检索评估：Recall@K、Precision@K、MRR、NDCG 等。
+- 生成评估：Faithfulness、Answer Relevancy、引用准确性等能力按实际 Provider 可用性启用。
+- Provider Probe 历史持久化，记录状态、错误分类、HTTP 状态和延迟。
+- HTTP、Probe、模型生成请求分开统计。
+- Prompt / Completion / Total / Cached Tokens 分开记录；缺少真实 usage 时保留 UNKNOWN。
+- 成本仅在配置单价时计算，不虚构未知成本。
+- 指标持久化，支持服务重启后的历史查询。
+
+## 技术架构
+
+| 层次 | 技术 / 组件 |
+| --- | --- |
+| Frontend | Vue 3、Vite |
+| Backend | Python、FastAPI |
+| Relational Storage | SQLite、SQLAlchemy、Alembic |
+| Vector Search | Milvus Lite |
+| Retrieval | Dense、BM25、Hybrid、RRF、Rerank Adapter |
+| Agent | Planner、Retrieval Agent、Tool Registry、Evidence Assembly |
+| Model Providers | DeepSeek / DashScope 等 Provider Adapter；按能力独立配置 |
+| Observability | Trace、Probe History、Metric Persistence、Token / Cost Accounting |
+| Deployment | Docker Compose、Nginx |
+
+架构按适配器边界隔离模型、Embedding、Reranker、向量存储和关系数据库。Provider 不可用时，系统应明确报告 BLOCKED / DEGRADED，并按设计降级；本地确定性实现不等同于云端模型能力。
+
+## 当前状态与验收结果
+
+当前 GitHub 交付基于 `fix/v2-provider-no-credit-mode` 分支。最近一次本地回归记录：
+
+| 验收项 | 结果 |
+| --- | --- |
+| 后端 pytest | **245 passed** |
+| Ruff | PASS |
+| Frontend ESLint | PASS |
+| Vitest | **6 passed** |
+| Vite production build | PASS |
+| Docker backend / frontend | Healthy |
+| Nginx 上传限制 | 2 MB 请求到达应用鉴权层；26 MB 请求返回 413 |
+| SSE 反向代理 | 5 个事件按序到达，未观察到 Nginx 缓冲 |
+| Git 工作区 | 干净（推送时） |
+
+RC Final 稳定性测试累计执行 30 + 60 + 30 分钟，共 12,921 个请求，报告错误数为 0。Docker 重启恢复、权限边界、日志脱敏和依赖审计详见 [RC Final 主报告](reports/rc_final/RC_FINAL_MASTER_REPORT.md) 及 [安全审计报告](reports/rc_final/SECURITY_AUDIT_REPORT.md)。
+
+### Provider 能力边界
+
+当前验收结论为 **CONDITIONAL GO**，不是完整云端 AI 生产就绪声明。
+
+| 能力 | 当前状态 | 说明 |
 | --- | --- | --- |
-| P0 | 工程治理 | 配置、安全、依赖锁定、测试与可复现构建 |
-| P1 | Document Intelligence | PDF、DOCX、HTML 等文档解析与统一结构、上传安全 |
-| P2 | Knowledge Processing | 智能分块、知识库管理、版本、增量索引与数据生命周期 |
-| P3 | Advanced Retrieval | Dense、BM25、Hybrid、RRF、Rerank 与引用溯源 |
-| P4 | Agentic RAG | Query Planner、多轮检索、证据判断、受控工具调用与停止条件 |
-| P5 | Graph RAG | 实体关系抽取、知识图谱、多跳扩展（可选，故障回退基础 RAG） |
-| P6 | RAG Evaluation | Recall@K、MRR、NDCG 等检索评估与回归门禁 |
-| P7 | Observability | Trace、Token、延迟、成本、缓存与错误监控 |
-| P8 | Production & Security | Docker、持久化、备份恢复、安全头与限流 |
-| P9 | Frontend Productization | 知识库、文档版本、检索实验室、Chat、Trace 面板 |
-| P10 | Final Acceptance | 全新环境安装、端到端流程、部署和恢复验收 |
+| 本地确定性 RAG | PASS | 可用于本地链路和回归验证 |
+| DeepSeek LLM | BLOCKED | 最近真实请求返回 HTTP 402，账户额度不足 |
+| DeepSeek Token usage | NOT VERIFIED | 尚无成功生成响应可验证真实 usage |
+| 云端 Embedding | BLOCKED | DashScope Key 未配置；local_hash 属于降级实现，不是语义 Embedding |
+| 云端 Rerank | BLOCKED | 无 DashScope Key，使用明确标记的 lexical 降级 |
+| OCR | BLOCKED | 真实云端识别尚未验证 |
+| LLM Judge | BLOCKED | 尚无可用 Judge Provider |
 
-阶段状态以各阶段验收报告和可复现测试证据为准。
-
-## 目标架构
-
-    Frontend / Product
-      Dashboard · Knowledge Bases · Documents · Chat · Retrieval Lab · Trace
-                             |
-    Application / API
-      Auth · User · Knowledge Base · Document · Chat · Agent · Evaluation
-                             |
-    RAG Core
-      Document Intelligence -> Knowledge Processing
-      Query Processing -> Retrieval -> Fusion -> Rerank
-      Context Assembly -> Answer Generation
-                             |
-    Optional Agent & Graph
-      Query Planner · Retrieval Agent · Tool Registry
-      Entity / Relation Graph · Multi-hop Retrieval
-                             |
-    Infrastructure Adapters
-      SQL · VectorStore · Embedding · Reranker · LLM
-      File Storage · Observability · Evaluation
-
-目标架构采用渐进式模块化设计。Graph RAG 作为可选能力，其故障不应影响基础 RAG。
-
-## 质量与安全原则
-
-- 所有阶段使用统一状态：PASS、FAIL、PARTIAL、BLOCKED、NOT VERIFIED。
-- 严格区分真实 Provider 调用、集成测试、模拟测试和 Mock 测试。
-- 不以 Mock 结果冒充真实模型调用，不以历史压测数据冒充当前性能结果。
-- API Key、JWT Secret 等敏感配置不得提交到 Git。
-- 文档、数据库和索引变更必须考虑备份、迁移、回滚及数据一致性。
-- 每个阶段独立测试、审计、提交并保留回滚点。
-- 开发工作使用 feature 分支；main 不作为直接开发分支。
+不会将 Mock、测试桩、local_hash 或 lexical 降级结果标记为真实模型成功。启用真实 Provider 前，需要配置对应服务凭据和额度，并执行真实调用验收。
 
 ## 快速开始
 
+### 环境要求
+
+- Windows / Linux / macOS
+- Python 3.12（项目测试与容器基线）
+- Node.js 24、npm
+- Docker Desktop / Docker Engine（使用容器部署时）
+
+### Docker Compose（推荐）
+
+1. 克隆仓库并进入项目目录：
+
+```bash
+git clone https://github.com/xshuo-dev/RAG-Studio.git
+cd RAG-Studio
+git checkout fix/v2-provider-no-credit-mode
+```
+
+2. 复制环境变量模板：
+
+```bash
+# Windows PowerShell
+Copy-Item backend/.env.example backend/.env
+
+# Linux / macOS
+cp backend/.env.example backend/.env
+```
+
+3. 生成强随机 JWT Secret，并写入 `backend/.env`：
+
+```bash
+python -c "import secrets; print(secrets.token_urlsafe(48))"
+```
+
+将生成值填入 `JWT_SECRET`。如需使用真实模型，再按 [配置说明](docs/operations/CONFIGURATION.md) 设置对应 Provider 的独立凭据。**不要将真实 Key 提交到 Git。**
+
+4. 构建并启动：
+
+```bash
+docker compose up -d --build
+```
+
+5. 访问：
+
+- 前端：<http://localhost:18080/>
+- 后端健康检查：<http://localhost:8000/api/health>
+
+首次启动管理员引导信息由本地数据目录生成。请按项目引导完成首次登录，随后立即修改初始凭据；不要将 bootstrap 凭据分享或提交到仓库。
+
 ### 本地开发
+
+后端：
 
 ```powershell
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r backend\requirements-dev.txt
 Copy-Item backend\.env.example backend\.env
-# 生成并填入 JWT_SECRET（至少 32 位）
-python -c "import secrets; print(secrets.token_urlsafe(48))"
+.\.venv\Scripts\python.exe -m pip install -r backend\requirements-dev.txt
+```
 
+前端：
+
+```powershell
 Set-Location frontend
 npm ci
-Set-Location ..
-
-.\scripts\start-backend.ps1
-.\scripts\start-frontend.ps1
+npm run dev
 ```
 
-- 前端：<http://127.0.0.1:5173>
-- 健康接口：<http://127.0.0.1:8000/api/health>
-- 首次管理员口令：`backend\data\bootstrap_admin.txt`（已 gitignore；登录后立即修改并删除）
+后端启动方式、端口和环境变量以 [部署手册](docs/operations/DEPLOYMENT.md) 与 [配置说明](docs/operations/CONFIGURATION.md) 为准。
 
-### Docker 部署
+## 测试与质量检查
 
-```bash
-# 在 backend/.env 配置 JWT_SECRET（>=32 位）与可选 DASHSCOPE_API_KEY
-docker compose up -d --build
-
-# 后端：http://127.0.0.1:8000/api/health
-# 前端：http://127.0.0.1:18080
-```
-
-详见 [部署手册](docs/operations/DEPLOYMENT.md) 与 [备份恢复手册](docs/operations/BACKUP_RESTORE.md)。
-
-## 验证
+后端：
 
 ```powershell
 Set-Location backend
 ..\.venv\Scripts\python.exe -m pytest -q
 ..\.venv\Scripts\python.exe -m ruff check app tests migrations
+```
 
-Set-Location ..\frontend
+前端：
+
+```powershell
+Set-Location frontend
+npm ci
 npm run lint
 npm test
 npm run build
 ```
 
-真实 DashScope Embedding/LLM/Rerank 需要负责人提供凭据和预算。没有凭据时相关结果为 **BLOCKED**，本地确定性 provider 只能标记为模拟测试。
+真实 Provider 测试可能产生费用。未确认额度、价格和授权前，不要执行会触发真实生成、Embedding、Rerank、OCR 或 Judge 的调用。
 
-## 文档
+## 项目文档
 
-- [恢复审计](reports/RESTORATION_AUDIT.md)
-- [架构](docs/architecture/RAG_STUDIO_ARCHITECTURE.md)
-- [路线图](docs/roadmap/RAG_STUDIO_ROADMAP.md)
-- [阶段编号映射](docs/roadmap/V2_PHASE_MAPPING.md)
+- [系统架构](docs/architecture/RAG_STUDIO_ARCHITECTURE.md)
+- [项目路线图](docs/roadmap/RAG_STUDIO_ROADMAP.md)
+- [V2 阶段映射](docs/roadmap/V2_PHASE_MAPPING.md)
 - [配置说明](docs/operations/CONFIGURATION.md)
 - [部署手册](docs/operations/DEPLOYMENT.md)
 - [备份与恢复](docs/operations/BACKUP_RESTORE.md)
-- [最终发布报告](reports/FINAL_RELEASE_REPORT.md)
 - [RC Final 主报告](reports/rc_final/RC_FINAL_MASTER_REPORT.md)
+- [RC Final 任务矩阵](reports/rc_final/RC_FINAL_TASK_MATRIX.md)
+- [Provider 能力状态](reports/rc_final/PROVIDER_READINESS_REPORT.md)
+- [RAG 回归报告](reports/rc_final/RAG_REGRESSION_REPORT.md)
+- [Soak Test 报告](reports/rc_final/SOAK_TEST_REPORT.md)
+- [安全审计报告](reports/rc_final/SECURITY_AUDIT_REPORT.md)
+
+## 截图目录
+
+所有展示图均来自仓库已提交的浏览器验收截图：
+
+- [Dashboard](reports/rc_final/screenshots/01_dashboard.png)
+- [Knowledge Bases](reports/rc_final/screenshots/02_knowledge_bases.png)
+- [Documents](reports/rc_final/screenshots/03_documents.png)
+- [Chunk Explorer](reports/rc_final/screenshots/04_chunks.png)
+- [Retrieval Lab](reports/rc_final/screenshots/05_retrieval.png)
+- [Chat](reports/rc_final/screenshots/06_chat.png)
+- [Agent Trace](reports/rc_final/screenshots/07_agent_trace.png)
+- [Evaluation](reports/rc_final/screenshots/08_evaluation.png)
+- [Models](reports/rc_final/screenshots/09_models.png)
+- [Observability](reports/rc_final/screenshots/10_observability.png)
+- [Settings](reports/rc_final/screenshots/11_settings.png)
+- [Admin Center](reports/rc_final/screenshots/12_admin.png)
+
+## 安全说明
+
+- 不要提交 `.env`、API Key、JWT Secret、管理员初始口令、数据库文件或真实用户数据。
+- 对外公开部署前，请完成 TLS、生产安全头、凭据管理、备份策略和访问控制配置。
+- 请勿在公开 Issue、日志或截图中发布密钥、个人信息和真实业务数据。
+- 生产环境部署前应重新执行安全审计和恢复演练。
+
+## 发布状态
+
+**当前状态：CONDITIONAL GO。** 本地工程质量、数据恢复、安全基线、前端完整性和本地 RAG 闭环已完成候选版本验收；真实云端 LLM、Embedding、Rerank、OCR 与 Judge 能力仍需有效凭据和额度进行真实端到端验证。
+
+---
+
+<p align="center">
+  <strong>RAG Studio</strong><br/>
+  Evidence-first · Modular · Evaluatable · Observable
+</p>
