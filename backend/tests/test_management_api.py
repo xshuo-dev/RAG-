@@ -14,6 +14,7 @@ from app.core.config import settings
 from app.core.database import Base, get_db
 from app.core.security import get_current_user, hash_password
 from app.main import app
+from app.models.knowledge import ChunkRecord
 from app.models.user import User
 from app.services.rerank import rerank_reset
 
@@ -60,13 +61,13 @@ def mgmt_env(tmp_path, monkeypatch):
     def set_user(ns):
         app.dependency_overrides[get_current_user] = lambda: ns
 
-    yield client, set_user, admin_ns, member_ns
+    yield client, set_user, admin_ns, member_ns, factory
     app.dependency_overrides.clear()
 
 
 @pytest.mark.contract
 def test_provider_list_covers_all_types_without_secrets(mgmt_env):
-    client, set_user, admin, _ = mgmt_env
+    client, set_user, admin, _, _factory = mgmt_env
     set_user(admin)
     resp = client.get("/api/models/providers")
     assert resp.status_code == 200
@@ -90,14 +91,14 @@ def test_provider_list_covers_all_types_without_secrets(mgmt_env):
 
 @pytest.mark.contract
 def test_provider_detail_unknown_returns_404(mgmt_env):
-    client, set_user, admin, _ = mgmt_env
+    client, set_user, admin, _, _factory = mgmt_env
     set_user(admin)
     assert client.get("/api/models/providers/nope").status_code == 404
 
 
 @pytest.mark.contract
 def test_model_catalog_marks_current(mgmt_env):
-    client, set_user, admin, _ = mgmt_env
+    client, set_user, admin, _, _factory = mgmt_env
     set_user(admin)
     resp = client.get("/api/models/catalog", params={"provider_type": "llm"})
     assert resp.status_code == 200
@@ -112,7 +113,7 @@ def test_model_catalog_marks_current(mgmt_env):
 
 @pytest.mark.contract
 def test_probe_without_credentials_is_blocked_not_fake_pass(mgmt_env):
-    client, set_user, admin, _ = mgmt_env
+    client, set_user, admin, _, _factory = mgmt_env
     set_user(admin)
     resp = client.post("/api/models/providers/probe", json={"provider_type": "llm"})
     assert resp.status_code == 200
@@ -127,7 +128,7 @@ def test_probe_without_credentials_is_blocked_not_fake_pass(mgmt_env):
 
 @pytest.mark.contract
 def test_probe_history_persists_and_is_filterable(mgmt_env):
-    client, set_user, admin, _ = mgmt_env
+    client, set_user, admin, _, _factory = mgmt_env
     set_user(admin)
 
     first = client.post("/api/models/providers/probe", json={"provider_type": "llm"}).json()
@@ -155,7 +156,7 @@ def test_probe_history_persists_and_is_filterable(mgmt_env):
 def test_probe_records_do_not_count_as_generation_tokens(mgmt_env):
     from app.observability.metrics import metrics
 
-    client, set_user, admin, _ = mgmt_env
+    client, set_user, admin, _, _factory = mgmt_env
     set_user(admin)
     before = metrics.snapshot()
     before_generation = sum(
@@ -183,7 +184,7 @@ def test_probe_success_is_persisted_without_fake_real_call(mgmt_env, monkeypatch
     from app.api import models as models_api
     from app.services.provider_gateway import ProviderStatus
 
-    client, set_user, admin, _ = mgmt_env
+    client, set_user, admin, _, _factory = mgmt_env
     set_user(admin)
     status = ProviderStatus(
         provider_type="llm",
@@ -208,7 +209,7 @@ def test_probe_success_is_persisted_without_fake_real_call(mgmt_env, monkeypatch
 
 @pytest.mark.contract
 def test_llm_catalog_separates_deepseek_and_dashscope_credentials(mgmt_env, monkeypatch):
-    client, set_user, admin, _ = mgmt_env
+    client, set_user, admin, _, _factory = mgmt_env
     set_user(admin)
     monkeypatch.setattr(settings, "llm_provider", "deepseek")
     monkeypatch.setattr(settings, "deepseek_api_key", "deepseek-test-key")
@@ -226,7 +227,7 @@ def test_llm_catalog_separates_deepseek_and_dashscope_credentials(mgmt_env, monk
 
 @pytest.mark.contract
 def test_rerank_circuit_status_and_reset_endpoints(mgmt_env):
-    client, set_user, admin, _ = mgmt_env
+    client, set_user, admin, _, _factory = mgmt_env
     set_user(admin)
     rerank_reset()
 
@@ -241,14 +242,14 @@ def test_rerank_circuit_status_and_reset_endpoints(mgmt_env):
 
 @pytest.mark.contract
 def test_probe_unknown_type_404(mgmt_env):
-    client, set_user, admin, _ = mgmt_env
+    client, set_user, admin, _, _factory = mgmt_env
     set_user(admin)
     assert client.post("/api/models/providers/probe", json={"provider_type": "nope"}).status_code == 404
 
 
 @pytest.mark.contract
 def test_provider_switch_validation(mgmt_env):
-    client, set_user, admin, _ = mgmt_env
+    client, set_user, admin, _, _factory = mgmt_env
     set_user(admin)
 
     bad_type = client.post("/api/models/providers/switch", json={"provider_type": "nope", "provider": "x"})
@@ -269,21 +270,57 @@ def test_provider_switch_validation(mgmt_env):
 
 
 @pytest.mark.contract
-def test_embedding_switch_guarded_against_reindex(mgmt_env, monkeypatch):
-    client, set_user, admin, _ = mgmt_env
+def test_embedding_switch_allowed_on_empty_index(mgmt_env, monkeypatch):
+    """空库没有可丢的向量，切换 Embedding 不该被拦（否则全新部署无法选模型）。"""
+    client, set_user, admin, _, _factory = mgmt_env
     set_user(admin)
     monkeypatch.setattr(settings, "embedding_provider", "local_hash", raising=False)
     resp = client.post(
         "/api/models/providers/switch",
         json={"provider_type": "embedding", "provider": "dashscope"},
     )
-    assert resp.status_code == 409
+    assert resp.status_code == 200, resp.text
+    assert resp.json()["provider"] == "dashscope"
+
+
+@pytest.mark.contract
+def test_embedding_switch_guarded_when_index_has_chunks(mgmt_env, monkeypatch):
+    """已有 active chunk 时切换必须被拦，要求先走迁移重建索引。"""
+    client, set_user, admin, _, _factory = mgmt_env
+    set_user(admin)
+    monkeypatch.setattr(settings, "embedding_provider", "local_hash", raising=False)
+    with _factory() as db:
+        db.add(
+            ChunkRecord(
+                chunk_id="chunk-guard-1",
+                document_version_id=1,
+                doc_id=1,
+                kb_id=1,
+                workspace_id=1,
+                ordinal=0,
+                text="退货政策",
+                char_count=4,
+                page=1,
+                section="",
+                kind="paragraph",
+                content_hash="a" * 64,
+                metadata_json="{}",
+                active=True,
+            )
+        )
+        db.commit()
+
+    resp = client.post(
+        "/api/models/providers/switch",
+        json={"provider_type": "embedding", "provider": "dashscope"},
+    )
+    assert resp.status_code == 409, resp.text
     assert resp.json()["detail"]["code"] == "embedding_switch_requires_reindex"
 
 
 @pytest.mark.contract
 def test_settings_read_groups_and_update_validation(mgmt_env):
-    client, set_user, admin, _ = mgmt_env
+    client, set_user, admin, _, _factory = mgmt_env
     set_user(admin)
 
     resp = client.get("/api/settings")
@@ -306,7 +343,7 @@ def test_settings_read_groups_and_update_validation(mgmt_env):
 
 @pytest.mark.contract
 def test_settings_reset_requires_confirmation(mgmt_env):
-    client, set_user, admin, _ = mgmt_env
+    client, set_user, admin, _, _factory = mgmt_env
     set_user(admin)
     client.put("/api/settings/retrieval", json={"changes": {"retrieve_top_k": 8}})
 
@@ -322,7 +359,7 @@ def test_settings_reset_requires_confirmation(mgmt_env):
 
 @pytest.mark.contract
 def test_settings_security_and_server_info_hide_secrets(mgmt_env):
-    client, set_user, admin, _ = mgmt_env
+    client, set_user, admin, _, _factory = mgmt_env
     set_user(admin)
 
     sec = client.get("/api/settings/security")
@@ -340,7 +377,7 @@ def test_settings_security_and_server_info_hide_secrets(mgmt_env):
 
 @pytest.mark.contract
 def test_user_settings_are_isolated_per_user(mgmt_env):
-    client, set_user, admin, member = mgmt_env
+    client, set_user, admin, member, _factory = mgmt_env
 
     set_user(admin)
     updated = client.put("/api/settings/user", json={"changes": {"theme": "dark"}})
@@ -357,7 +394,7 @@ def test_user_settings_are_isolated_per_user(mgmt_env):
 
 @pytest.mark.contract
 def test_global_settings_write_requires_admin(mgmt_env):
-    client, set_user, _admin, member = mgmt_env
+    client, set_user, _admin, member, _factory = mgmt_env
     set_user(member)
     assert (
         client.put("/api/settings/retrieval", json={"changes": {"retrieve_top_k": 11}}).status_code
@@ -370,7 +407,7 @@ def test_global_settings_write_requires_admin(mgmt_env):
 
 @pytest.mark.contract
 def test_provider_mutations_require_admin(mgmt_env):
-    client, set_user, _admin, member = mgmt_env
+    client, set_user, _admin, member, _factory = mgmt_env
     set_user(member)
     assert client.post("/api/models/providers/probe", json={"provider_type": "llm"}).status_code == 403
     assert (
@@ -385,7 +422,7 @@ def test_provider_mutations_require_admin(mgmt_env):
 
 @pytest.mark.contract
 def test_backup_create_list_detail_excludes_secrets(mgmt_env):
-    client, set_user, admin, _ = mgmt_env
+    client, set_user, admin, _, _factory = mgmt_env
     set_user(admin)
 
     created = client.post("/api/backups", json={"name": "test-backup-1"})
@@ -412,7 +449,7 @@ def test_backup_create_list_detail_excludes_secrets(mgmt_env):
 @pytest.mark.contract
 def test_backup_never_contains_env_or_secret_files(mgmt_env):
     """真实 .env 与密钥文件绝不进入备份目录。"""
-    client, set_user, admin, _ = mgmt_env
+    client, set_user, admin, _, _factory = mgmt_env
     set_user(admin)
 
     uploads = Path(settings.upload_abs)
@@ -431,7 +468,7 @@ def test_backup_never_contains_env_or_secret_files(mgmt_env):
 
 @pytest.mark.contract
 def test_backup_verify_and_download(mgmt_env):
-    client, set_user, admin, _ = mgmt_env
+    client, set_user, admin, _, _factory = mgmt_env
     set_user(admin)
     backup_id = client.post("/api/backups", json={"name": "verify-me"}).json()["id"]
 
@@ -446,7 +483,7 @@ def test_backup_verify_and_download(mgmt_env):
 
 @pytest.mark.contract
 def test_backup_verify_detects_tampering(mgmt_env):
-    client, set_user, admin, _ = mgmt_env
+    client, set_user, admin, _, _factory = mgmt_env
     set_user(admin)
     # 确保源 SQLite 存在，备份才会包含该文件，才能检测篡改
     Path(settings.sqlite_abs).write_text("source-db", encoding="utf-8")
@@ -462,7 +499,7 @@ def test_backup_verify_detects_tampering(mgmt_env):
 
 @pytest.mark.contract
 def test_backup_permission_requires_admin(mgmt_env):
-    client, set_user, admin, member = mgmt_env
+    client, set_user, admin, member, _factory = mgmt_env
     set_user(member)
     assert client.get("/api/backups").status_code == 403
     assert client.post("/api/backups", json={}).status_code == 403
@@ -472,7 +509,7 @@ def test_backup_permission_requires_admin(mgmt_env):
 
 @pytest.mark.contract
 def test_restore_precheck_blocks_when_backup_missing(mgmt_env):
-    client, set_user, admin, _ = mgmt_env
+    client, set_user, admin, _, _factory = mgmt_env
     set_user(admin)
     backup_id = client.post("/api/backups", json={"name": "precheck"}).json()["id"]
 
@@ -484,7 +521,7 @@ def test_restore_precheck_blocks_when_backup_missing(mgmt_env):
 
 @pytest.mark.contract
 def test_restore_requires_confirmation_and_keeps_rollback(mgmt_env):
-    client, set_user, admin, _ = mgmt_env
+    client, set_user, admin, _, _factory = mgmt_env
     set_user(admin)
 
     uploads = Path(settings.upload_abs)
@@ -514,7 +551,7 @@ def test_restore_requires_confirmation_and_keeps_rollback(mgmt_env):
 
 @pytest.mark.contract
 def test_restore_records_audit_and_status(mgmt_env):
-    client, set_user, admin, _ = mgmt_env
+    client, set_user, admin, _, _factory = mgmt_env
     set_user(admin)
     backup_id = client.post("/api/backups", json={"name": "audit-me"}).json()["id"]
     client.post(f"/api/backups/{backup_id}/restore", json={"confirm": True})
@@ -526,7 +563,7 @@ def test_restore_records_audit_and_status(mgmt_env):
 
 @pytest.mark.contract
 def test_backup_name_validation(mgmt_env):
-    client, set_user, admin, _ = mgmt_env
+    client, set_user, admin, _, _factory = mgmt_env
     set_user(admin)
     bad = client.post("/api/backups", json={"name": "bad/../name"})
     assert bad.status_code == 400
@@ -534,7 +571,7 @@ def test_backup_name_validation(mgmt_env):
 
 @pytest.mark.contract
 def test_models_and_settings_require_auth(mgmt_env):
-    client, set_user, admin, _ = mgmt_env
+    client, set_user, admin, _, _factory = mgmt_env
     app.dependency_overrides.pop(get_current_user, None)
     assert client.get("/api/models/providers").status_code == 401
     assert client.get("/api/settings").status_code == 401

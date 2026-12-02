@@ -73,3 +73,21 @@ def init_db() -> None:
     with SessionLocal() as db:
         ensure_admin(db)
         ensure_default_scope(db)
+        _apply_persisted_overrides(db)
+
+
+def _apply_persisted_overrides(db) -> None:
+    """Re-apply runtime settings saved by the settings/provider admin APIs.
+
+    Without this the API reports an override as effective (``source="override"``)
+    while the live process keeps the ``.env`` value after a restart.
+    """
+    from sqlalchemy import select
+
+    from app.models.settings import AppSetting
+    from app.services.settings_service import apply_provider_overrides, apply_runtime_overrides
+
+    rows = list(db.scalars(select(AppSetting)).all())
+    runtime_rows = [row for row in rows if row.namespace in {"retrieval", "chunk", "model", "graph"}]
+    apply_runtime_overrides(runtime_rows)
+    apply_provider_overrides([row for row in rows if row.namespace == "provider"])

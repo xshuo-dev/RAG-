@@ -41,68 +41,94 @@ _STR = "str"
 
 CATALOG: dict[str, dict[str, SettingSpec]] = {
     "retrieval": {
-        "retrieve_top_k": SettingSpec("retrieve_top_k", "retrieve_top_k", _INT, 12, "召回条数", 1, 50),
-        "rerank_top_n": SettingSpec("rerank_top_n", "rerank_top_n", _INT, 6, "重排后保留条数", 1, 20),
-        "dense_weight": SettingSpec("dense_weight", "dense_weight", _FLOAT, 1.0, "稠密检索权重", 0.0, 5.0),
-        "sparse_weight": SettingSpec("sparse_weight", "sparse_weight", _FLOAT, 1.0, "稀疏检索权重", 0.0, 5.0),
-        "rrf_k": SettingSpec("rrf_k", "rrf_k", _INT, 60, "RRF 平滑常数", 1, 1000),
+        "retrieve_top_k": SettingSpec(
+            "retrieve_top_k", "retrieve_top_k", _INT, 12, "召回条数", 1, 50, group="retrieval"
+        ),
+        "rerank_top_n": SettingSpec(
+            "rerank_top_n", "rerank_top_n", _INT, 6, "重排后保留条数", 1, 20, group="retrieval"
+        ),
+        "dense_weight": SettingSpec(
+            "dense_weight", "dense_weight", _FLOAT, 1.0, "稠密检索权重", 0.0, 5.0, group="retrieval"
+        ),
+        "sparse_weight": SettingSpec(
+            "sparse_weight", "sparse_weight", _FLOAT, 1.0, "稀疏检索权重", 0.0, 5.0, group="retrieval"
+        ),
+        "rrf_k": SettingSpec(
+            "rrf_k", "rrf_k", _INT, 60, "RRF 平滑常数", 1, 1000, group="retrieval"
+        ),
         "max_context_chars": SettingSpec(
-            "max_context_chars", "max_context_chars", _INT, 8000, "上下文最大字符数", 500, 60000
+            "max_context_chars", "max_context_chars", _INT, 8000, "上下文最大字符数", 500, 60000,
+            group="retrieval",
         ),
         "cache_ttl_seconds": SettingSpec(
-            "cache_ttl_seconds", "cache_ttl_seconds", _INT, 86400, "语义缓存有效期（秒）", 0, 31536000
+            "cache_ttl_seconds", "cache_ttl_seconds", _INT, 86400, "语义缓存有效期（秒）", 0, 31536000,
+            group="retrieval",
         ),
         "cache_threshold": SettingSpec(
-            "cache_threshold", "cache_threshold", _FLOAT, 0.92, "语义缓存命中阈值", 0.0, 1.0
+            "cache_threshold", "cache_threshold", _FLOAT, 0.92, "语义缓存命中阈值", 0.0, 1.0,
+            group="retrieval",
         ),
     },
     "chunk": {
-        "chunk_size": SettingSpec("chunk_size", "chunk_size", _INT, 500, "分块字符数", 100, 4000),
+        "chunk_size": SettingSpec(
+            "chunk_size", "chunk_size", _INT, 500, "分块字符数", 100, 4000, group="chunk"
+        ),
         "chunk_overlap": SettingSpec(
-            "chunk_overlap", "chunk_overlap", _INT, 50, "分块重叠字符数", 0, 1000
+            "chunk_overlap", "chunk_overlap", _INT, 50, "分块重叠字符数", 0, 1000, group="chunk"
         ),
         "min_chunk_chars": SettingSpec(
-            "min_chunk_chars", "min_chunk_chars", _INT, 20, "最小块长度", 1, 2000
+            "min_chunk_chars", "min_chunk_chars", _INT, 20, "最小块长度", 1, 2000, group="chunk"
         ),
         "embedding_batch_size": SettingSpec(
-            "embedding_batch_size", "embedding_batch_size", _INT, 16, "嵌入批大小", 1, 128
+            "embedding_batch_size", "embedding_batch_size", _INT, 16, "嵌入批大小", 1, 128,
+            group="chunk",
         ),
     },
     "model": {
-        "llm_model": SettingSpec("llm_model", "llm_model", _STR, "qwen-plus", "LLM 模型名称"),
+        "llm_model": SettingSpec(
+            "llm_model", "llm_model", _STR, "qwen-plus", "LLM 模型名称", group="model"
+        ),
         "embedding_model": SettingSpec(
-            "embedding_model", "embedding_model", _STR, "text-embedding-v4", "嵌入模型名称"
+            "embedding_model", "embedding_model", _STR, "text-embedding-v4", "嵌入模型名称",
+            group="model",
         ),
         "rerank_model": SettingSpec(
-            "rerank_model", "rerank_model", _STR, "gte-rerank-v2", "重排模型名称"
+            "rerank_model", "rerank_model", _STR, "gte-rerank-v2", "重排模型名称", group="model"
         ),
         "llm_timeout_seconds": SettingSpec(
-            "llm_timeout_seconds", "llm_timeout_seconds", _FLOAT, 120.0, "LLM 超时（秒）", 1.0, 600.0
+            "llm_timeout_seconds", "llm_timeout_seconds", _FLOAT, 120.0, "LLM 超时（秒）", 1.0, 600.0,
+            group="model",
         ),
         "embedding_timeout_seconds": SettingSpec(
             "embedding_timeout_seconds", "embedding_timeout_seconds", _FLOAT, 120.0,
-            "嵌入超时（秒）", 1.0, 600.0,
+            "嵌入超时（秒）", 1.0, 600.0, group="model",
         ),
         "rerank_timeout_seconds": SettingSpec(
             "rerank_timeout_seconds", "rerank_timeout_seconds", _FLOAT, 60.0,
-            "重排超时（秒）", 1.0, 600.0,
+            "重排超时（秒）", 1.0, 600.0, group="model",
         ),
         "agent_max_steps": SettingSpec(
-            "agent_max_steps", "agent_max_steps", _INT, 4, "Agent 最大步数", 1, 20
+            "agent_max_steps", "agent_max_steps", _INT, 4, "Agent 最大步数", 1, 20, group="model"
         ),
         "agent_max_tool_calls": SettingSpec(
-            "agent_max_tool_calls", "agent_max_tool_calls", _INT, 8, "Agent 最大工具调用数", 1, 50
+            "agent_max_tool_calls", "agent_max_tool_calls", _INT, 8, "Agent 最大工具调用数", 1, 50,
+            group="model",
         ),
         "agent_timeout_seconds": SettingSpec(
-            "agent_timeout_seconds", "agent_timeout_seconds", _FLOAT, 90.0,
-            "Agent 超时（秒）", 1.0, 600.0,
+            "agent_timeout_seconds", "agent_timeout_seconds", _FLOAT, 90.0, "Agent 超时（秒）",
+            1.0, 600.0, group="model",
         ),
     },
     "graph": {
-        "graph_enabled": SettingSpec("graph_enabled", "graph_enabled", _BOOL, True, "是否启用 Graph RAG"),
-        "graph_max_hops": SettingSpec("graph_max_hops", "graph_max_hops", _INT, 2, "图谱最大跳数", 0, 6),
+        "graph_enabled": SettingSpec(
+            "graph_enabled", "graph_enabled", _BOOL, True, "是否启用 Graph RAG", group="graph"
+        ),
+        "graph_max_hops": SettingSpec(
+            "graph_max_hops", "graph_max_hops", _INT, 2, "图谱最大跳数", 0, 6, group="graph"
+        ),
         "graph_max_candidates": SettingSpec(
-            "graph_max_candidates", "graph_max_candidates", _INT, 20, "图谱候选上限", 1, 200
+            "graph_max_candidates", "graph_max_candidates", _INT, 20, "图谱候选上限", 1, 200,
+            group="graph",
         ),
     },
 }
@@ -189,6 +215,32 @@ def update_group(db: Session, user: User, group: str, changes: dict) -> list[dic
         raise api_error(400, "unknown_setting", f"不支持的配置项: {', '.join(sorted(unknown))}")
 
     overrides = _load_overrides(db, group)
+    if group == "chunk":
+        # 交叉校验：chunk_overlap >= chunk_size 会让 RecursiveCharacterTextSplitter
+        # 在入库时抛 ValueError，用户只看到"解析失败"却不知道是配置问题。
+        def _effective_value(key: str) -> int:
+            row = overrides.get(key)
+            spec = CATALOG[group][key]
+            source = (
+                json.loads(row.value_json)
+                if row is not None
+                else getattr(settings, spec.attr, spec.default)
+            )
+            try:
+                return int(source)
+            except (TypeError, ValueError):
+                return int(spec.default)
+
+        planned = {key: _effective_value(key) for key in ("chunk_size", "chunk_overlap")}
+        for key, raw_value in changes.items():
+            if key in planned:
+                planned[key] = int(_coerce(CATALOG[group][key], raw_value))
+        if planned["chunk_overlap"] >= planned["chunk_size"]:
+            raise api_error(
+                400,
+                "invalid_chunk_config",
+                f"chunk_overlap({planned['chunk_overlap']}) 必须小于 chunk_size({planned['chunk_size']})",
+            )
     for key, raw in changes.items():
         spec = CATALOG[group][key]
         value = _coerce(spec, raw)
@@ -222,6 +274,71 @@ def reset_group(db: Session, user: User, group: str, confirm: bool) -> dict:
         db.delete(row)
     db.commit()
     return {"group": group, "reset_count": len(rows), "items": list_group(db, group)}
+
+
+def apply_runtime_overrides(rows) -> int:
+    """Apply persisted ``AppSetting`` rows to the live settings object.
+
+    Called once at startup so runtime changes survive a restart instead of
+    silently reverting to the ``.env`` values while the UI still shows them.
+    """
+    by_group: dict[str, dict[str, object]] = {}
+    for row in rows:
+        specs = CATALOG.get(row.namespace)
+        if not specs or row.key not in specs:
+            continue
+        spec = specs[row.key]
+        if not spec.apply_live:
+            continue
+        try:
+            by_group.setdefault(row.namespace, {})[row.key] = json.loads(row.value_json)
+        except (json.JSONDecodeError, TypeError):
+            continue
+    applied = 0
+    for group, values in by_group.items():
+        for key, value in values.items():
+            spec = CATALOG[group][key]
+            try:
+                setattr(settings, spec.attr, _coerce(spec, value))
+                applied += 1
+            except Exception:  # noqa: BLE001 invalid stored value must not block startup
+                continue
+    return applied
+
+
+def apply_provider_overrides(rows) -> int:
+    """Re-apply the provider/model switch recorded by the admin APIs."""
+    applied = 0
+    for row in rows:
+        if row.namespace != "provider":
+            continue
+        try:
+            payload = json.loads(row.value_json)
+        except (json.JSONDecodeError, TypeError):
+            continue
+        if not isinstance(payload, dict):
+            continue
+        provider = str(payload.get("provider") or "").strip()
+        model = str(payload.get("model") or "").strip()
+        provider_attrs = {
+            "llm": "llm_provider",
+            "embedding": "embedding_provider",
+            "rerank": "rerank_provider",
+        }
+        model_attrs = {
+            "llm": "llm_model",
+            "embedding": "embedding_model",
+            "rerank": "rerank_model",
+        }
+        attr_provider = provider_attrs.get(row.key)
+        attr_model = model_attrs.get(row.key)
+        if attr_provider and provider:
+            setattr(settings, attr_provider, provider)
+            applied += 1
+        if attr_model and model:
+            setattr(settings, attr_model, model)
+            applied += 1
+    return applied
 
 
 def server_info() -> dict:

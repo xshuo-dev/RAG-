@@ -33,6 +33,11 @@ def require_kb_access(db: Session, user: User, kb_id: int) -> KnowledgeBase:
     return kb
 
 
+def require_kb_write(db: Session, user: User, kb_id: int) -> KnowledgeBase:
+    """校验当前用户对该知识库有写权限（管理员或 write/admin 成员）。"""
+    return _require_kb_write(db, user, kb_id)
+
+
 def _require_kb_write(db: Session, user: User, kb_id: int) -> KnowledgeBase:
     kb = require_kb_access(db, user, kb_id)
     if not can_admin_kb(db, user, kb_id):
