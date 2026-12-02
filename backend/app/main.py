@@ -35,7 +35,6 @@ from app.observability.persistence import (
     start_metrics_persistence,
     stop_metrics_persistence,
 )
-from app.services.llm import active_llm_model, llm_credential_configured
 
 configure_logging()
 
@@ -59,6 +58,9 @@ app = FastAPI(
     description="基于 LangChain + Milvus + 阿里云百炼的电商商品知识库问答服务",
     version=settings.app_version,
     lifespan=lifespan,
+    docs_url="/docs" if settings.openapi_enabled else None,
+    redoc_url="/redoc" if settings.openapi_enabled else None,
+    openapi_url="/openapi.json" if settings.openapi_enabled else None,
 )
 
 app.add_middleware(RequestContextMiddleware)
@@ -101,24 +103,4 @@ async def health():
         "status": "ok",
         "app": "rag-studio",
         "version": settings.app_version,
-        "environment": settings.app_env,
-        "providers": {
-            "embedding": {
-                "provider": settings.embedding_provider,
-                "real_external_configured": bool(
-                    settings.embedding_provider == "dashscope" and settings.dashscope_api_key
-                ),
-            },
-            "llm": {
-                "provider": settings.llm_provider,
-                "model": active_llm_model(),
-                "real_external_configured": llm_credential_configured(),
-            },
-            "rerank": {
-                "provider": settings.rerank_provider,
-                "real_external_configured": bool(
-                    settings.rerank_provider == "dashscope" and settings.dashscope_api_key
-                ),
-            },
-        },
     }

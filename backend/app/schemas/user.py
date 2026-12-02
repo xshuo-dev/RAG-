@@ -4,11 +4,29 @@ import re
 from pydantic import BaseModel, Field, field_validator
 
 USERNAME_PATTERN = re.compile(r"^[a-zA-Z0-9_\u4e00-\u9fa5]{2,32}$")
+WEAK_PASSWORDS = {
+    "123456",
+    "12345678",
+    "1234567890",
+    "password",
+    "password123",
+    "admin",
+    "changeme",
+    "change-me",
+}
+
+
+def validate_password_strength(password: str) -> str:
+    if len(password) < 10:
+        raise ValueError("密码至少需要 10 位")
+    if password.lower() in WEAK_PASSWORDS:
+        raise ValueError("密码过于常见，请使用更强的密码")
+    return password
 
 
 class RegisterRequest(BaseModel):
     username: str = Field(min_length=2, max_length=32)
-    password: str = Field(min_length=6, max_length=64)
+    password: str = Field(min_length=10, max_length=64)
 
     @field_validator("username")
     @classmethod
@@ -16,6 +34,11 @@ class RegisterRequest(BaseModel):
         if not USERNAME_PATTERN.match(v):
             raise ValueError("用户名仅支持 2-32 位中文、字母、数字、下划线")
         return v
+
+    @field_validator("password")
+    @classmethod
+    def validate_password(cls, v: str) -> str:
+        return validate_password_strength(v)
 
 
 class LoginRequest(BaseModel):
@@ -25,7 +48,12 @@ class LoginRequest(BaseModel):
 
 class ChangePasswordRequest(BaseModel):
     old_password: str
-    new_password: str = Field(min_length=6, max_length=64)
+    new_password: str = Field(min_length=10, max_length=64)
+
+    @field_validator("new_password")
+    @classmethod
+    def validate_password(cls, v: str) -> str:
+        return validate_password_strength(v)
 
 
 class UserOut(BaseModel):

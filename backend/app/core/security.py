@@ -1,4 +1,5 @@
 """安全模块：密码哈希（bcrypt）+ JWT 签发校验 + FastAPI 鉴权依赖。"""
+import hashlib
 from datetime import UTC, datetime, timedelta
 from typing import Annotated
 
@@ -38,9 +39,15 @@ def create_access_token(user: User) -> str:
         "sub": str(user.id),
         "username": user.username,
         "role": user.role,
+        "pv": _password_stamp(getattr(user, "password_hash", "")),
         "exp": datetime.now(UTC) + timedelta(minutes=TOKEN_EXPIRE_MINUTES),
     }
     return jwt.encode(payload, settings.jwt_secret, algorithm=JWT_ALGORITHM)
+
+
+def _password_stamp(password_hash: str) -> str:
+    """口令哈希的不可逆指纹：改密后旧 token 自动失效。"""
+    return hashlib.sha256((password_hash or "").encode("utf-8")).hexdigest()[:16]
 
 
 def _decode_token(token: str) -> dict:
@@ -63,6 +70,10 @@ def get_current_user(
     user = db.get(User, int(payload["sub"]))
     if user is None:
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "用户不存在")
+    # 改造前签发的旧 token 没有 pv，无法判断口令是否已轮换，直接拒绝。
+    token_stamp = payload.get("pv")
+    if not token_stamp or token_stamp != _password_stamp(user.password_hash):
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "登录凭证已失效，请重新登录")
     bind_user(user.id)
     return user
 

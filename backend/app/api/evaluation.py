@@ -3,10 +3,11 @@ from __future__ import annotations
 
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Query, Request
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
+from app.core.rate_limit import evaluation_import_limiter, evaluation_task_limiter
 from app.core.security import get_current_user
 from app.models.user import User
 from app.observability.audit import record_audit
@@ -151,6 +152,8 @@ def import_samples(
     db: Annotated[Session, Depends(get_db)],
     request: Request,
 ):
+    if not evaluation_import_limiter.allow(str(user.id)):
+        raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, "导入过于频繁，请稍后再试")
     dataset = ev.import_samples_json(db, user, dataset_id, payload.model_dump())
     _audit(db, request, user, "evaluation.sample.import", "evaluation_dataset", dataset.id)
     return DatasetOut.from_dataset(dataset)
@@ -189,6 +192,8 @@ def create_task(
     db: Annotated[Session, Depends(get_db)],
     request: Request,
 ):
+    if not evaluation_task_limiter.allow(str(user.id)):
+        raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, "评估任务创建过于频繁，请稍后再试")
     task = ev.create_task(db, user, dataset_id, payload.name, payload.top_k, payload.rerank_top_n)
     _audit(db, request, user, "evaluation.task.create", "evaluation_task", task.id)
     return TaskOut.from_task(task)
@@ -201,6 +206,8 @@ def start_task(
     db: Annotated[Session, Depends(get_db)],
     request: Request,
 ):
+    if not evaluation_task_limiter.allow(str(user.id)):
+        raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, "评估任务启动过于频繁，请稍后再试")
     task = ev.start_task(db, user, task_id)
     _audit(db, request, user, "evaluation.task.start", "evaluation_task", task.id)
     return TaskOut.from_task(task)

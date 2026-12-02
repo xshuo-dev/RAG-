@@ -17,6 +17,23 @@
 | `DASHSCOPE_BASE_URL` | 否 | 真实 Rerank 的原生基址 |
 | `LOG_JSON` | 否 | 默认 `true`；输出结构化 JSON 日志 |
 | `TRACE_STORE_SIZE` | 否 | 内存 trace 上限，默认 `500` |
+| `OPENAPI_ENABLED` | 否 | 默认 `false`；关闭 `/docs`、`/redoc`、`/openapi.json` |
+| `AUTO_GRANT_DEFAULT_KB` | 否 | 默认 `true`；新用户自动获得默认知识库读权限，多租户部署应设为 `false` |
+| `DEEPSEEK_API_KEY` | 否 | `LLM_PROVIDER=deepseek` 时使用；不会复用于 Embedding/Rerank/Judge/OCR |
+| `DEEPSEEK_BASE_URL` | 否 | 默认 `https://api.deepseek.com` |
+| `DEEPSEEK_MODEL` | 否 | 默认 `deepseek-chat` |
+| `RERANK_CIRCUIT_FAILURE_THRESHOLD` | 否 | Rerank 熔断失败阈值，默认 `3` |
+| `RERANK_CIRCUIT_COOLDOWN_SECONDS` | 否 | 熔断冷却秒数，默认 `60` |
+
+## 安全相关默认值
+
+- 生产默认关闭 OpenAPI 文档；仅在受控调试环境将 `OPENAPI_ENABLED` 设为 `true`。
+- 健康接口 `/api/health` 仅返回 `status/app/version`，不暴露 environment 或 Provider 详情。
+- 注册与改密口令最低 10 位，并拒绝常见弱口令。
+- 登录、注册、用户名查重、评估导入/建任务均有限流；超限返回 `429` 与 `Retry-After`。
+- 修改口令后，旧 JWT 立即失效（令牌内含口令指纹 `pv`）。
+- 普通用户不能修改全局配置、切换 Provider、重置熔断或读取服务器/安全信息。
+- 前后端容器均以非 root 用户运行；后端默认仅绑定 `127.0.0.1:8000`。
 
 ## 可观测性接口
 

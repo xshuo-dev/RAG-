@@ -283,8 +283,10 @@ def retry_document_parse(
     db: Annotated[Session, Depends(get_db)],
     request: Request,
 ):
-    """重试解析：重新触发解析与切块（失败文档安全重试）。"""
+    """重试解析：重新触发解析与切块（需要该知识库写权限）。"""
     doc = _load_doc_with_access(db, user, doc_id)
+    if user.role != "admin" and (doc.kb_id is None or not kb_svc.can_admin_kb(db, user, doc.kb_id)):
+        raise api_error(403, "document_write_forbidden", "无权对该文档执行重解析")
     try:
         retry_parse(db, doc)
     except ValueError as exc:

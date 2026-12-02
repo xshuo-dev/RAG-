@@ -1,15 +1,13 @@
 """P8 tests: security headers and endpoint rate limits."""
 
-import jwt
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 
-from app.core.config import settings
 from app.core.database import Base, get_db
 from app.core.rate_limit import SlidingWindowLimiter
-from app.core.security import hash_password
+from app.core.security import create_access_token, hash_password
 from app.main import app
 from app.models.user import User
 
@@ -37,11 +35,7 @@ def client(tmp_path, monkeypatch):
 
     with factory() as db:
         user = _make_user(db)
-        token = jwt.encode(
-            {"sub": str(user.id), "role": "admin"},
-            settings.jwt_secret,
-            algorithm="HS256",
-        )
+        token = create_access_token(user)
 
     app.dependency_overrides[get_db] = override_db
 

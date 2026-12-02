@@ -1,5 +1,6 @@
 """测试 app/core/security.py：密码哈希 + JWT 签发与校验。"""
 import types
+from datetime import UTC, datetime, timedelta
 
 import jwt
 import pytest
@@ -35,6 +36,7 @@ def test_create_access_token_payload():
     assert payload["sub"] == "7"
     assert payload["username"] == "alice"
     assert payload["role"] == "user"
+    assert payload["pv"]
 
 
 def test_decode_valid_token():
@@ -50,4 +52,48 @@ def test_decode_invalid_token_raises_401():
     """乱写的 token 应抛出 401 未授权异常。"""
     with pytest.raises(HTTPException) as exc:
         security._decode_token("this.is.not.a.valid.token")
+    assert exc.value.status_code == 401
+
+
+def test_password_change_revokes_existing_token():
+    """改密后旧 token 的 pv 指纹不再匹配，应返回 401。"""
+    user = types.SimpleNamespace(
+        id=5,
+        username="bob",
+        role="user",
+        password_hash=security.hash_password("OldPass#2026"),
+    )
+    token = security.create_access_token(user)
+    db = types.SimpleNamespace(get=lambda _model, _id: user)
+    credentials = types.SimpleNamespace(credentials=token)
+    assert security.get_current_user(credentials, db) is user
+
+    user.password_hash = security.hash_password("NewPass#2026")
+    with pytest.raises(HTTPException) as exc:
+        security.get_current_user(credentials, db)
+    assert exc.value.status_code == 401
+
+
+def test_legacy_token_without_pv_is_rejected():
+    """改造前无 pv 的旧 token 无法校验口令轮换，必须重新登录。"""
+    user = types.SimpleNamespace(
+        id=6,
+        username="carol",
+        role="user",
+        password_hash=security.hash_password("LegacyPass#2026"),
+    )
+    token = jwt.encode(
+        {
+            "sub": "6",
+            "username": "carol",
+            "role": "user",
+            "exp": datetime.now(UTC) + timedelta(hours=1),
+        },
+        settings.jwt_secret,
+        algorithm="HS256",
+    )
+    db = types.SimpleNamespace(get=lambda _model, _id: user)
+    credentials = types.SimpleNamespace(credentials=token)
+    with pytest.raises(HTTPException) as exc:
+        security.get_current_user(credentials, db)
     assert exc.value.status_code == 401

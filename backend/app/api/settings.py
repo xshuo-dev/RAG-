@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session
 
 from app.core.database import get_db
 from app.core.errors import api_error
-from app.core.security import get_current_user
+from app.core.security import get_current_user, require_admin
 from app.models.user import User
 from app.observability.audit import record_audit
 from app.schemas.management import (
@@ -93,14 +93,14 @@ def read_graph(
 
 
 @router.get("/server", response_model=ServerInfoOut)
-def read_server_info(_: Annotated[User, Depends(get_current_user)]):
-    """系统基本配置（只读）。"""
+def read_server_info(_: Annotated[User, Depends(require_admin)]):
+    """系统基本配置（只读，仅管理员）。"""
     return ServerInfoOut(**st.server_info())
 
 
 @router.get("/security", response_model=SecurityInfoOut)
-def read_security_info(_: Annotated[User, Depends(get_current_user)]):
-    """安全参数状态：仅状态与非敏感值，不含密钥明文。"""
+def read_security_info(_: Annotated[User, Depends(require_admin)]):
+    """安全参数状态：仅管理员可见，仅状态与非敏感值，不含密钥明文。"""
     return SecurityInfoOut(**st.security_info())
 
 
@@ -141,11 +141,11 @@ def reset_user_settings(
 def update_settings(
     group: str,
     payload: SettingUpdateIn,
-    user: Annotated[User, Depends(get_current_user)],
+    user: Annotated[User, Depends(require_admin)],
     db: Annotated[Session, Depends(get_db)],
     request: Request,
 ):
-    """更新指定分组的运行时配置。仅允许白名单内的参数。"""
+    """更新指定分组的运行时配置（仅管理员），仅允许白名单内的参数。"""
     if group not in READABLE_GROUPS:
         raise api_error(404, "setting_group_not_found", f"配置分组 {group} 不存在")
     items = st.update_group(db, user, group, payload.changes)
@@ -157,11 +157,11 @@ def update_settings(
 def reset_settings(
     group: str,
     payload: ResetConfirmIn,
-    user: Annotated[User, Depends(get_current_user)],
+    user: Annotated[User, Depends(require_admin)],
     db: Annotated[Session, Depends(get_db)],
     request: Request,
 ):
-    """恢复默认值（需要二次确认 confirm=true）。"""
+    """恢复默认值（仅管理员，需要二次确认 confirm=true）。"""
     if group not in READABLE_GROUPS:
         raise api_error(404, "setting_group_not_found", f"配置分组 {group} 不存在")
     result = st.reset_group(db, user, group, payload.confirm)

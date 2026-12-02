@@ -9,6 +9,15 @@ RAG Studio 采用 Docker Compose 编排两个服务：
 
 数据持久化在 `rag-studio-data` 数据卷（`/app/data`），包含 SQLite、Milvus、上传文件、备份。
 
+容器安全基线（已实现）：
+
+- backend 以 UID/GID `10001`（`appuser`）运行，入口脚本仅在 root 阶段修复 `/app/data` 属主后 `setpriv` 降权。
+- frontend 使用 `nginx-unprivileged`，以 `nginx` 用户运行，容器内监听 `8080`。
+- 两个服务均 `cap_drop: ALL` 并启用 `no-new-privileges:true`；backend 仅保留启动所需能力。
+- 两个服务均启用只读根文件系统（`read_only: true`），仅 `/tmp` 与 nginx 缓存使用 `tmpfs`。
+- backend 与 frontend 端口均仅发布到宿主机回环地址，不直接暴露到局域网/公网。
+- nginx 关闭 `server_tokens`，并下发 CSP、HSTS、`X-Frame-Options` 等安全响应头。
+
 ## 2. 前置条件
 
 - Docker Engine 29.x + Docker Compose v2。
@@ -49,8 +58,8 @@ docker compose logs -f frontend
 
 默认端口：
 
-- 后端：`http://127.0.0.1:8000`（健康检查 `GET /api/health`）。
-- 前端：`http://127.0.0.1:18080`（nginx 入口，含 `/api/` 代理）。
+- 后端：`http://127.0.0.1:8000`（健康检查 `GET /api/health`，仅本机可达）。
+- 前端：`http://127.0.0.1:18080`（nginx 入口，含 `/api/` 代理；容器内监听 `8080`）。
 
 若宿主 8080 端口被占用，前端默认使用 `18080`；可用环境变量覆盖：
 
@@ -105,7 +114,16 @@ docker compose up -d --build
 
 数据库结构变更须新增 Alembic 迁移，容器启动会自动应用，禁止直接修改已发布数据。
 
-## 8. 生产硬化清单（未完成项）
+## 8. 生产硬化清单
+
+已在当前版本实现：
+
+- 关闭生产 OpenAPI/Docs 与精简健康接口。
+- 后端/前端容器非 root 运行、能力最小化、`no-new-privileges`。
+- 后端端口仅绑定回环地址；nginx 隐藏版本号。
+- CSP、HSTS、`X-Frame-Options`、`X-Content-Type-Options` 等响应头。
+- 登录/注册/评估接口限流，弱口令拦截，改密后旧令牌失效。
+- 普通用户全局配置与 Provider 操作权限收口。
 
 以下为生产上线前仍需补齐的项，当前未实现，**不得视为已完成**：
 

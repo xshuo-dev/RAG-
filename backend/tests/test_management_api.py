@@ -356,6 +356,34 @@ def test_user_settings_are_isolated_per_user(mgmt_env):
 
 
 @pytest.mark.contract
+def test_global_settings_write_requires_admin(mgmt_env):
+    client, set_user, _admin, member = mgmt_env
+    set_user(member)
+    assert (
+        client.put("/api/settings/retrieval", json={"changes": {"retrieve_top_k": 11}}).status_code
+        == 403
+    )
+    assert client.post("/api/settings/retrieval/reset", json={"confirm": True}).status_code == 403
+    assert client.get("/api/settings/server").status_code == 403
+    assert client.get("/api/settings/security").status_code == 403
+
+
+@pytest.mark.contract
+def test_provider_mutations_require_admin(mgmt_env):
+    client, set_user, _admin, member = mgmt_env
+    set_user(member)
+    assert client.post("/api/models/providers/probe", json={"provider_type": "llm"}).status_code == 403
+    assert (
+        client.post(
+            "/api/models/providers/switch",
+            json={"provider_type": "rerank", "provider": "lexical"},
+        ).status_code
+        == 403
+    )
+    assert client.post("/api/models/providers/rerank/reset").status_code == 403
+
+
+@pytest.mark.contract
 def test_backup_create_list_detail_excludes_secrets(mgmt_env):
     client, set_user, admin, _ = mgmt_env
     set_user(admin)

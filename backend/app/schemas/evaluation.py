@@ -52,7 +52,7 @@ class SampleIn(EvalCaseIn):
 
 
 class SampleImportIn(BaseModel):
-    cases: list[SampleIn] = Field(min_length=1)
+    cases: list[SampleIn] = Field(min_length=1, max_length=500)
 
     @model_validator(mode="after")
     def _unique_ids(self) -> SampleImportIn:

@@ -39,8 +39,8 @@ const passwordStrength = computed(() => {
   if (/[A-Z]/.test(p)) types += 1
   if (/[0-9]/.test(p)) types += 1
   if (/[^a-zA-Z0-9]/.test(p)) types += 1
-  if (p.length >= 8 && types >= 3) return { score: 3, label: '强' }
-  if (p.length >= 6 && types >= 2) return { score: 2, label: '中' }
+  if (p.length >= 12 && types >= 3) return { score: 3, label: '强' }
+  if (p.length >= 10 && types >= 2) return { score: 2, label: '中' }
   return { score: 1, label: '弱' }
 })
 
@@ -73,7 +73,7 @@ async function handleSubmit() {
   const confirm = form.value.confirm.trim()
   if (!username || !password) return ElMessage.warning('请输入用户名和密码')
   if (mode.value === 'register') {
-    if (password.length < 6) return ElMessage.warning('密码至少 6 位')
+    if (password.length < 10) return ElMessage.warning('密码至少 10 位')
     if (password !== confirm) return ElMessage.warning('两次输入的密码不一致')
     if (usernameStatus.value === 'taken') return ElMessage.warning('该用户名已被注册')
   }
@@ -122,7 +122,7 @@ async function handleSubmit() {
             v-model="form.password"
             type="password"
             show-password
-            placeholder="至少 6 位"
+            placeholder="至少 10 位"
             @keyup.enter="handleSubmit"
           />
           <div v-if="mode === 'register' && form.password" class="pwd-strength">

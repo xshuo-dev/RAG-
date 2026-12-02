@@ -4,6 +4,7 @@ from __future__ import annotations
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.core.config import settings
 from app.models.document import Document
 from app.models.knowledge import KnowledgeBase, KnowledgeBaseMember, Workspace
 from app.models.user import User
@@ -48,17 +49,18 @@ def ensure_default_scope(db: Session) -> KnowledgeBase:
     if docs:
         db.commit()
 
-    users = db.scalars(select(User).where(User.role != "admin")).all()
-    for user in users:
-        exists = db.scalar(
-            select(KnowledgeBaseMember).where(
-                KnowledgeBaseMember.kb_id == kb.id,
-                KnowledgeBaseMember.user_id == user.id,
+    if settings.auto_grant_default_kb:
+        users = db.scalars(select(User).where(User.role != "admin")).all()
+        for user in users:
+            exists = db.scalar(
+                select(KnowledgeBaseMember).where(
+                    KnowledgeBaseMember.kb_id == kb.id,
+                    KnowledgeBaseMember.user_id == user.id,
+                )
             )
-        )
-        if exists is None:
-            db.add(KnowledgeBaseMember(kb_id=kb.id, user_id=user.id, permission="read"))
-    db.commit()
+            if exists is None:
+                db.add(KnowledgeBaseMember(kb_id=kb.id, user_id=user.id, permission="read"))
+        db.commit()
     return kb
 
 

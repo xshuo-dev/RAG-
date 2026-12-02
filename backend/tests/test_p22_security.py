@@ -1,5 +1,4 @@
 """P22 security regressions: user isolation, upload allowlist, JWT strength."""
-import jwt
 import pytest
 from fastapi.testclient import TestClient
 from pydantic import ValidationError
@@ -8,7 +7,7 @@ from sqlalchemy.orm import sessionmaker
 
 from app.core.config import Settings, settings
 from app.core.database import Base, get_db
-from app.core.security import hash_password
+from app.core.security import create_access_token, hash_password
 from app.main import app
 from app.models.chat import Conversation, Message
 from app.models.user import User
@@ -48,18 +47,7 @@ def isolation_client(tmp_path, monkeypatch):
         db.add(Message(conversation_id=conv.id, role="user", content="secret question"))
         db.commit()
         ids = {"owner": owner.id, "intruder": intruder.id, "conv": conv.id}
-
-    def _token(user_id: int, role: str) -> str:
-        return jwt.encode(
-            {"sub": str(user_id), "role": role},
-            settings.jwt_secret,
-            algorithm="HS256",
-        )
-
-    tokens = {
-        "owner": _token(ids["owner"], "user"),
-        "intruder": _token(ids["intruder"], "admin"),
-    }
+        tokens = {"owner": create_access_token(owner), "intruder": create_access_token(intruder)}
     app.dependency_overrides[get_db] = override_db
     with TestClient(app) as test_client:
         yield test_client, ids, tokens

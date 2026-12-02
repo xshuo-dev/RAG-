@@ -253,8 +253,14 @@ def list_chunks(
     page: int = 1,
     page_size: int = 20,
 ) -> tuple[int, list[ChunkRecord]]:
-    filters = [ChunkRecord.active.is_(True)]
+    allowed_kb_ids = accessible_kb_ids(db, user)
+    filters = [ChunkRecord.active.is_(True), ChunkRecord.kb_id.in_(allowed_kb_ids)]
     if document_id is not None:
+        document = db.get(Document, document_id)
+        if document is None:
+            raise api_error(404, "document_not_found", "文档不存在")
+        if document.kb_id is None or document.kb_id not in allowed_kb_ids:
+            raise api_error(403, "document_forbidden", "无权访问该文档")
         filters.append(ChunkRecord.doc_id == document_id)
     if kb_id is not None:
         require_kb_access(db, user, kb_id)

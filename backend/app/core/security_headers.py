@@ -14,11 +14,17 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
         "X-Frame-Options": "DENY",
         "Referrer-Policy": "no-referrer",
         "X-XSS-Protection": "1; mode=block",
+        "Content-Security-Policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'",
+        "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
     }
 
     async def dispatch(self, request: Request, call_next):
         response = await call_next(request)
         for name, value in self.HEADERS.items():
+            if name == "Content-Security-Policy" and request.url.path.startswith(
+                ("/docs", "/redoc", "/openapi.json")
+            ):
+                continue
             response.headers.setdefault(name, value)
         return response
 

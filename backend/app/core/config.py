@@ -26,6 +26,8 @@ class Settings(BaseSettings):
     app_env: str = "development"
     app_host: str = "127.0.0.1"
     app_port: int = 8000
+    # 生产默认关闭 OpenAPI/Docs，避免暴露完整接口与数据结构。
+    openapi_enabled: bool = False
     log_level: str = "INFO"
     cors_origins: str = "http://localhost:5173,http://127.0.0.1:5173"
 
@@ -36,6 +38,9 @@ class Settings(BaseSettings):
     admin_initial_password: str = ""
     auto_bootstrap_admin: bool = True
     bootstrap_admin_file: str = "./data/bootstrap_admin.txt"
+    # 单租户默认知识库：注册后是否自动授予默认 KB 读权限。
+    # 多租户部署应设为 false，并通过显式成员授权控制访问。
+    auto_grant_default_kb: bool = True
 
     # 阿里云百炼
     dashscope_api_key: str = ""

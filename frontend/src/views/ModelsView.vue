@@ -7,6 +7,7 @@ import { computed, onMounted, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import RsState from '@/components/RsState.vue'
 import StatusTag from '@/components/StatusTag.vue'
+import { useAuthStore } from '@/stores/auth'
 import {
   getModelCatalog,
   getLatestProbes,
@@ -16,6 +17,9 @@ import {
   probeProvider,
   resetRerankCircuit,
 } from '@/api/models'
+
+const auth = useAuthStore()
+const isAdmin = computed(() => auth.role === 'admin')
 
 const loading = ref(false)
 const error = ref('')
@@ -215,6 +219,7 @@ onMounted(load)
                   </td>
                   <td>
                     <el-button
+                      v-if="isAdmin"
                       size="small"
                       :loading="probing === item.provider_type"
                       @click="probe(item.provider_type)"
@@ -222,7 +227,7 @@ onMounted(load)
                       连接测试
                     </el-button>
                     <el-button
-                      v-if="item.provider_type === 'rerank'"
+                      v-if="isAdmin && item.provider_type === 'rerank'"
                       size="small"
                       type="warning"
                       plain

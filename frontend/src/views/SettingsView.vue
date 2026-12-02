@@ -4,7 +4,7 @@
  * 系统信息、安全状态与备份管理。
  * 所有改动通过真实后端接口保存；恢复默认需二次确认；不展示任何密钥明文。
  */
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import RsState from '@/components/RsState.vue'
 import StatusTag from '@/components/StatusTag.vue'
@@ -27,6 +27,10 @@ import {
   downloadBackup,
   deleteBackup,
 } from '@/api/backup'
+import { useAuthStore } from '@/stores/auth'
+
+const auth = useAuthStore()
+const isAdmin = computed(() => auth.role === 'admin')
 
 const loading = ref(false)
 const error = ref('')
@@ -91,16 +95,14 @@ async function load() {
   loading.value = true
   error.value = ''
   try {
-    const [settingsRes, serverRes, securityRes, userRes] = await Promise.all([
-      getAllSettings(),
-      getServerInfo(),
-      getSecurityInfo(),
-      getUserSettings(),
-    ])
+    const [settingsRes, userRes] = await Promise.all([getAllSettings(), getUserSettings()])
     groups.value = settingsRes.groups || {}
-    server.value = serverRes
-    security.value = securityRes
     userItems.value = userRes.items || []
+    if (isAdmin.value) {
+      const [serverRes, securityRes] = await Promise.all([getServerInfo(), getSecurityInfo()])
+      server.value = serverRes
+      security.value = securityRes
+    }
     initDrafts()
   } catch (err) {
     error.value = err.response?.data?.detail?.message || err.message || '设置加载失败'
@@ -349,15 +351,22 @@ async function deleteBackupNow(row) {
 
 onMounted(() => {
   load()
-  loadBackups()
+  if (isAdmin.value) loadBackups()
 })
 </script>
 
 <template>
   <div class="rs-stack">
     <RsState :loading="loading" :error="error" loading-text="正在加载设置…" @retry="load">
+      <el-alert
+        v-if="!isAdmin"
+        type="info"
+        :closable="false"
+        show-icon
+        title="全局配置为只读，仅管理员可修改；个人设置仍可编辑。"
+      />
       <!-- 系统信息 -->
-      <div class="rs-card">
+      <div v-if="isAdmin" class="rs-card">
         <div class="rs-card__head">
           <span class="rs-card__title">系统信息</span>
           <el-text type="info" size="small">运行环境与存储位置</el-text>
@@ -387,7 +396,7 @@ onMounted(() => {
       </div>
 
       <!-- 安全状态 -->
-      <div class="rs-card">
+      <div v-if="isAdmin" class="rs-card">
         <div class="rs-card__head">
           <span class="rs-card__title">安全状态</span>
           <el-text type="info" size="small">仅展示配置状态，不展示密钥明文</el-text>
@@ -437,6 +446,7 @@ onMounted(() => {
           <div class="rs-row">
             <el-text type="info" size="small">{{ meta.desc }}</el-text>
             <el-button
+              v-if="isAdmin"
               size="small"
               :loading="resettingGroup === meta.key"
               @click="resetGroup(meta)"
@@ -444,6 +454,7 @@ onMounted(() => {
               恢复默认
             </el-button>
             <el-button
+              v-if="isAdmin"
               type="primary"
               size="small"
               :disabled="!isDirty(meta.key)"
@@ -475,6 +486,7 @@ onMounted(() => {
                     <td>
                       <el-input-number
                         v-if="isNumber(item)"
+                        :disabled="!isAdmin"
                         :model-value="draftFor(meta.key, item.key)"
                         :min="item.minimum"
                         :max="item.maximum"
@@ -486,11 +498,13 @@ onMounted(() => {
                       />
                       <el-switch
                         v-else-if="isBool(item)"
+                        :disabled="!isAdmin"
                         :model-value="draftFor(meta.key, item.key) === true"
                         @update:model-value="(v) => setDraft(meta.key, item.key, v)"
                       />
                       <el-input
                         v-else
+                        :disabled="!isAdmin"
                         :model-value="String(draftFor(meta.key, item.key) ?? '')"
                         size="small"
                         style="width: 170px"
@@ -584,7 +598,7 @@ onMounted(() => {
       </div>
 
       <!-- 备份管理 -->
-      <div class="rs-card">
+      <div v-if="isAdmin" class="rs-card">
         <div class="rs-card__head">
           <span class="rs-card__title">备份管理</span>
           <el-button type="primary" size="small" :loading="creatingBackup" @click="createBackupNow">

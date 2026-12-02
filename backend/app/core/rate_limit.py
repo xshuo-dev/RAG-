@@ -44,3 +44,13 @@ question_limiter = SlidingWindowLimiter(limit=20, window=60)
 retrieval_limiter = SlidingWindowLimiter(limit=60, window=60)
 agent_limiter = SlidingWindowLimiter(limit=30, window=60)
 upload_limiter = SlidingWindowLimiter(limit=20, window=60)
+
+# 认证入口：按“IP + 用户名”与“IP”双重限制，降低暴力破解与批量注册风险
+login_limiter = SlidingWindowLimiter(limit=10, window=60)
+login_ip_limiter = SlidingWindowLimiter(limit=30, window=60)
+register_limiter = SlidingWindowLimiter(limit=5, window=300)
+username_check_limiter = SlidingWindowLimiter(limit=20, window=60)
+
+# 评估：导入样本与启动任务都属于高成本操作
+evaluation_import_limiter = SlidingWindowLimiter(limit=10, window=300)
+evaluation_task_limiter = SlidingWindowLimiter(limit=10, window=300)

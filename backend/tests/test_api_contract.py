@@ -117,7 +117,9 @@ def test_health_contract(api_env):
     assert response.status_code == 200
     body = response.json()
     assert body["status"] == "ok"
-    assert "providers" in body
+    assert body["app"] == "rag-studio"
+    assert "providers" not in body
+    assert "environment" not in body
 
 
 @pytest.mark.contract

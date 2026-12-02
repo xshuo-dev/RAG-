@@ -14,7 +14,7 @@ from sqlalchemy.orm import Session
 from app.core.config import settings
 from app.core.database import get_db
 from app.core.errors import api_error
-from app.core.security import get_current_user
+from app.core.security import get_current_user, require_admin
 from app.models.settings import AppSetting
 from app.models.user import User
 from app.observability.audit import record_audit
@@ -318,11 +318,11 @@ def rerank_circuit(_: Annotated[User, Depends(get_current_user)]):
 
 @router.post("/providers/rerank/reset")
 def reset_rerank_circuit(
-    user: Annotated[User, Depends(get_current_user)],
+    user: Annotated[User, Depends(require_admin)],
     db: Annotated[Session, Depends(get_db)],
     request: Request,
 ):
-    """手动关闭 Rerank 熔断；下一次检索会重新发起真实探测。"""
+    """手动关闭 Rerank 熔断（仅管理员）；下一次检索会重新发起真实探测。"""
     state = rerank_reset()
     _audit(db, request, user, "models.provider.rerank.circuit_reset", "provider", "rerank")
     return state
@@ -331,11 +331,11 @@ def reset_rerank_circuit(
 @router.post("/providers/probe", response_model=ProbeResponse)
 def probe_provider(
     payload: ProbeRequest,
-    user: Annotated[User, Depends(get_current_user)],
+    user: Annotated[User, Depends(require_admin)],
     db: Annotated[Session, Depends(get_db)],
     request: Request,
 ):
-    """对指定 Provider 执行一次最小真实连接测试；未配置凭据时保持 BLOCKED。"""
+    """对指定 Provider 执行一次最小连接测试（仅管理员）；未配置凭据时保持 BLOCKED。"""
     if payload.provider_type not in MODEL_CATALOG:
         raise api_error(404, "provider_not_found", f"未知的 Provider 类型: {payload.provider_type}")
     status = gw.probe(payload.provider_type)
@@ -360,11 +360,11 @@ def probe_provider(
 @router.post("/providers/switch", response_model=ProviderOut)
 def switch_provider(
     payload: ProviderSwitchIn,
-    user: Annotated[User, Depends(get_current_user)],
+    user: Annotated[User, Depends(require_admin)],
     db: Annotated[Session, Depends(get_db)],
     request: Request,
 ):
-    """受控切换 Provider。Embedding 切换需确认重建索引，维度不可变更。"""
+    """受控切换 Provider（仅管理员）。Embedding 切换需确认重建索引，维度不可变更。"""
     if payload.provider_type not in MODEL_CATALOG:
         raise api_error(404, "provider_not_found", f"未知的 Provider 类型: {payload.provider_type}")
     entry = MODEL_CATALOG[payload.provider_type]

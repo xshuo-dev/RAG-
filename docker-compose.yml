@@ -35,7 +35,21 @@ services:
       - rag-studio-data:/app/data
     ports:
       # Direct backend access for health checks and local tooling.
-      - "8000:8000"
+      - "127.0.0.1:8000:8000"
+    cap_drop:
+      - ALL
+    cap_add:
+      # Entrypoint repairs volume ownership then drops to appuser via setpriv.
+      - CHOWN
+      - DAC_OVERRIDE
+      - FOWNER
+      - SETGID
+      - SETUID
+    security_opt:
+      - no-new-privileges:true
+    read_only: true
+    tmpfs:
+      - /tmp
     restart: unless-stopped
     healthcheck:
       test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8000/api/health"]
@@ -55,10 +69,18 @@ services:
     ports:
       # Primary user-facing entry point (nginx + SPA + /api reverse proxy).
       # Override FRONTEND_PORT if the default host port is already taken.
-      - "${FRONTEND_PORT:-18080}:80"
+      - "127.0.0.1:${FRONTEND_PORT:-18080}:8080"
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    read_only: true
+    tmpfs:
+      - /tmp
+      - /var/cache/nginx
     restart: unless-stopped
     healthcheck:
-      test: ["CMD", "wget", "-qO-", "http://127.0.0.1/"]
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/"]
       interval: 30s
       timeout: 5s
       retries: 3

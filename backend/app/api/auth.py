@@ -1,4 +1,5 @@
 """认证与用户管理路由。"""
+import ipaddress
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Request, status
@@ -7,6 +8,12 @@ from sqlalchemy.orm import Session
 
 from app.core.database import get_db
 from app.core.knowledge_scope import ensure_default_scope
+from app.core.rate_limit import (
+    login_ip_limiter,
+    login_limiter,
+    register_limiter,
+    username_check_limiter,
+)
 from app.core.security import (
     create_access_token,
     get_current_user,
@@ -30,10 +37,28 @@ from app.schemas.user import (
 router = APIRouter(prefix="/api/auth", tags=["认证"])
 
 
+def _is_trusted_proxy(host: str) -> bool:
+    try:
+        return ipaddress.ip_address(host).is_private
+    except ValueError:
+        return host in {"localhost", "testclient"}
+
+
 def _client(request: Request) -> tuple[str, str]:
-    return (
-        request.client.host if request.client else "",
-        request.headers.get("user-agent", ""),
+    """解析客户端 IP：仅当直接对端是内网/本机反向代理时才信任转发头。"""
+    peer = request.client.host if request.client else ""
+    forwarded = request.headers.get("x-real-ip", "").strip()
+    if not forwarded:
+        forwarded = request.headers.get("x-forwarded-for", "").split(",")[0].strip()
+    ip = forwarded if forwarded and _is_trusted_proxy(peer) else peer
+    return (ip, request.headers.get("user-agent", ""))
+
+
+def _rate_limited() -> HTTPException:
+    return HTTPException(
+        status.HTTP_429_TOO_MANY_REQUESTS,
+        "请求过于频繁，请稍后再试",
+        headers={"Retry-After": "60"},
     )
 
 
@@ -44,6 +69,9 @@ def register(
     db: Annotated[Session, Depends(get_db)],
 ):
     """注册新用户；用户名重复返回 409，密码用 bcrypt 加密后入库。"""
+    client_ip, _ = _client(request)
+    if not register_limiter.allow(client_ip or "unknown"):
+        raise _rate_limited()
     if db.scalar(select(User).where(User.username == body.username)):
         raise HTTPException(status.HTTP_409_CONFLICT, "用户名已被注册")
     user = User(username=body.username, password_hash=hash_password(body.password))
@@ -51,7 +79,7 @@ def register(
     db.commit()
     db.refresh(user)
     ensure_default_scope(db)
-    client_ip, user_agent = _client(request)
+    _, user_agent = _client(request)
     record_audit(
         db,
         action="auth.register",
@@ -66,8 +94,11 @@ def register(
 
 
 @router.get("/check-username")
-def check_username(username: str, db: Annotated[Session, Depends(get_db)]):
+def check_username(username: str, request: Request, db: Annotated[Session, Depends(get_db)]):
     """检查用户名是否已被占用，供注册页实时查重。"""
+    client_ip, _ = _client(request)
+    if not username_check_limiter.allow(client_ip or "unknown"):
+        raise _rate_limited()
     exists = db.scalar(select(User).where(User.username == username)) is not None
     return {"username": username, "exists": exists}
 
@@ -79,8 +110,12 @@ def login(
     db: Annotated[Session, Depends(get_db)],
 ):
     """校验用户名密码，通过则签发 JWT 并返回用户角色。"""
+    client_ip, _ = _client(request)
+    account_key = f"{client_ip or 'unknown'}|{body.username.strip().lower()}"
+    if not login_ip_limiter.allow(client_ip or "unknown") or not login_limiter.allow(account_key):
+        raise _rate_limited()
     user = db.scalar(select(User).where(User.username == body.username))
-    client_ip, user_agent = _client(request)
+    _, user_agent = _client(request)
     if user is None or not verify_password(body.password, user.password_hash):
         metrics.increment("auth_logins_total", {"result": "failure"})
         record_audit(

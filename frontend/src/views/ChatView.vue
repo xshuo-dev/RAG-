@@ -154,7 +154,7 @@ function retrySend(msg) {
 
 async function handleChangePassword() {
   const { old_password, new_password, confirm } = pwdForm
-  if (new_password.length < 6) return ElMessage.warning('新密码至少 6 位')
+  if (new_password.length < 10) return ElMessage.warning('新密码至少 10 位')
   if (new_password !== confirm) return ElMessage.warning('两次输入的新密码不一致')
   await changePassword({ old_password, new_password })
   ElMessage.success('密码修改成功，请重新登录')
@@ -323,7 +323,7 @@ function askRelated(q) {
           <el-input v-model="pwdForm.old_password" type="password" show-password />
         </el-form-item>
         <el-form-item label="新密码">
-          <el-input v-model="pwdForm.new_password" type="password" show-password placeholder="至少 6 位" />
+          <el-input v-model="pwdForm.new_password" type="password" show-password placeholder="至少 10 位" />
         </el-form-item>
         <el-form-item label="确认新密码">
           <el-input v-model="pwdForm.confirm" type="password" show-password />
