@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 from app.core.config import settings
 from app.core.knowledge_scope import ensure_default_scope
 from app.core.milvus import (
+    active_collection,
     delete_doc,
     delete_index_document,
     delete_index_version,
@@ -91,7 +92,7 @@ def _create_version(
     db.flush()
     manifest = IndexManifest(
         document_version_id=version.id,
-        collection=settings.index_collection,
+        collection=active_collection(),
         embedding_profile=embedding_profile(),
         chunk_count=0,
         status="building",
@@ -109,7 +110,15 @@ def _publish_staged(
     version: DocumentVersion,
     manifest: IndexManifest,
     chunks: list[ChunkRecord],
+    replace_existing: bool = False,
 ) -> None:
+    """Embed first, then (optionally) replace vectors, then publish.
+
+    Embedding is the step that can fail (missing credentials, provider timeout).
+    Doing it **before** deleting existing vectors keeps a previously published
+    version searchable when a rebuild fails, instead of silently emptying the
+    document index while leaving ``document.status == "ready"``.
+    """
     vectors = embed_texts([chunk.text for chunk in chunks])
     if len(vectors) != len(chunks):
         raise RuntimeError("Embedding result count does not match chunks")
@@ -128,14 +137,21 @@ def _publish_staged(
         }
         for chunk in chunks
     ]
+    if replace_existing:
+        delete_index_version(version.id)
     insert_index_chunks(rows, vectors)
     publish_version(db, document=document, version=version, manifest=manifest)
+    if not getattr(settings, "graph_enabled", False):
+        return
+    # Run graph build in its own savepoint: a failure cannot leave partial rows,
+    # and the explicit commit makes graph data durable instead of relying on the
+    # audit write that happens to follow in the upload endpoint.
     try:
-        if settings.graph_enabled:
+        with db.begin_nested():
             build_graph_for_version(db, version_id=version.id)
+        db.commit()
     except Exception as exc:  # noqa: BLE001 graph build must never break publication
         db.rollback()
-        document = db.get(Document, document.id) or document
         logger.warning(
             "graph build failed for version",
             extra={
@@ -184,7 +200,7 @@ def _ingest(
             content_size=len(content),
             number=number,
         )
-        drafts = build_chunks(parsed, parsed.sha256)
+        drafts = build_chunks(parsed, f"{document.id}:{version.id}")
         if not drafts:
             raise DocumentIntelligenceError("empty_chunks", "文档未产生可索引分块")
         chunks = stage_chunks(db, version=version, document=document, drafts=drafts)
@@ -320,13 +336,13 @@ def rebuild_index(db: Session, doc: Document) -> None:
         .where(ChunkRecord.document_version_id == version.id)
         .order_by(ChunkRecord.ordinal)
     ).all()
-    delete_index_version(version.id)
     _publish_staged(
         db,
         document=doc,
         version=version,
         manifest=manifest,
         chunks=list(chunks),
+        replace_existing=True,
     )
 
 

@@ -54,7 +54,12 @@ def _split_block(block: ParsedBlock) -> list[str]:
 
 
 def build_chunks(parsed: ParsedDocument, version_seed: str) -> list[ChunkDraft]:
-    """Split structured blocks while preserving page, section, and kind lineage."""
+    """Split structured blocks while preserving page, section, and kind lineage.
+
+    ``version_seed`` must be unique per document version (e.g. ``f"{doc_id}:{version_id}"``),
+    otherwise identical text produces identical ``chunk_id`` values and collides with the
+    ``chunks.chunk_id`` primary key across documents, knowledge bases, and re-ingests.
+    """
     drafts: list[ChunkDraft] = []
     seen: set[str] = set()
     ordinal = 0
