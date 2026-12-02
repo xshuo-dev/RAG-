@@ -191,6 +191,23 @@ def import_samples_json(db: Session, user: User, dataset_id: int, payload: dict)
     return add_samples(db, user, dataset_id, cases, replace=True)
 
 
+def _sync_case_count(db: Session, dataset_id: int) -> int:
+    """Keep ``dataset.case_count`` consistent with the actual sample rows."""
+    dataset = db.get(EvaluationDataset, dataset_id)
+    if dataset is None:
+        return 0
+    dataset.case_count = (
+        db.scalar(
+            select(func.count())
+            .select_from(EvaluationSample)
+            .where(EvaluationSample.dataset_id == dataset_id)
+        )
+        or 0
+    )
+    db.commit()
+    return dataset.case_count
+
+
 def list_samples(db: Session, user: User, dataset_id: int, page: int = 1, page_size: int = 50) -> tuple[int, list]:
     get_dataset(db, user, dataset_id)
     total = (
@@ -214,6 +231,7 @@ def delete_sample(db: Session, user: User, dataset_id: int, sample_id: int) -> N
         raise api_error(404, "sample_not_found", "样本不存在")
     db.delete(sample)
     db.commit()
+    _sync_case_count(db, dataset_id)
 
 
 def create_task(db: Session, user: User, dataset_id: int, name: str, top_k: int, rerank_top_n: int) -> EvaluationTask:
@@ -260,6 +278,15 @@ def start_task(db: Session, user: User, task_id: int) -> EvaluationTask:
     return task
 
 
+def _update_progress(db: Session, task_id: int, done: int) -> None:
+    """Persist per-case progress so long tasks are observable instead of 0/N."""
+    task = db.get(EvaluationTask, task_id)
+    if task is None or task.status == TASK_CANCELLED:
+        return
+    task.progress = done
+    db.commit()
+
+
 def _execute_task(db: Session, task_id: int) -> None:
     task = db.get(EvaluationTask, task_id)
     if task is None:
@@ -268,6 +295,8 @@ def _execute_task(db: Session, task_id: int) -> None:
         dataset = db.get(EvaluationDataset, task.dataset_id)
         if dataset is None:
             raise RuntimeError("数据集不存在")
+        if task.status == TASK_CANCELLED:
+            return
         sample_rows = db.scalars(
             select(EvaluationSample)
             .where(EvaluationSample.dataset_id == task.dataset_id)
@@ -295,14 +324,25 @@ def _execute_task(db: Session, task_id: int) -> None:
             dataset_model,
             top_k=task.top_k,
             rerank_top_n=task.rerank_top_n,
+            with_judge=settings.evaluation_judge_enabled,
+            progress_cb=lambda done, total: _update_progress(db, task_id, done),
         )
         report["judge_metrics_status"] = (
             "BLOCKED" if not settings.dashscope_api_key else "NOT VERIFIED"
         )
-        task.results_json = json.dumps(report, ensure_ascii=False)
-        task.progress = task.total_cases
-        task.status = TASK_COMPLETED
-        task.finished_at = datetime.now(UTC)
+        # 取消是终态：worker 跑完后不能把状态覆盖回 COMPLETED。
+        current = db.get(EvaluationTask, task_id)
+        if current is None:
+            return
+        if current.status == TASK_CANCELLED:
+            current.results_json = json.dumps(report, ensure_ascii=False)
+            current.finished_at = current.finished_at or datetime.now(UTC)
+            db.commit()
+            return
+        current.results_json = json.dumps(report, ensure_ascii=False)
+        current.progress = current.total_cases
+        current.status = TASK_COMPLETED
+        current.finished_at = datetime.now(UTC)
         db.commit()
     except Exception as exc:  # noqa: BLE001 失败必须落库可定位
         task = db.get(EvaluationTask, task_id)
@@ -356,10 +396,15 @@ def list_tasks(
     page_size: int = 20,
 ) -> tuple[int, list]:
     q = select(EvaluationTask)
+    if user.role != "admin":
+        # 非管理员只能看到自己数据集下的任务，避免跨用户枚举。
+        owned = select(EvaluationDataset.id).where(EvaluationDataset.created_by == user.id)
+        q = q.where(EvaluationTask.dataset_id.in_(owned))
     if dataset_id is not None:
         get_dataset(db, user, dataset_id)
         q = q.where(EvaluationTask.dataset_id == dataset_id)
-    total = db.scalar(select(func.count()).select_from(EvaluationTask)) or 0
+    count_q = select(func.count()).select_from(q.subquery())
+    total = db.scalar(count_q) or 0
     rows = db.scalars(
         q.order_by(EvaluationTask.id.desc()).offset((page - 1) * page_size).limit(page_size)
     ).all()

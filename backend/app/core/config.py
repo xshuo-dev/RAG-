@@ -128,6 +128,10 @@ class Settings(BaseSettings):
     graph_max_hops: int = 2
     graph_max_candidates: int = 20
 
+    # 评估：默认关闭 LLM Judge（N 样本 x 6 指标会放大成 6N 次真实调用），
+    # 需要回答质量指标时由管理员显式开启。
+    evaluation_judge_enabled: bool = False
+
     # 观测
     trace_sample_rate: float = 1.0
     trace_retention_days: int = 7

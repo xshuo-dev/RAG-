@@ -27,9 +27,15 @@ from app.evaluation.metrics import (
 )
 from app.evaluation.schema import EvalDataset, dataset_sha256, load_dataset
 from app.models.user import User
-from app.services.embedding import embedding_profile
-from app.services.rag_service import SYSTEM_PROMPT
+from app.services.embedding import ProviderBlocked, embedding_profile
+from app.services.llm import LLMCallStats, build_messages, llm_credential_configured, stream_chat
+from app.services.rag_service import SYSTEM_PROMPT, build_prompt
 from app.services.retrieval import resolve_retrieval_scope, run_scoped_retrieval
+
+# 只依赖检索上下文的 Judge 指标（不需要模型回答）。
+CONTEXT_JUDGE_METRICS = ("context_precision", "context_recall")
+# 必须基于真实模型回答才能评分的指标；没有回答时只能如实 BLOCKED。
+ANSWER_JUDGE_METRICS = ("faithfulness", "answer_relevancy", "citation_accuracy")
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 DEFAULT_DATASET = REPO_ROOT / "evaluation" / "datasets" / "ecommerce-policy-v1.json"
@@ -80,6 +86,26 @@ def snapshot(dataset_path: Path) -> dict:
     }
 
 
+def _generate_answer(question: str, context: str) -> tuple[str, str]:
+    """Generate a real answer for Judge scoring.
+
+    Returns ``(answer, status)`` where status is ``"PASS"`` or ``"BLOCKED"``.
+    Never fabricates an answer: without credentials the caller must mark the
+    answer-dependent Judge metrics as BLOCKED instead of scoring the context.
+    """
+    if not llm_credential_configured():
+        return "", "BLOCKED"
+    try:
+        messages = build_messages(SYSTEM_PROMPT, [], build_prompt(context, question))
+        chunks = list(stream_chat(messages, stats=LLMCallStats()))
+    except (ProviderBlocked, RuntimeError):
+        return "", "BLOCKED"
+    except Exception:  # noqa: BLE001 provider failures must stay visible as BLOCKED
+        return "", "BLOCKED"
+    answer = "".join(chunks).strip()
+    return (answer, "PASS") if answer else ("", "BLOCKED")
+
+
 def evaluate_dataset(
     db: Session,
     user: User,
@@ -87,7 +113,8 @@ def evaluate_dataset(
     *,
     top_k: int = 10,
     rerank_top_n: int = 6,
-    with_judge: bool = True,
+    with_judge: bool = False,
+    progress_cb=None,
 ) -> dict:
     scope = resolve_retrieval_scope(db, user)
     per_case: list[dict] = []
@@ -99,7 +126,10 @@ def evaluate_dataset(
     judge_scores: dict[str, list[float]] = {}
     judge_statuses: set[str] = set()
 
-    for case in dataset.cases:
+    total_cases = len(dataset.cases)
+    for case_index, case in enumerate(dataset.cases, start=1):
+        if progress_cb is not None:
+            progress_cb(case_index - 1, total_cases)
         started = time.perf_counter()
         result = run_scoped_retrieval(
             scope,
@@ -144,18 +174,59 @@ def evaluate_dataset(
         }
         if with_judge:
             context = "\n\n".join(texts)
-            judge_out = judge_case(
-                question=case.question,
-                answer=result.context,
-                context=context,
-                reference_answer=case.reference_answer,
-            )
+            judge_out: dict = {"judge_metrics": {}, "judge_logs": [], "judge_status": "BLOCKED"}
+            if context:
+                judge_out = judge_case(
+                    question=case.question,
+                    answer="",
+                    context=context,
+                    reference_answer=case.reference_answer,
+                    metrics=list(CONTEXT_JUDGE_METRICS),
+                )
+            answer_text, answer_status = _generate_answer(case.question, context) if context else ("", "BLOCKED")
+            case_entry["answer"] = answer_text
+            case_entry["answer_status"] = answer_status
+            if answer_status == "PASS":
+                answer_judge = judge_case(
+                    question=case.question,
+                    answer=answer_text,
+                    context=context,
+                    reference_answer=case.reference_answer,
+                    metrics=list(ANSWER_JUDGE_METRICS),
+                )
+                judge_out["judge_metrics"].update(answer_judge["judge_metrics"])
+                judge_out["judge_logs"].extend(answer_judge["judge_logs"])
+                statuses = [
+                    judge_out["judge_metrics"][metric]["status"]
+                    for metric in judge_out["judge_metrics"]
+                ]
+                judge_out["judge_status"] = (
+                    "PASS" if statuses and all(s == "PASS" for s in statuses) else "PARTIAL"
+                )
+            else:
+                for metric in ANSWER_JUDGE_METRICS:
+                    judge_out["judge_metrics"][metric] = {
+                        "metric": metric,
+                        "score": None,
+                        "reason": "缺少真实模型回答，无法评分",
+                        "status": "BLOCKED",
+                        "error_code": "answer_blocked",
+                        "latency_ms": 0.0,
+                        "prompt_tokens": 0,
+                        "completion_tokens": 0,
+                        "total_tokens": 0,
+                        "attempts": 0,
+                    }
+                if judge_out["judge_status"] == "BLOCKED":
+                    judge_out["judge_status"] = "PARTIAL"
             case_entry["judge"] = judge_out
             judge_statuses.add(judge_out["judge_status"])
             for metric, mres in judge_out["judge_metrics"].items():
                 if mres["score"] is not None:
                     judge_scores.setdefault(metric, []).append(mres["score"])
         per_case.append(case_entry)
+        if progress_cb is not None:
+            progress_cb(case_index, total_cases)
 
     metrics = {
         f"hit_rate_at_{top_k}": round(hit_rate_at_k(relevance, top_k), 4),

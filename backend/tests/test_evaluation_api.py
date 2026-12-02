@@ -16,7 +16,7 @@ from app.models.user import User
 from app.services import evaluation_service as ev
 
 
-def _stub_report(db, user, dataset, *, top_k=10, rerank_top_n=6):
+def _stub_report(db, user, dataset, *, top_k=10, rerank_top_n=6, **_: object):
     return {
         "run_id": "test",
         "dataset": {"dataset_id": dataset.dataset_id, "version": "1", "case_count": len(dataset.cases)},
