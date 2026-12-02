@@ -7,7 +7,13 @@ import { computed, onMounted, reactive, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import RsState from '@/components/RsState.vue'
 import StatusTag from '@/components/StatusTag.vue'
-import { fetchAuditEvents, fetchMetrics, fetchTraces } from '@/api/observability'
+import {
+  fetchAuditEvents,
+  fetchMetrics,
+  fetchMetricsPersistence,
+  fetchPersistedMetrics,
+  fetchTraces,
+} from '@/api/observability'
 import { listProviders } from '@/api/models'
 
 const loading = ref(false)
@@ -17,6 +23,8 @@ const traces = ref([])
 const auditEvents = ref([])
 const auditTotal = ref(0)
 const providers = ref([])
+const persistence = ref(null)
+const persistedTotals = ref({})
 
 const auditQuery = reactive({ action: '', result: '', limit: 50, offset: 0 })
 const selectedTrace = ref('')
@@ -155,7 +163,7 @@ async function load() {
   loading.value = true
   error.value = ''
   try {
-    const [metricRes, traceRes, auditRes, providerRes] = await Promise.all([
+    const [metricRes, traceRes, auditRes, providerRes, persistenceRes, persistedRes] = await Promise.all([
       fetchMetrics(),
       fetchTraces(20),
       fetchAuditEvents({
@@ -165,12 +173,16 @@ async function load() {
         offset: auditQuery.offset,
       }),
       listProviders(),
+      fetchMetricsPersistence(),
+      fetchPersistedMetrics({ limit: 500 }),
     ])
     metrics.value = metricRes.metrics || metricRes
     traces.value = traceRes.items || []
     auditEvents.value = auditRes.items || []
     auditTotal.value = auditRes.total ?? auditEvents.value.length
     providers.value = providerRes.items || []
+    persistence.value = persistenceRes.persistence || null
+    persistedTotals.value = persistedRes.totals || {}
   } catch (err) {
     error.value = err.response?.data?.detail?.message || err.message || '可观测性数据加载失败'
   } finally {
@@ -219,6 +231,61 @@ onMounted(load)
         <div v-for="card in summaryCards" :key="card.label" class="rs-stat">
           <div class="rs-stat__label">{{ card.label }}</div>
           <div class="rs-stat__value" style="font-size: 18px">{{ card.value }}</div>
+        </div>
+      </div>
+
+      <div class="rs-card">
+        <div class="rs-card__head">
+          <span class="rs-card__title">指标持久化</span>
+          <el-tag
+            v-if="persistence"
+            :type="persistence.enabled && persistence.worker_alive ? 'success' : 'warning'"
+            effect="plain"
+            size="small"
+          >
+            {{ persistence.enabled && persistence.worker_alive ? '运行中' : '未运行' }}
+          </el-tag>
+        </div>
+        <div class="rs-card__body">
+          <RsState :empty="!persistence" empty-title="暂无持久化状态" empty-desc="后端未返回指标持久化信息" />
+          <div v-if="persistence" class="rs-stats">
+            <div class="rs-stat">
+              <div class="rs-stat__label">持久化序列</div>
+              <div class="rs-stat__value" style="font-size: 18px">{{ persistence.series_count }}</div>
+            </div>
+            <div class="rs-stat">
+              <div class="rs-stat__label">历史采样</div>
+              <div class="rs-stat__value" style="font-size: 18px">{{ persistence.sample_count }}</div>
+            </div>
+            <div class="rs-stat">
+              <div class="rs-stat__label">落盘间隔</div>
+              <div class="rs-stat__value" style="font-size: 18px">{{ persistence.interval_seconds }}s</div>
+            </div>
+            <div class="rs-stat">
+              <div class="rs-stat__label">采样间隔</div>
+              <div class="rs-stat__value" style="font-size: 18px">{{ persistence.history_interval_seconds }}s</div>
+            </div>
+            <div class="rs-stat">
+              <div class="rs-stat__label">保留天数</div>
+              <div class="rs-stat__value" style="font-size: 18px">{{ persistence.retention_days }}</div>
+            </div>
+            <div class="rs-stat">
+              <div class="rs-stat__label">最近落盘</div>
+              <div class="rs-stat__value" style="font-size: 13px">
+                {{ persistence.last_flush_at?.replace('T', ' ').slice(0, 19) || '—' }}
+              </div>
+            </div>
+            <div class="rs-stat">
+              <div class="rs-stat__label">落盘失败</div>
+              <div class="rs-stat__value" style="font-size: 18px">{{ persistence.flush_errors }}</div>
+            </div>
+            <div class="rs-stat">
+              <div class="rs-stat__label">HTTP 累计（持久化）</div>
+              <div class="rs-stat__value" style="font-size: 18px">
+                {{ persistedTotals.http_requests_total ?? '无数据' }}
+              </div>
+            </div>
+          </div>
         </div>
       </div>
 

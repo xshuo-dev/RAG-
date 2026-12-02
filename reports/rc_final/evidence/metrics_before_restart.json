@@ -1,0 +1,66 @@
+{
+  "captured_at": "2026-12-02T03:19:54.8169019Z",
+  "persistence": {
+    "enabled": true,
+    "worker_alive": true,
+    "interval_seconds": 15,
+    "history_interval_seconds": 300,
+    "retention_days": 7,
+    "series_count": 7,
+    "sample_count": 2,
+    "flush_count": 4,
+    "flush_errors": 0,
+    "last_error": "",
+    "last_flush_at": "2026-12-02T11:19:51.288861+08:00",
+    "last_sample_at": "2026-12-02T03:19:03.330938"
+  },
+  "persisted_http_total": 6.0,
+  "persisted_series": 7,
+  "live_counters": [
+    {
+      "name": "http_requests_total",
+      "labels": {
+        "method": "GET",
+        "route": "/api/health",
+        "status": "200"
+      },
+      "value": 4.0
+    },
+    {
+      "name": "http_requests_total",
+      "labels": {
+        "method": "GET",
+        "route": "/api/metrics/persisted",
+        "status": "200"
+      },
+      "value": 1.0
+    },
+    {
+      "name": "http_requests_total",
+      "labels": {
+        "method": "GET",
+        "route": "/api/metrics/persistence",
+        "status": "200"
+      },
+      "value": 1.0
+    },
+    {
+      "name": "http_requests_total",
+      "labels": {
+        "method": "POST",
+        "route": "/api/auth/login",
+        "status": "200"
+      },
+      "value": 2.0
+    },
+    {
+      "name": "http_requests_total",
+      "labels": {
+        "method": "POST",
+        "route": "/api/auth/login",
+        "status": "401"
+      },
+      "value": 2.0
+    }
+  ]
+}

@@ -128,6 +128,11 @@ class Settings(BaseSettings):
     trace_retention_days: int = 7
     trace_store_size: int = 500
     log_json: bool = True
+    # 指标持久化：序列状态每 15s 落盘，历史采样默认 5 分钟一次，保留 7 天。
+    metrics_persist_enabled: bool = True
+    metrics_persist_interval_seconds: int = 15
+    metrics_history_interval_seconds: int = 300
+    metrics_retention_days: int = 7
 
     @property
     def milvus_db_abs(self) -> str:

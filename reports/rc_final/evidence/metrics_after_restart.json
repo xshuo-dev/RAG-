@@ -1,0 +1,22 @@
+{
+  "captured_at": "2026-12-02T03:21:39.6087491Z",
+  "persistence": {
+    "enabled": true,
+    "worker_alive": true,
+    "interval_seconds": 15,
+    "history_interval_seconds": 300,
+    "retention_days": 7,
+    "series_count": 13,
+    "sample_count": 15,
+    "flush_count": 1,
+    "flush_errors": 0,
+    "last_error": "",
+    "last_flush_at": "2026-12-02T11:21:31.361545+08:00",
+    "last_sample_at": "2026-12-02T03:21:31.361545"
+  },
+  "persisted_http_total": 16.0,
+  "persisted_series": 13,
+  "before_http_total": 6.0,
+  "restored_ok": true,
+  "series_kept": true
+}

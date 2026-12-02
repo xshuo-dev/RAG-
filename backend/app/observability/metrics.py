@@ -102,6 +102,35 @@ class MetricsRegistry:
             self._counters.clear()
             self._histograms.clear()
 
+    def restore_counter(self, name: str, labels: dict | None, value: float) -> None:
+        """启动恢复：只提升到已持久化的值，避免重复恢复时回退累计量。"""
+        with self._lock:
+            key = (name, _labels_key(labels))
+            self._counters[key] = max(self._counters.get(key, 0.0), float(value))
+
+    def restore_histogram(
+        self,
+        name: str,
+        labels: dict | None,
+        *,
+        count: int,
+        total: float,
+        buckets: list[int] | None = None,
+    ) -> None:
+        """启动恢复：仅在内存中不存在该序列时写入，避免覆盖当前进程的新样本。"""
+        with self._lock:
+            key = (name, _labels_key(labels))
+            if key in self._histograms:
+                return
+            restored = _Histogram(
+                buckets=list(buckets) if buckets else [0] * (len(HISTOGRAM_BUCKETS) + 1),
+                count=int(count),
+                total=float(total),
+            )
+            if len(restored.buckets) != len(HISTOGRAM_BUCKETS) + 1:
+                restored.buckets = [0] * (len(HISTOGRAM_BUCKETS) + 1)
+            self._histograms[key] = restored
+
 
 metrics = MetricsRegistry()
 

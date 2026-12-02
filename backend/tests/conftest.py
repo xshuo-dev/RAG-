@@ -16,3 +16,5 @@ os.environ["LLM_PROVIDER"] = "dashscope"
 os.environ["EMBEDDING_PROVIDER"] = "local_hash"
 os.environ["DASHSCOPE_API_KEY"] = ""
 os.environ["DEEPSEEK_API_KEY"] = ""
+# 测试不启动后台指标持久化线程；持久化用例显式调用 flush/restore。
+os.environ["METRICS_PERSIST_ENABLED"] = "false"

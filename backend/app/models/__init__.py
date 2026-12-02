@@ -11,6 +11,7 @@ from app.models.knowledge import (
     KnowledgeBaseMember,
     Workspace,
 )
+from app.models.metrics import MetricSample, MetricSeries
 from app.models.provider import ProviderProbeRecord
 from app.models.settings import AppSetting, BackupRecord
 from app.models.user import User
@@ -33,6 +34,8 @@ __all__ = [
     "AppSetting",
     "BackupRecord",
     "ProviderProbeRecord",
+    "MetricSeries",
+    "MetricSample",
     "GraphEntity",
     "GraphEntityChunk",
     "GraphRelation",

@@ -15,3 +15,11 @@ export function fetchTraceDetail(trace_id) {
 export function fetchAuditEvents(params = {}) {
   return request.get('/audit/events', { params })
 }
+
+export function fetchMetricsPersistence() {
+  return request.get('/metrics/persistence')
+}
+
+export function fetchPersistedMetrics(params = {}) {
+  return request.get('/metrics/persisted', { params })
+}

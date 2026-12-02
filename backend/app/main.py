@@ -30,6 +30,11 @@ from app.core.milvus import init_collections
 from app.core.security_headers import add_security_headers
 from app.observability.logs import configure_logging
 from app.observability.middleware import RequestContextMiddleware
+from app.observability.persistence import (
+    restore_metrics,
+    start_metrics_persistence,
+    stop_metrics_persistence,
+)
 from app.services.llm import active_llm_model, llm_credential_configured
 
 configure_logging()
@@ -41,7 +46,12 @@ async def lifespan(_: FastAPI):
     # Alembic's fileConfig resets root logging during init_db; re-apply JSON logging.
     configure_logging(force=True)
     init_collections()
-    yield
+    restore_metrics()
+    start_metrics_persistence()
+    try:
+        yield
+    finally:
+        stop_metrics_persistence()
 
 
 app = FastAPI(
