@@ -14,6 +14,7 @@ from __future__ import annotations
 import hashlib
 import json
 import threading
+import time
 from datetime import UTC, datetime, timedelta
 
 from sqlalchemy import delete, func, select
@@ -40,7 +41,8 @@ _last_error = ""
 
 
 def _utcnow() -> datetime:
-    return datetime.now(UTC)
+    # 使用 epoch + 显式 UTC，避免宿主本地时区影响（部分运行环境会改写 now()）。
+    return datetime.fromtimestamp(time.time(), UTC)
 
 
 def _as_utc(value: datetime) -> datetime:
@@ -333,6 +335,9 @@ def persistence_status(session: Session) -> dict:
     series_count = session.scalar(select(func.count()).select_from(MetricSeries)) or 0
     sample_count = session.scalar(select(func.count()).select_from(MetricSample)) or 0
     latest_sample = session.scalar(select(func.max(MetricSample.captured_at)))
+    latest_series = session.scalar(select(func.max(MetricSeries.updated_at)))
+    # 以数据库中的最近落盘时间为准，避免进程内时间变量与持久化状态不一致。
+    last_persisted = latest_series or _last_flush_at
     return {
         "enabled": bool(settings.metrics_persist_enabled),
         "worker_alive": bool(_thread is not None and _thread.is_alive()),
@@ -344,6 +349,6 @@ def persistence_status(session: Session) -> dict:
         "flush_count": _flush_count,
         "flush_errors": _error_count,
         "last_error": _last_error,
-        "last_flush_at": _as_utc(_last_flush_at).isoformat() if _last_flush_at else "",
+        "last_flush_at": _as_utc(last_persisted).isoformat() if last_persisted else "",
         "last_sample_at": latest_sample.isoformat() if latest_sample else "",
     }
