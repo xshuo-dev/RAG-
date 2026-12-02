@@ -191,24 +191,25 @@ docker compose up -d --build
 
 ### 本地开发
 
-后端：
+安装依赖并准备配置：
 
 ```powershell
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r backend\requirements-dev.txt
 Copy-Item backend\.env.example backend\.env
-.\.venv\Scripts\python.exe -m pip install -r backend\requirements-dev.txt
 ```
 
-前端：
+分别在两个 PowerShell 终端启动：
 
 ```powershell
-Set-Location frontend
-npm ci
-npm run dev
+# 终端 1：后端
+.\scripts\start-backend.ps1
+
+# 终端 2：前端
+.\scripts\start-frontend.ps1
 ```
 
-后端启动方式、端口和环境变量以 [部署手册](docs/operations/DEPLOYMENT.md) 与 [配置说明](docs/operations/CONFIGURATION.md) 为准。
+前端开发地址通常为 <http://127.0.0.1:5173>，后端健康接口为 <http://127.0.0.1:8000/api/health>。端口和环境变量以 [部署手册](docs/operations/DEPLOYMENT.md) 与 [配置说明](docs/operations/CONFIGURATION.md) 为准。
 
 ## 测试与质量检查
 
