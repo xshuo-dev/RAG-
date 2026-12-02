@@ -28,6 +28,7 @@ from app.schemas.chat import SourceOut
 from app.services.citations import validate_citations
 from app.services.embedding import ProviderBlocked
 from app.services.llm import LLMCallStats, active_llm_model
+from app.services.provider_errors import ProviderHTTPError
 from app.services.query_understanding import QueryAnalysis, analyze_query
 from app.services.retrieval import RetrievalScope
 
@@ -356,6 +357,17 @@ def run_agent(
             status = "PASS" if evidence.sufficient and answer else "PARTIAL"
         except ProviderBlocked as exc:
             metrics.increment("llm_requests_total", {"result": "blocked", "source": "agent"})
+            record_generation_blocked("agent")
+            status = "BLOCKED"
+            stop_reason = "llm_blocked"
+            answer = LLM_BLOCKED_ANSWER
+            warnings.append(str(exc))
+        except ProviderHTTPError as exc:
+            # 外部 Provider 返回非 2xx（401/402/429/5xx）属于外部依赖阻塞，不是业务失败。
+            metrics.increment(
+                "llm_requests_total",
+                {"result": "blocked", "code": exc.message, "source": "agent"},
+            )
             record_generation_blocked("agent")
             status = "BLOCKED"
             stop_reason = "llm_blocked"

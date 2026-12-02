@@ -250,6 +250,31 @@ def test_forced_llm_without_credentials_returns_blocked(agent_env, monkeypatch):
     assert result.answer_mode == "llm"
 
 
+def test_agent_provider_http_error_is_blocked_not_failed(agent_env, monkeypatch):
+    """Provider 返回 402/401/429 时属于外部阻塞，必须标记 BLOCKED 而不是 FAIL。"""
+    from app.services.provider_errors import ProviderHTTPError
+
+    _patch_retrieval(monkeypatch, [_source(1, "商品支持七天无理由退货。")])
+    monkeypatch.setattr(orchestrator.settings, "agent_answer_provider", "llm", raising=False)
+    monkeypatch.setattr(orchestrator.settings, "dashscope_api_key", "test-key", raising=False)
+
+    def fake_llm(*_args, **_kwargs):
+        raise ProviderHTTPError(402, "provider_quota")
+
+    monkeypatch.setattr(orchestrator, "llm_answer", fake_llm)
+    engine = create_engine(
+        f"sqlite:///{agent_env / 'agent-http-blocked.db'}",
+        connect_args={"check_same_thread": False},
+    )
+    Base.metadata.create_all(engine)
+    factory = sessionmaker(bind=engine, autoflush=False, expire_on_commit=False)
+    with factory() as db:
+        result = orchestrator.run_agent(db, _scope(agent_env), "商品如何退货？")
+    assert result.status == "BLOCKED"
+    assert result.stop_reason == "llm_blocked"
+    assert result.answer == orchestrator.LLM_BLOCKED_ANSWER
+
+
 def test_agent_records_llm_token_stats_in_trace(agent_env, monkeypatch):
     """LLM 分支必须把真实 LLMCallStats 写入 trace，而不是估算或留空。"""
     _patch_retrieval(monkeypatch, [_source(1, "商品支持七天无理由退货。")])
