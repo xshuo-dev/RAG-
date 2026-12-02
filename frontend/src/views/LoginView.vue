@@ -67,7 +67,10 @@ function goHome(data) {
 }
 
 async function handleSubmit() {
-  const { username, password, confirm } = form.value
+  // 粘贴的密码常带首尾空格或换行，先清理再提交，避免误判为密码错误。
+  const username = form.value.username.trim()
+  const password = form.value.password.trim()
+  const confirm = form.value.confirm.trim()
   if (!username || !password) return ElMessage.warning('请输入用户名和密码')
   if (mode.value === 'register') {
     if (password.length < 6) return ElMessage.warning('密码至少 6 位')

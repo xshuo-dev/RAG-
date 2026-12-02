@@ -17,7 +17,9 @@ request.interceptors.response.use(
   (err) => {
     const msg = err.response?.data?.detail || err.message || '请求失败'
     ElMessage.error(msg)
-    if (err.response?.status === 401) {
+    // 登录接口的 401 是凭据错误，保留当前页面并展示错误，不要整页刷新。
+    const isLoginRequest = (err.config?.url || '').includes('/auth/login')
+    if (err.response?.status === 401 && !isLoginRequest) {
       localStorage.removeItem('token')
       localStorage.removeItem('role')
       window.location.href = '/login'
