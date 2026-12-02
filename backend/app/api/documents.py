@@ -20,6 +20,7 @@ from app.observability.tracing import span
 from app.schemas.document import DocumentListResponse, DocumentOut, DocumentVersionOut
 from app.schemas.document_intelligence import DocumentAnalysisOut
 from app.schemas.user import MessageResponse
+from app.services import knowledge_service as kb_svc
 from app.services.document_intelligence import (
     DocumentIntelligenceError,
     parse_bytes,
@@ -33,6 +34,10 @@ from app.services.document_service import (
     rollback_to_version,
 )
 from app.services.loader import SUPPORTED
+
+# 单一来源的扩展名白名单：以运行时配置为准，并与实际解析器能力取交集。
+# 之前 UI/配置宣称支持 png/jpg，但上传接口用 loader.SUPPORTED 拒绝，前后矛盾。
+UPLOAD_EXTENSIONS = sorted(settings.allowed_extension_set & SUPPORTED)
 
 router = APIRouter(prefix="/api/documents", tags=["知识库"])
 
@@ -76,12 +81,17 @@ async def upload_document(
     request: Request,
     db: Annotated[Session, Depends(get_db)],
     file: UploadFile = File(...),
+    kb_id: int | None = Query(default=None, description="目标知识库；缺省落到默认知识库"),
 ):
     """上传文档并触发入库流水线；只校验扩展名，路径用 basename 防目录穿越。"""
     filename = Path(file.filename or "").name
     ext = filename.rsplit(".", 1)[-1].lower() if "." in filename else ""
-    if ext not in SUPPORTED:
-        raise HTTPException(status.HTTP_400_BAD_REQUEST, f"仅支持上传：{', '.join(sorted(SUPPORTED))}")
+    if ext not in UPLOAD_EXTENSIONS:
+        raise HTTPException(
+            status.HTTP_400_BAD_REQUEST, f"仅支持上传：{', '.join(UPLOAD_EXTENSIONS)}"
+        )
+    if kb_id is not None:
+        kb_svc.require_kb_write(db, admin, kb_id)
     content = await file.read(settings.max_upload_bytes + 1)
     if not content:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "文件内容为空")
@@ -90,13 +100,14 @@ async def upload_document(
     if not upload_limiter.allow(str(admin.id)):
         raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, "上传过于频繁，请稍后再试")
     # 解析/切分/向量化含多次同步外部 HTTP 调用，放到线程池执行，避免阻塞事件循环
-    with span("document.ingest", filename=filename, size=len(content)):
+    with span("document.ingest", filename=filename, size=len(content), kb_id=kb_id):
         doc = await asyncio.to_thread(
             create_and_process,
             db,
             filename,
             content,
             uploaded_by=admin.id,
+            kb_id=kb_id,
         )
     result = "success" if doc.status == "ready" else "failure"
     metrics.increment("document_uploads_total", {"result": result})
@@ -174,11 +185,18 @@ async def upload_document_version(
     if doc is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "文档不存在")
     filename = Path(file.filename or "").name
+    ext = filename.rsplit(".", 1)[-1].lower() if "." in filename else ""
+    if ext not in UPLOAD_EXTENSIONS:
+        raise HTTPException(
+            status.HTTP_400_BAD_REQUEST, f"仅支持上传：{', '.join(UPLOAD_EXTENSIONS)}"
+        )
     content = await file.read(settings.max_upload_bytes + 1)
     if not content:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "文件内容为空")
     if len(content) > settings.max_upload_bytes:
         raise HTTPException(status.HTTP_413_REQUEST_ENTITY_TOO_LARGE, "文件超过上传大小限制")
+    if not upload_limiter.allow(str(admin.id)):
+        raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, "上传过于频繁，请稍后再试")
     with span("document.version.ingest", doc_id=doc_id, filename=filename):
         doc = await asyncio.to_thread(add_document_version, db, doc, filename, content)
     result = "success" if doc.status == "ready" else "failure"

@@ -34,7 +34,12 @@ const routes = [
     path: '/documents',
     name: 'documents',
     component: () => import('@/views/DocumentsView.vue'),
-    meta: { requiresAuth: true, title: '文档', subtitle: '上传、解析与索引管理' },
+    meta: {
+      requiresAuth: true,
+      requiresAdmin: true,
+      title: '文档',
+      subtitle: '上传、解析与索引管理',
+    },
   },
   {
     path: '/chunks',

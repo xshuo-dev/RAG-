@@ -3,7 +3,8 @@
  * Documents：文档上传、列表、搜索、处理状态、重试解析与重试索引、删除。
  * 状态全部来自后端真实任务结果，不显示未完成任务为已完成。
  */
-import { onMounted, reactive, ref } from 'vue'
+import { onMounted, onUnmounted, reactive, ref } from 'vue'
+import { useRoute } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import RsState from '@/components/RsState.vue'
 import StatusTag from '@/components/StatusTag.vue'
@@ -20,7 +21,8 @@ const loading = ref(false)
 const error = ref('')
 const items = ref([])
 const total = ref(0)
-const query = reactive({ search: '', page: 1, page_size: 20 })
+const route = useRoute()
+const query = reactive({ search: '', page: 1, page_size: 20, kb_id: null })
 
 const uploadVisible = ref(false)
 const uploadFile = ref(null)
@@ -75,7 +77,7 @@ async function submitUpload() {
   uploading.value = true
   uploadProgress.value = true
   try {
-    const doc = await uploadDocument(uploadFile.value)
+    const doc = await uploadDocument(uploadFile.value, query.kb_id)
     ElMessage.success(`文档已上传：${doc.filename}`)
     uploadVisible.value = false
     uploadFile.value = null
@@ -159,8 +161,11 @@ function stopPolling() {
 }
 
 onMounted(async () => {
+  if (route.query.kb_id) query.kb_id = Number(route.query.kb_id) || null
   load()
 })
+
+onUnmounted(stopPolling)
 </script>
 
 <template>

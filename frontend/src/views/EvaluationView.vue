@@ -3,7 +3,7 @@
  * Evaluation：评估数据集、样本、任务与指标。
  * Judge 类指标严格展示真实 Provider 状态，不伪造评估结果。
  */
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, onUnmounted, reactive, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import RsState from '@/components/RsState.vue'
 import StatusTag from '@/components/StatusTag.vue'
@@ -240,7 +240,16 @@ async function openResult(taskId) {
 async function pollResult(taskId) {
   stopPolling()
   pollTimer.value = setInterval(async () => {
-    const fresh = await getTask(taskId)
+    // 轮询必须自带错误处理：接口失败时若继续每 4 秒抛一次未捕获异常，
+    // 定时器会永远停不下来，并且刷屏控制台。
+    let fresh
+    try {
+      fresh = await getTask(taskId)
+    } catch (err) {
+      stopPolling()
+      ElMessage.error(err.response?.data?.detail?.message || '任务状态查询失败，已停止轮询')
+      return
+    }
     currentTask.value = fresh
     if (['COMPLETED', 'FAILED', 'CANCELLED'].includes(fresh.status)) {
       stopPolling()
@@ -288,6 +297,9 @@ onMounted(async () => {
   await loadCatalog()
   load()
 })
+
+// 切换路由后必须停止轮询，否则离开页面仍在请求后端。
+onUnmounted(stopPolling)
 </script>
 
 <template>

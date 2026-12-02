@@ -1,5 +1,5 @@
 <script setup>
-import { nextTick, onMounted, reactive, ref } from 'vue'
+import { nextTick, onMounted, onUnmounted, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { ChatDotRound, Delete, Plus, Promotion, User } from '@element-plus/icons-vue'
@@ -31,6 +31,12 @@ const pwdDialog = ref(false)
 const pwdForm = reactive({ old_password: '', new_password: '', confirm: '' })
 
 onMounted(loadConversations)
+
+// 离开对话页时中断流式请求：否则服务端仍会继续生成并写入消息，
+// 组件卸载后回调还会去改已销毁的状态。
+onUnmounted(() => {
+  if (abortController.value) abortController.value.abort()
+})
 
 function scrollToBottom() {
   nextTick(() => {
@@ -82,14 +88,15 @@ async function handleDeleteConversation(id) {
   await loadConversations()
 }
 
-async function send(retryOf) {
+async function send(retryOf, options = {}) {
   const question = input.value.trim()
   if (!question || sending.value) return
   input.value = ''
   if (retryOf) {
     // 重试：移除上一次失败的助手消息，保留用户问题与来源
     messages.value = messages.value.filter((m) => m !== retryOf)
-  } else {
+  }
+  if (!retryOf && !options.skipUserEcho) {
     messages.value.push({ role: 'user', content: question, sources: [] })
   }
 
@@ -148,8 +155,17 @@ function stopGeneration() {
 }
 
 function retrySend(msg) {
-  input.value = messages.value.find((m) => m.role === 'user')?.content || ''
-  send(msg)
+  // 取「这条失败回答之前」最近的用户消息，而不是会话里的第一条，
+  // 否则多轮对话重试会重问最初的问题。
+  const index = messages.value.indexOf(msg)
+  const previous = (index >= 0 ? messages.value.slice(0, index) : messages.value)
+    .filter((m) => m.role === 'user')
+    .pop()
+  const question = previous?.content || ''
+  if (!question) return
+  input.value = question
+  // 复用已有的用户消息，不再插入重复提问
+  send(msg, { skipUserEcho: true })
 }
 
 async function handleChangePassword() {

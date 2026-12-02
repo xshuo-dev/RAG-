@@ -4,10 +4,11 @@ export function fetchDocuments(params = {}) {
   return request.get('/documents', { params })
 }
 
-export function uploadDocument(file) {
+export function uploadDocument(file, kbId = null) {
   const form = new FormData()
   form.append('file', file)
-  return request.post('/documents', form, { timeout: 300000 })
+  const params = kbId ? { kb_id: kbId } : undefined
+  return request.post('/documents', form, { timeout: 300000, params })
 }
 
 export function removeDocument(id) {

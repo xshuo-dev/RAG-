@@ -64,7 +64,9 @@ async function loadTraces() {
   traceLoading.value = true
   try {
     const { fetchTraces } = await import('@/api/observability')
-    recentTraces.value = await fetchTraces(10)
+    // 后端返回 { status, items }，直接赋值会让列表恒为空。
+    const res = await fetchTraces(10)
+    recentTraces.value = res.items || []
   } catch {
 
     recentTraces.value = []
@@ -127,8 +129,8 @@ onMounted(() => {
                 <thead>
                   <tr>
                     <th>追踪 ID</th>
-                    <th>名称</th>
-                    <th>状态</th>
+                    <th>路径</th>
+                    <th>耗时</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -139,8 +141,8 @@ onMounted(() => {
                     @click="router.push(`/agent-trace?id=${trace.trace_id}`)"
                   >
                     <td class="rs-mono">{{ trace.trace_id.slice(0, 16) }}…</td>
-                    <td>{{ trace.name }}</td>
-                    <td><StatusTag :status="trace.status" /></td>
+                    <td>{{ trace.attributes?.path || '—' }}</td>
+                    <td>{{ trace.duration_ms == null ? '—' : `${Number(trace.duration_ms).toFixed(1)} ms` }}</td>
                   </tr>
                 </tbody>
               </table>

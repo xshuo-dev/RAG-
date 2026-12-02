@@ -41,10 +41,16 @@ class MetricsRegistry:
             histogram = self._histograms[(name, _labels_key(labels))]
             histogram.count += 1
             histogram.total += value
+            # Prometheus 的 le 桶是累积计数：观测值会同时落进它之前的所有桶，
+            # 否则 histogram_quantile()/P95 会严重偏低。
+            matched_at: int | None = None
             for index, boundary in enumerate(HISTOGRAM_BUCKETS):
                 if value <= boundary:
-                    histogram.buckets[index] += 1
-            histogram.buckets[-1] += 1
+                    matched_at = index
+                    break
+            start = matched_at if matched_at is not None else len(HISTOGRAM_BUCKETS)
+            for index in range(start, len(HISTOGRAM_BUCKETS) + 1):
+                histogram.buckets[index] += 1
 
     def snapshot(self) -> dict:
         with self._lock:

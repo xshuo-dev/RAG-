@@ -5,7 +5,7 @@ from langchain_text_splitters import RecursiveCharacterTextSplitter
 
 from app.services.document_intelligence import parse_bytes
 
-SUPPORTED = {"txt", "md", "pdf", "docx", "html", "htm"}
+SUPPORTED = {"txt", "md", "pdf", "docx", "html", "htm", "png", "jpg", "jpeg", "bmp", "webp"}
 
 
 def read_text(path: Path) -> str:

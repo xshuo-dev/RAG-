@@ -39,6 +39,15 @@ def metrics_prometheus(_: Annotated[User, Depends(require_admin)]):
     )
 
 
+@router.get("/api/metrics/prometheus", response_class=PlainTextResponse, include_in_schema=False)
+def metrics_prometheus_proxied(_: Annotated[User, Depends(require_admin)]):
+    """与 /metrics 相同的内容，挂在 /api 前缀下以便经 nginx 反代抓取。"""
+    return PlainTextResponse(
+        metrics.prometheus(),
+        media_type="text/plain; version=0.0.4",
+    )
+
+
 def _parse_time(value: str, field: str) -> datetime | None:
     if not value:
         return None

@@ -45,6 +45,14 @@ async def lifespan(_: FastAPI):
     # Alembic's fileConfig resets root logging during init_db; re-apply JSON logging.
     configure_logging(force=True)
     init_collections()
+    # 崩溃/断电后可能留下半完成的恢复事务；启动时先回滚到安全状态，
+    # 而不是等到下一次 restore 请求才处理。
+    try:
+        from app.services.backup_service import _recover_interrupted
+
+        _recover_interrupted()
+    except Exception:  # noqa: BLE001 恢复失败不能阻止服务启动
+        pass
     restore_metrics()
     start_metrics_persistence()
     try:

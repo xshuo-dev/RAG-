@@ -27,7 +27,7 @@ const navGroups = [
     label: '知识管理',
     items: [
       { path: '/knowledge-bases', label: '知识库', icon: 'Files' },
-      { path: '/documents', label: '文档', icon: 'Document' },
+      { path: '/documents', label: '文档', icon: 'Document', adminOnly: true },
       { path: '/chunks', label: 'Chunk 浏览器', icon: 'Grid' },
     ],
   },

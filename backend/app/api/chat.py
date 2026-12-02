@@ -1,6 +1,7 @@
 """多会话管理与 RAG 问答路由（SSE 流式）。"""
 import json
 import time
+from datetime import UTC, datetime
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, status
@@ -447,6 +448,9 @@ def chat(
             conv = db.get(Conversation, conversation_id)
             if conv is not None:
                 conv.title = conv.title or question[:TITLE_MAX_LEN]
+                # 显式触碰 updated_at：只插入 Message 不会触发 Conversation 的
+                # onupdate，会话列表就永远不会把刚聊过的会话排到前面。
+                conv.updated_at = datetime.now(UTC)
             db.commit()
         if answer:
             try:
