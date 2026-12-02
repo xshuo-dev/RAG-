@@ -301,7 +301,13 @@ def _stream_with_provider(
             return
         except (ProviderHTTPError, ProviderStreamError) as exc:
             stats.last_error_code = getattr(exc, "message", None) or getattr(exc, "code", "")
-            if not _is_retryable(exc) or yielded_any or attempt == max_attempts:
+            # 只要本次尝试已经向前端产出过增量，就不能重试：否则开头会被重复发送。
+            if (
+                not _is_retryable(exc)
+                or yielded_any
+                or yielded_this_attempt
+                or attempt == max_attempts
+            ):
                 stats.latency_ms = (time.perf_counter() - started) * 1000.0
                 raise
             time.sleep(settings.llm_retry_backoff_seconds * attempt)
@@ -309,7 +315,7 @@ def _stream_with_provider(
             code = "provider_timeout" if isinstance(exc, httpx.TimeoutException) else "provider_network"
             stats.last_error_code = code
             stats.latency_ms = (time.perf_counter() - started) * 1000.0
-            if attempt == max_attempts:
+            if yielded_this_attempt or attempt == max_attempts:
                 message = (
                     "模型服务请求超时，请稍后重试。"
                     if code == "provider_timeout"

@@ -94,36 +94,48 @@ class GraphExpansionTool:
         hops = 0
         max_hops = max(0, settings.graph_max_hops)
 
+        max_candidates = max(1, settings.graph_max_candidates)
         while hops < max_hops and frontier:
             current_ids = list(frontier.values())
+            # 关系按无向对存储（生成时对 pair 排序），只沿 source->target 遍历会丢掉
+            # 反向边，因此两个方向都要查。
             edges = list(
                 self.db.scalars(
                     select(GraphRelation).where(
-                        GraphRelation.source_entity_id.in_(current_ids)
+                        (GraphRelation.source_entity_id.in_(current_ids))
+                        | (GraphRelation.target_entity_id.in_(current_ids))
                     )
                 ).all()
             )
             next_frontier: dict[str, int] = {}
             for edge in edges:
-                if edge.source_entity_id not in frontier.values():
+                if edge.source_entity_id in current_ids:
+                    near_id, far_id = edge.source_entity_id, edge.target_entity_id
+                elif edge.target_entity_id in current_ids:
+                    near_id, far_id = edge.target_entity_id, edge.source_entity_id
+                else:
                     continue
-                source = self.db.get(GraphEntity, edge.source_entity_id)
-                if source is None:
+                near = self.db.get(GraphEntity, near_id)
+                far = self.db.get(GraphEntity, far_id)
+                if near is None or far is None:
                     continue
-                target = self.db.get(GraphEntity, edge.target_entity_id)
-                if target is None or target.id not in allowed_ids or target.name in visited:
+                if far.id not in allowed_ids or far.name in visited:
                     continue
-                visited[target.name] = target.id
-                next_frontier[target.name] = target.id
+                visited[far.name] = far.id
+                next_frontier[far.name] = far.id
                 relations.append(
                     {
-                        "from": source.name,
-                        "to": target.name,
+                        "from": near.name,
+                        "to": far.name,
                         "relation": edge.relation,
                         "confidence": edge.confidence,
                         "version_id": edge.document_version_id,
                     }
                 )
+                if len(visited) >= max_candidates:
+                    break
+            if len(visited) >= max_candidates:
+                break
             if not next_frontier:
                 break
             frontier = next_frontier
@@ -139,9 +151,14 @@ class GraphExpansionTool:
         )
 
     def _sources_for_entities(self, entity_ids: list[int]) -> list[SourceOut]:
+        if not entity_ids:
+            return []
+        limit = max(1, settings.graph_max_candidates)
         links = list(
             self.db.scalars(
-                select(GraphEntityChunk).where(GraphEntityChunk.entity_id.in_(entity_ids))
+                select(GraphEntityChunk)
+                .where(GraphEntityChunk.entity_id.in_(entity_ids))
+                .limit(limit * 4)
             ).all()
         )
         if not links:
@@ -162,6 +179,8 @@ class GraphExpansionTool:
                 continue
             if link.document_version_id not in self.scope.version_ids:
                 continue
+            if len(sources) >= limit:
+                break
             seen.add(chunk.chunk_id)
             sources.append(
                 SourceOut(

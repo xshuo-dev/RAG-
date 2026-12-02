@@ -14,7 +14,9 @@ from sqlalchemy.orm import Session
 from app.core.config import settings
 from app.core.database import get_db
 from app.core.errors import api_error
+from app.core.milvus import active_collection, list_index_version_ids
 from app.core.security import get_current_user, require_admin
+from app.models.knowledge import ChunkRecord
 from app.models.settings import AppSetting
 from app.models.user import User
 from app.observability.audit import record_audit
@@ -30,6 +32,7 @@ from app.schemas.management import (
     ProviderSwitchIn,
 )
 from app.services import provider_gateway as gw
+from app.services.embedding import embedding_profile
 from app.services.provider_probe_store import (
     is_stale,
     latest_probe_map,
@@ -141,6 +144,22 @@ def _provider_configured(provider_type: str, provider: str, fallback: bool) -> b
     if provider_type != "llm":
         return fallback
     return bool(settings.dashscope_api_key.strip())
+
+
+def _vector_index_is_empty(db: Session) -> bool:
+    """判断"切换 Embedding 会不会丢东西"。
+
+    只看 Milvus 不够：Milvus 空、SQLite 里仍有 active chunk 说明索引已经不一致，
+    此时放行切换会把坏状态固化。两边都空才允许直接切换。
+    """
+    if list_index_version_ids(active_collection()):
+        return False
+    from sqlalchemy import func
+
+    active_chunks = db.scalar(
+        select(func.count()).select_from(ChunkRecord).where(ChunkRecord.active.is_(True))
+    ) or 0
+    return active_chunks == 0
 
 
 def _probe_out(record) -> ProviderProbeOut:
@@ -382,15 +401,26 @@ def switch_provider(
             f"{payload.provider_type} 固定使用 {_FIXED_PROVIDER[payload.provider_type]}，不支持切换。",
         )
 
-    # Embedding 维度固定：不得因切换 Provider 改变既有索引维度或混合向量空间
+    # Embedding：只要 embedding profile 会变（provider 或 model 任一变化），向量空间就变了。
+    # 此时直接切换会让检索落到一个空集合、静默返回 0 命中，必须走迁移流程重建索引。
     is_embedding = payload.provider_type == "embedding"
-    switching_to_cloud = payload.provider != "local_hash"
-    if is_embedding and settings.embedding_provider == "local_hash" and switching_to_cloud:
-        raise api_error(
-            409,
-            "embedding_switch_requires_reindex",
-            "从 local_hash 切换到云端 Embedding 会改变向量空间，必须先重建索引，当前已阻止。",
+    if is_embedding:
+        target_provider = payload.provider or settings.embedding_provider
+        target_model = payload.model or settings.embedding_model
+        current_profile = embedding_profile()
+        target_profile = (
+            f"local_hash:v1:{settings.embedding_dimension}"
+            if target_provider == "local_hash"
+            else f"{target_provider}:{target_model}:{settings.embedding_dimension}:v1"
         )
+        if target_profile != current_profile and not _vector_index_is_empty(db):
+            raise api_error(
+                409,
+                "embedding_switch_requires_reindex",
+                "切换 Embedding Provider/模型会改变向量空间，既有索引将无法命中。"
+                "请使用 embedding 迁移接口重建索引后再切换。",
+                {"current_profile": current_profile, "target_profile": target_profile},
+            )
     if payload.model and payload.model not in entry["models"]:
         raise api_error(400, "unknown_model", f"未知的模型: {payload.model}")
     if payload.provider == "deepseek" and payload.model and not payload.model.startswith("deepseek"):

@@ -76,10 +76,20 @@ def llm_answer(
     *,
     stats: LLMCallStats | None = None,
 ) -> str:
-    context = "\n\n".join(
-        f"[{index}] {source.filename}\n{source.text}"
-        for index, source in enumerate(sources, start=1)
-    )
+    # 与 chat 路径保持同一上下文上限：Graph 扩展可能一次追加几十条 chunk，
+    # 全量拼接会把 prompt 顶爆或让 token 成本翻倍。
+    budget = settings.max_context_chars
+    blocks: list[str] = []
+    used = 0
+    for index, source in enumerate(sources, start=1):
+        header = f"[{index}] {source.filename}\n"
+        remaining = budget - used - len(header)
+        if remaining < 80:
+            break
+        body = source.text[:remaining]
+        blocks.append(header + body)
+        used += len(header) + len(body)
+    context = "\n\n".join(blocks)
     return complete_chat(
         build_messages(SYSTEM_PROMPT, [], build_prompt(context, question)),
         stats=stats,
