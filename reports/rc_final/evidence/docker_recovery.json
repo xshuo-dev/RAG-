@@ -1,0 +1,181 @@
+{
+  "steps": [
+    {
+      "status": "PASS",
+      "step": "backend_restart"
+    },
+    {
+      "status": "PASS",
+      "step": "frontend_restart"
+    },
+    {
+      "status": "PASS",
+      "step": "both_restart"
+    }
+  ],
+  "started_at": "2026-12-02T05:16:07.6589685Z",
+  "snapshots": [
+    {
+      "backend": {
+        "status": "healthy",
+        "started_at": "2026-12-02T05:03:26.727322583Z"
+      },
+      "label": "baseline",
+      "db": {
+        "users": 17,
+        "knowledge_bases": 3,
+        "documents": 5,
+        "chunks": 11,
+        "provider_probe_records": 2,
+        "metric_series": 94,
+        "metric_samples": 2398,
+        "audit_events": 201,
+        "alembic_version": "0008_metric_persistence"
+      },
+      "frontend": {
+        "status": "healthy",
+        "started_at": "2026-12-02T03:54:43.632727106Z"
+      },
+      "frontend_http": 200,
+      "captured_at": "2026-12-02T05:16:08.495927Z",
+      "api": {
+        "metric_flush_count": 50,
+        "document_count": 5,
+        "kb_count": 3,
+        "user_count": 17,
+        "metric_samples": 2398,
+        "probe_count": 1,
+        "chunk_count": 8,
+        "health": "ok",
+        "metric_flush_errors": 0,
+        "metric_series": 94
+      }
+    },
+    {
+      "backend": {
+        "status": "healthy",
+        "started_at": "2026-12-02T05:16:12.343071642Z"
+      },
+      "label": "after_backend_restart",
+      "db": {
+        "users": 17,
+        "knowledge_bases": 3,
+        "documents": 5,
+        "chunks": 11,
+        "provider_probe_records": 2,
+        "metric_series": 94,
+        "metric_samples": 2398,
+        "audit_events": 202,
+        "alembic_version": "0008_metric_persistence"
+      },
+      "frontend": {
+        "status": "healthy",
+        "started_at": "2026-12-02T03:54:43.632727106Z"
+      },
+      "frontend_http": 200,
+      "captured_at": "2026-12-02T05:16:30.983224Z",
+      "api": {
+        "metric_flush_count": 0,
+        "document_count": 5,
+        "kb_count": 3,
+        "user_count": 17,
+        "metric_samples": 2398,
+        "probe_count": 1,
+        "chunk_count": 8,
+        "health": "ok",
+        "metric_flush_errors": 0,
+        "metric_series": 94
+      }
+    },
+    {
+      "backend": {
+        "status": "healthy",
+        "started_at": "2026-12-02T05:16:12.343071642Z"
+      },
+      "label": "after_frontend_restart",
+      "db": {
+        "users": 17,
+        "knowledge_bases": 3,
+        "documents": 5,
+        "chunks": 11,
+        "provider_probe_records": 2,
+        "metric_series": 94,
+        "metric_samples": 2492,
+        "audit_events": 203,
+        "alembic_version": "0008_metric_persistence"
+      },
+      "frontend": {
+        "status": "healthy",
+        "started_at": "2026-12-02T05:16:31.538421024Z"
+      },
+      "frontend_http": 200,
+      "captured_at": "2026-12-02T05:16:43.396296Z",
+      "api": {
+        "metric_flush_count": 1,
+        "document_count": 5,
+        "kb_count": 3,
+        "user_count": 17,
+        "metric_samples": 2492,
+        "probe_count": 1,
+        "chunk_count": 8,
+        "health": "ok",
+        "metric_flush_errors": 0,
+        "metric_series": 94
+      }
+    },
+    {
+      "backend": {
+        "status": "healthy",
+        "started_at": "2026-12-02T05:16:46.734853116Z"
+      },
+      "label": "after_both_restart",
+      "db": {
+        "users": 17,
+        "knowledge_bases": 3,
+        "documents": 5,
+        "chunks": 11,
+        "provider_probe_records": 2,
+        "metric_series": 94,
+        "metric_samples": 2586,
+        "audit_events": 204,
+        "alembic_version": "0008_metric_persistence"
+      },
+      "frontend": {
+        "status": "healthy",
+        "started_at": "2026-12-02T05:16:53.613998342Z"
+      },
+      "frontend_http": 200,
+      "captured_at": "2026-12-02T05:17:05.4315363Z",
+      "api": {
+        "metric_flush_count": 1,
+        "document_count": 5,
+        "kb_count": 3,
+        "user_count": 17,
+        "metric_samples": 2586,
+        "probe_count": 1,
+        "chunk_count": 8,
+        "health": "ok",
+        "metric_flush_errors": 0,
+        "metric_series": 94
+      }
+    }
+  ],
+  "invariants": {
+    "kb_count_kept": true,
+    "alembic_unchanged": true,
+    "document_count_kept": true,
+    "probe_count_kept": true,
+    "metric_series_not_lost": true,
+    "chunk_count_kept": true,
+    "users_kept": true,
+    "metric_samples_not_lost": true
+  },
+  "finished_at": "2026-12-02T05:17:05.477713Z",
+  "status": "PASS",
+  "counter_continuity": {
+    "http_requests_total_after": 9484.0,
+    "http_requests_total_before": 9483.0,
+    "restored": true,
+    "checked_at": "2026-12-02T05:18:27.3538185Z"
+  }
+}

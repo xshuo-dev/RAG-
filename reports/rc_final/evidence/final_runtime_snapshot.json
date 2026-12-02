@@ -1,0 +1,232 @@
+{
+  "alembic": "0008_metric_persistence (head)",
+  "captured_at": "2026-12-02T05:52:41.1847492Z",
+  "frontend_http": 200,
+  "branch": "fix/v2-provider-no-credit-mode",
+  "git_head": "9773fad42862827bab0b1e3e32e5fdb2231de905",
+  "backend_health": {
+    "status": "ok",
+    "app": "rag-studio",
+    "version": "2.0.0",
+    "environment": "production",
+    "providers": {
+      "embedding": {
+        "provider": "local_hash",
+        "real_external_configured": false
+      },
+      "llm": {
+        "provider": "deepseek",
+        "model": "deepseek-chat",
+        "real_external_configured": true
+      },
+      "rerank": {
+        "provider": "dashscope",
+        "real_external_configured": false
+      }
+    }
+  },
+  "probes": {
+    "total": 2,
+    "items": [
+      {
+        "id": 2,
+        "provider_type": "llm",
+        "provider": "deepseek",
+        "model": "deepseek-chat",
+        "endpoint": "https://api.deepseek.com",
+        "state": "QUOTA_EXHAUSTED",
+        "configured": true,
+        "degraded": false,
+        "error_code": "provider_quota",
+        "error_category": "quota",
+        "latency_ms": 595.496,
+        "response_status": 402,
+        "safe_message": "账户额度或余额不足，请检查账户额度与计费。",
+        "request_id": "req_5dd275ef6fadc68c",
+        "checked_at": "2026-12-01 14:48:12",
+        "stale": true
+      },
+      {
+        "id": 1,
+        "provider_type": "llm",
+        "provider": "deepseek",
+        "model": "deepseek-chat",
+        "endpoint": "https://api.deepseek.com",
+        "state": "QUOTA_EXHAUSTED",
+        "configured": true,
+        "degraded": false,
+        "error_code": "provider_quota",
+        "error_category": "quota",
+        "latency_ms": 589.263,
+        "response_status": 402,
+        "safe_message": "账户额度或余额不足，请检查账户额度与计费。",
+        "request_id": "req_06ddcbf12cf5c138",
+        "checked_at": "2026-12-01 14:45:24",
+        "stale": true
+      }
+    ]
+  },
+  "containers": [
+    "rag-studio-frontend|Up About a minute (healthy)|rag-studio-frontend",
+    "rag-studio-backend|Up 34 minutes (healthy)|rag-studio-backend"
+  ],
+  "tests": {
+    "frontend_build_exit": 0,
+    "ruff_exit": 0,
+    "pytest_tail": [
+      "219 passed, 6 warnings in 74.16s (0:01:14)"
+    ],
+    "pytest_exit": 0,
+    "ruff_output": [
+      "All checks passed!"
+    ],
+    "frontend_lint_exit": 0,
+    "frontend_vitest_exit": 0
+  },
+  "persistence": {
+    "status": "PASS",
+    "persistence": {
+      "enabled": true,
+      "worker_alive": true,
+      "interval_seconds": 15,
+      "history_interval_seconds": 300,
+      "retention_days": 7,
+      "series_count": 95,
+      "sample_count": 3345,
+      "flush_count": 137,
+      "flush_errors": 0,
+      "last_error": "",
+      "last_flush_at": "2026-12-02T13:52:25.418234+08:00",
+      "last_sample_at": "2026-12-02T05:48:25.260222"
+    }
+  },
+  "images": [
+    "rag-studio-backend:latest|00fbe5394ea9|2026-12-02 13:03:18 +0800 CST",
+    "rag-studio-frontend:latest|d0af02d0c328|2026-12-02 11:54:42 +0800 CST",
+    "rag-studio-frontend:p8|8b2a90756721|2026-11-28 22:43:03 +0800 CST",
+    "rag-studio-backend:p8|4d4b7b843bb8|2026-11-28 22:41:30 +0800 CST"
+  ],
+  "artifact_consistency": {
+    "frontend_local_asset_count": 26,
+    "backend_files": {
+      "app/observability/persistence.py": {
+        "container": "6d4a968550672bb5714a18a67c4b0955226da71fbdfd695c5981d33cf55ce314",
+        "local": "6d4a968550672bb5714a18a67c4b0955226da71fbdfd695c5981d33cf55ce314",
+        "match": true
+      },
+      "app/api/observability.py": {
+        "container": "90538d555da9f3f62bf274aaf00cf83fe3c20526e4ee7df4726a0d2e7a6185c4",
+        "local": "90538d555da9f3f62bf274aaf00cf83fe3c20526e4ee7df4726a0d2e7a6185c4",
+        "match": true
+      },
+      "app/agent/orchestrator.py": {
+        "container": "612e5cef375b6edd0a0321c93516b019bc22f15feac1eaaea0e9dbc17b293940",
+        "local": "612e5cef375b6edd0a0321c93516b019bc22f15feac1eaaea0e9dbc17b293940",
+        "match": true
+      }
+    },
+    "frontend_assets_match": true,
+    "frontend_container_asset_count": 26,
+    "backend_all_match": true
+  },
+  "providers": {
+    "total": 5,
+    "items": [
+      {
+        "provider_type": "llm",
+        "provider": "deepseek",
+        "configured": true,
+        "state": "CONFIGURED",
+        "model": "deepseek-chat",
+        "capabilities": [
+          "streaming",
+          "multi_turn",
+          "function_calling"
+        ],
+        "dimension": null,
+        "detail": "凭据已配置，需通过连接测试验证",
+        "latency_ms": null,
+        "error_code": "",
+        "error_category": "",
+        "degraded": false,
+        "degradation_note": "",
+        "last_verified": ""
+      },
+      {
+        "provider_type": "embedding",
+        "provider": "local_hash",
+        "configured": false,
+        "state": "DEGRADED",
+        "model": "local_hash",
+        "capabilities": [
+          "batch",
+          "dimension_consistency"
+        ],
+        "dimension": 1024,
+        "detail": "本地确定性哈希嵌入（模拟能力，非语义模型）",
+        "latency_ms": null,
+        "error_code": "",
+        "error_category": "",
+        "degraded": true,
+        "degradation_note": "本地确定性哈希嵌入（模拟能力，非语义模型）",
+        "last_verified": ""
+      },
+      {
+        "provider_type": "rerank",
+        "provider": "dashscope",
+        "configured": false,
+        "state": "BLOCKED",
+        "model": "gte-rerank-v2",
+        "capabilities": [
+          "cross_encoder"
+        ],
+        "dimension": null,
+        "detail": "DASHSCOPE_API_KEY 未配置",
+        "latency_ms": null,
+        "error_code": "",
+        "error_category": "",
+        "degraded": false,
+        "degradation_note": "",
+        "last_verified": ""
+      },
+      {
+        "provider_type": "ocr",
+        "provider": "dashscope",
+        "configured": false,
+        "state": "BLOCKED",
+        "model": "qwen-vl-plus",
+        "capabilities": [
+          "document_parsing"
+        ],
+        "dimension": null,
+        "detail": "DASHSCOPE_API_KEY 未配置",
+        "latency_ms": null,
+        "error_code": "",
+        "error_category": "",
+        "degraded": false,
+        "degradation_note": "",
+        "last_verified": ""
+      },
+      {
+        "provider_type": "judge",
+        "provider": "dashscope",
+        "configured": false,
+        "state": "NOT VERIFIED",
+        "model": "qwen-plus",
+        "capabilities": [
+          "faithfulness",
+          "answer_relevancy",
+          "citation_accuracy"
+        ],
+        "dimension": null,
+        "detail": "DASHSCOPE_API_KEY 未配置，Judge 指标 NOT VERIFIED",
+        "latency_ms": null,
+        "error_code": "",
+        "error_category": "",
+        "degraded": false,
+        "degradation_note": "",
+        "last_verified": ""
+      }
+    ]
+  }
+}

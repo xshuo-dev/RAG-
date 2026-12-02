@@ -1,0 +1,8 @@
+{
+  "unsupported_upload_status": 400,
+  "unsupported_upload_message": "仅支持上传：docx, htm, html, md, pdf, txt",
+  "filename_sanitizer": "Path(file.filename).name",
+  "max_upload_bytes": 20971520,
+  "upload_rate_limit": "20/min per admin",
+  "probe_note": "使用 README.md 内容、filename=probe.bat 触发扩展名拒绝，未产生持久化文档"
+}

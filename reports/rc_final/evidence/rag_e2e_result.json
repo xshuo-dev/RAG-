@@ -1,0 +1,111 @@
+{
+  "started_at": "2026-12-02T03:28:21.2437820Z",
+  "marker": "RCFINAL-E2E-20261202112821",
+  "filename": "rcfinal-e2e-20261202112821.txt",
+  "upload": {
+    "id": 6,
+    "filename": "rcfinal-e2e-20261202112821.txt",
+    "status": "ready",
+    "chunk_count": 1
+  },
+  "processing": {
+    "document_id": 6,
+    "status": "ready",
+    "parser_status": "parsed",
+    "chunk_count": 1,
+    "index_status": "published",
+    "active_version_id": 9,
+    "error": "",
+    "warnings": [],
+    "updated_at": "2026-12-02 03:28"
+  },
+  "chunks": {
+    "total": 1,
+    "first_chunk": "RCFINAL-E2E-20261202112821\nRAG Studio return policy for RC Final isolated regression.\nCustomers may return unused goods within 7 days after delivery.\nRefunds are issued to the original payment method ",
+    "marker_present": true
+  },
+  "retrieval": {
+    "source_count": 3,
+    "degraded": true,
+    "warnings": [
+      "重排降级：provider_blocked"
+    ],
+    "top_source": {
+      "doc_id": 6,
+      "filename": "rcfinal-e2e-20261202112821.txt",
+      "score": 0.03278689,
+      "chunk_id": "4c0ee2c7c12ddf8937d48e695d9b2a08",
+      "text": "RCFINAL-E2E-20261202112821\nRAG Studio return policy for RC Final isolated regression.\nCustomers may return unused goods within 7 days after delivery.\nRefunds ar"
+    },
+    "test_doc_hit": true,
+    "trace": {
+      "dense_hits": 9,
+      "sparse_hits": 1,
+      "fused_candidates": 9,
+      "errors": [],
+      "rewrites": [
+        "return policy 7 days refund"
+      ],
+      "after_diversity": 5,
+      "selected": 3,
+      "rerank_status": "fallback_lexical_provider_blocked",
+      "rerank_error": "provider_blocked",
+      "degraded": true,
+      "intent": "general",
+      "keywords": [
+        "return",
+        "policy",
+        "days",
+        "refund"
+      ],
+      "expansions": [],
+      "scope": {
+        "kb_ids": [
+          1,
+          2,
+          3
+        ],
+        "version_ids": [
+          1,
+          5,
+          6,
+          7,
+          8,
+          9
+        ],
+        "doc_ids": [],
+        "resolved_doc_ids": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ]
+      },
+      "embedding_profile": "local_hash:v1:1024"
+    }
+  },
+  "detail": {
+    "id": 6,
+    "filename": "rcfinal-e2e-20261202112821.txt",
+    "file_type": "txt",
+    "size": 293,
+    "chunk_count": 1,
+    "status": "ready",
+    "error": "",
+    "workspace_id": 1,
+    "kb_id": 1,
+    "active_version_id": 9,
+    "parser": "plain_text",
+    "quality_score": 1.0,
+    "page_count": 1,
+    "created_at": "2026-12-02 03:28",
+    "updated_at": "2026-12-02 03:28"
+  },
+  "delete": {
+    "message": "文档已删除"
+  },
+  "errors": [],
+  "finished_at": "2026-12-02T03:28:23.4759616Z"
+}

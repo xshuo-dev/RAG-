@@ -1,0 +1,15 @@
+{
+  "admin_login": true,
+  "normal_login": true,
+  "anon_metrics": 401,
+  "anon_kb": 401,
+  "normal_users_admin_api": 403,
+  "normal_metrics": 403,
+  "normal_audit": 403,
+  "normal_kb_list": 200,
+  "tampered_jwt": 401,
+  "admin_kb_count": 3,
+  "admin_kb_id": 3,
+  "normal_foreign_kb": 403,
+  "normal_foreign_kb_docs": 403
+}

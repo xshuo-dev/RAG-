@@ -28,7 +28,7 @@ RAG Studio 起源于一个基于电商知识库的问答系统。项目希望解
 | API 能力 | 认证、文档/版本、检索、Agent、评估、观测、统计等管理接口 |
 | 部署 | Docker Compose（backend + frontend + nginx 反代） |
 
-当前后端测试基线 `107 passed`，前端构建与 lint 通过。真实 Embedding / Rerank / LLM / OCR 端到端验证依赖有效凭据，配置前为 **BLOCKED**。
+当前后端测试基线 `219 passed`，前端 lint / Vitest / production build 通过。真实 Embedding / Rerank / LLM / OCR 端到端验证依赖有效凭据，配置前为 **BLOCKED**。
 
 ## 目标能力路线图
 
@@ -141,3 +141,4 @@ npm run build
 - [部署手册](docs/operations/DEPLOYMENT.md)
 - [备份与恢复](docs/operations/BACKUP_RESTORE.md)
 - [最终发布报告](reports/FINAL_RELEASE_REPORT.md)
+- [RC Final 主报告](reports/rc_final/RC_FINAL_MASTER_REPORT.md)
