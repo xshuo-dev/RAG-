@@ -27,7 +27,13 @@ from app.observability.llm_usage import (
 )
 from app.observability.metrics import metrics
 from app.observability.tracing import span
-from app.schemas.chat import AskRequest, ConversationOut, MessageOut, SourceOut
+from app.schemas.chat import (
+    AskRequest,
+    ConversationCreate,
+    ConversationOut,
+    MessageOut,
+    SourceOut,
+)
 from app.schemas.user import MessageResponse
 from app.services.citations import validate_citations
 from app.services.embedding import ProviderBlocked, embed_query
@@ -48,6 +54,7 @@ router = APIRouter(prefix="/api", tags=["问答"])
 
 # 会话标题最大长度：取问题前 N 个字符作为标题
 TITLE_MAX_LEN = 50
+DEFAULT_TITLE = "新对话"
 NO_EVIDENCE_ANSWER = "知识库中暂无相关信息。"
 
 
@@ -82,6 +89,21 @@ def list_conversations(
         select(Conversation).where(Conversation.user_id == user.id).order_by(Conversation.updated_at.desc())
     ).all()
     return [ConversationOut.from_conversation(c) for c in convs]
+
+
+@router.post("/conversations", response_model=ConversationOut, status_code=status.HTTP_201_CREATED)
+def create_conversation(
+    body: ConversationCreate,
+    user: Annotated[User, Depends(get_current_user)],
+    db: Annotated[Session, Depends(get_db)],
+):
+    """显式创建空会话，使“新建对话”立即出现在会话列表。"""
+    title = body.title.strip() or DEFAULT_TITLE
+    conv = Conversation(user_id=user.id, title=title)
+    db.add(conv)
+    db.commit()
+    db.refresh(conv)
+    return ConversationOut.from_conversation(conv)
 
 
 @router.get("/conversations/{conv_id}/messages", response_model=list[MessageOut])
@@ -179,6 +201,11 @@ def chat(
                 db.commit()
                 db.refresh(conv)
             conversation_id = conv.id
+
+            # 空会话由前端预创建，首条消息到达后用问题更新标题。
+            if conv.title == DEFAULT_TITLE:
+                conv.title = question[:TITLE_MAX_LEN]
+                db.add(conv)
 
             history = [
                 {"role": m.role, "content": m.content}

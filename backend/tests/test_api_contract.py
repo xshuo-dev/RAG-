@@ -137,6 +137,65 @@ def test_auth_register_login_and_unauthorized(api_env):
 
 
 @pytest.mark.contract
+def test_explicit_conversation_creation(api_env):
+    client, factory, test_user, _, _ = api_env
+    assert client.post("/api/conversations", json={}).status_code == 401
+
+    app.dependency_overrides[get_current_user] = lambda: test_user
+    created = client.post("/api/conversations", json={})
+    assert created.status_code == 201
+    body = created.json()
+    assert body["title"] == "新对话"
+    assert body["id"] > 0
+
+    listing = client.get("/api/conversations")
+    assert listing.status_code == 200
+    assert [item["id"] for item in listing.json()] == [body["id"]]
+
+    from app.models.chat import Conversation
+
+    with factory() as db:
+        row = db.get(Conversation, body["id"])
+        assert row is not None
+        assert row.user_id == test_user.id
+
+
+@pytest.mark.contract
+def test_first_message_names_empty_conversation(api_env, monkeypatch):
+    client, factory, test_user, _, ids = api_env
+    app.dependency_overrides[get_current_user] = lambda: test_user
+    created = client.post("/api/conversations", json={}).json()
+
+    source = SourceOut(
+        doc_id=ids.doc_id,
+        filename="sample.txt",
+        text="七天无理由退货",
+        score=0.9,
+        chunk_id="chunk-1",
+        version_id=ids.version_id,
+    )
+    monkeypatch.setattr(chat_module, "embed_query", lambda _: [0.1, 0.2])
+    monkeypatch.setattr(chat_module, "cache_lookup_scoped", lambda *_: None)
+    monkeypatch.setattr(chat_module, "run_scoped_retrieval", lambda *_, **__: _retrieval(source))
+    monkeypatch.setattr(chat_module, "stream_chat", lambda _messages, **_: iter(["ok [1]"]))
+    monkeypatch.setattr(chat_module, "recommend_questions_scoped", lambda *_: [])
+    monkeypatch.setattr(chat_module, "cache_insert_scoped", lambda *_, **__: None)
+
+    response = client.post(
+        "/api/chat",
+        json={"question": "退货政策是什么？", "conversation_id": created["id"]},
+    )
+    assert response.status_code == 200
+
+    from app.models.chat import Conversation
+
+    with factory() as db:
+        row = db.get(Conversation, created["id"])
+        assert row is not None
+        assert row.title == "退货政策是什么？"
+
+
+@pytest.mark.contract
 def test_sse_sources_trace_citations_done(api_env, monkeypatch):
     client, _, test_user, _, ids = api_env
     app.dependency_overrides[get_current_user] = lambda: test_user

@@ -4,7 +4,13 @@ import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { ChatDotRound, Delete, Plus, Promotion, User } from '@element-plus/icons-vue'
 import { changePassword } from '@/api/auth'
-import { askStream, fetchConversations, fetchMessages, removeConversation } from '@/api/chat'
+import {
+  askStream,
+  createConversation,
+  fetchConversations,
+  fetchMessages,
+  removeConversation,
+} from '@/api/chat'
 import { useAuthStore } from '@/stores/auth'
 import { parseCitations } from '@/utils/text'
 
@@ -16,6 +22,7 @@ const currentConvId = ref(null)
 const messages = ref([])
 const input = ref('')
 const sending = ref(false)
+const creating = ref(false)
 const abortController = ref(null)
 const msgBoxRef = ref(null)
 const activeRef = ref(null)
@@ -47,16 +54,31 @@ async function selectConversation(id) {
   scrollToBottom()
 }
 
-function newChat() {
+function clearChat() {
   currentConvId.value = null
   messages.value = []
+}
+
+async function newChat() {
+  if (creating.value) return
+  creating.value = true
+  try {
+    const conv = await createConversation()
+    conversations.value = [conv, ...conversations.value]
+    currentConvId.value = conv.id
+    messages.value = []
+  } catch (e) {
+    ElMessage.error(e.message || '创建会话失败，请重试')
+  } finally {
+    creating.value = false
+  }
 }
 
 async function handleDeleteConversation(id) {
   await ElMessageBox.confirm('确认删除该会话？', '删除会话', { type: 'warning' })
   await removeConversation(id)
   ElMessage.success('会话已删除')
-  if (currentConvId.value === id) newChat()
+  if (currentConvId.value === id) clearChat()
   await loadConversations()
 }
 
@@ -104,7 +126,6 @@ async function send(retryOf) {
         },
       },
     )
-    await loadConversations()
   } catch (e) {
     if (e.name !== 'AbortError') {
       assistantMsg.error = { code: e.code || 'request_failed', message: e.message || '发送失败，请重试', category: 'unknown', status: 'FAIL', trace_id: e.traceId || '' }
@@ -114,6 +135,11 @@ async function send(retryOf) {
   } finally {
     sending.value = false
     abortController.value = null
+    try {
+      await loadConversations()
+    } catch {
+      // 会话列表刷新失败不影响本轮回答展示
+    }
   }
 }
 
@@ -183,7 +209,9 @@ function askRelated(q) {
     <div class="chat-body">
       <!-- 会话侧边栏 -->
       <aside class="sidebar">
-        <el-button type="primary" class="new-btn" :icon="Plus" @click="newChat">新建对话</el-button>
+        <el-button type="primary" class="new-btn" :icon="Plus" :loading="creating" @click="newChat">
+          新建对话
+        </el-button>
         <div class="conv-list">
           <div
             v-for="c in conversations"

@@ -28,6 +28,10 @@ export function fetchConversations() {
   return request.get('/conversations')
 }
 
+export function createConversation(title = '新对话') {
+  return request.post('/conversations', { title })
+}
+
 export function fetchMessages(id) {
   return request.get(`/conversations/${id}/messages`)
 }

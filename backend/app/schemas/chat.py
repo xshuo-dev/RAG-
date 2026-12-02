@@ -58,6 +58,10 @@ class ConversationOut(BaseModel):
         )
 
 
+class ConversationCreate(BaseModel):
+    title: str = Field(default="新对话", min_length=1, max_length=128)
+
+
 class RetrievalSearchRequest(BaseModel):
     query: str = Field(min_length=1, max_length=2000)
     kb_ids: list[int] | None = None
